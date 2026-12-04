@@ -2,53 +2,127 @@ package id
 
 import (
 	"context"
-	"fmt"
 	"testing"
+
+	"github.com/sfomuseum/id"
 )
 
-func TestNewID(t *testing.T) {
-
-	_, err := NewID()
-
-	if err != nil {
-		t.Fatalf("Failed to create new ID, %v", err)
-	}
+type testProvider struct {
+	next int64
 }
 
-func TestNextInt(t *testing.T) {
+func (p *testProvider) NewId(ctx context.Context) (int64, error) {
+	return p.next, nil
+}
 
-	ctx := context.Background()
+func (p *testProvider) Close() error {
+	return nil
+}
+
+func TestNewProviderFromContext(t *testing.T) {
+
+	ctx := ContextWithProvider(context.Background(), &testProvider{next: 12345})
+
 	pr, err := NewProvider(ctx)
 
 	if err != nil {
 		t.Fatalf("Failed to create provider, %v", err)
 	}
 
-	id, err := pr.NewID(ctx)
+	v, err := pr.NewId(ctx)
 
 	if err != nil {
-		t.Fatalf("Failed to generate new ID, %v", err)
+		t.Fatalf("Failed to create ID, %v", err)
 	}
 
-	fmt.Println(id)
+	if v != 12345 {
+		t.Fatalf("Unexpected ID, %d", v)
+	}
+
+	v, err = NewId(ctx)
+
+	if err != nil {
+		t.Fatalf("Failed to create ID, %v", err)
+	}
+
+	if v != 12345 {
+		t.Fatalf("Unexpected ID from NewId, %d", v)
+	}
 }
 
-func TestNextIntWithURI(t *testing.T) {
+func TestContextWithProxyProvider(t *testing.T) {
+
+	ctx, err := ContextWithProxyProvider(context.Background(), &testProvider{next: 42})
+
+	if err != nil {
+		t.Fatalf("Failed to create proxy provider context, %v", err)
+	}
+
+	pr, err := NewProvider(ctx)
+
+	if err != nil {
+		t.Fatalf("Failed to create provider, %v", err)
+	}
+
+	defer pr.Close()
+
+	px, ok := pr.(*id.ProxyProvider[int64])
+
+	if !ok {
+		t.Fatalf("Expected proxy provider, got %T", pr)
+	}
+
+	n, err := px.Len(ctx)
+
+	if err != nil {
+		t.Fatalf("Failed to get pool length, %v", err)
+	}
+
+	if n != id.DefaultPoolSize {
+		t.Fatalf("Expected pool of %d, got %d", id.DefaultPoolSize, n)
+	}
+
+	v, err := NewId(ctx)
+
+	if err != nil {
+		t.Fatalf("Failed to create ID, %v", err)
+	}
+
+	if v != 42 {
+		t.Fatalf("Unexpected ID, %d", v)
+	}
+}
+
+func TestNewProviderInvalidContextValue(t *testing.T) {
+
+	ctx := context.WithValue(context.Background(), ID_PROVIDER, "not a provider")
+
+	_, err := NewProvider(ctx)
+
+	if err == nil {
+		t.Fatal("Expected error for invalid provider")
+	}
+}
+
+func TestNewProviderDefault(t *testing.T) {
 
 	ctx := context.Background()
 
-	uri := "proxy://?provider=whosonfirst://&minimum=10"
-	pr, err := NewProviderWithURI(ctx, uri)
+	var p1, p2 id.Provider[int64]
+
+	p1, err := NewProvider(ctx)
 
 	if err != nil {
-		t.Fatalf("Failed to create provider for %s, %v", uri, err)
+		t.Fatalf("Failed to create default provider, %v", err)
 	}
 
-	id, err := pr.NewID(ctx)
+	p2, err = NewProvider(ctx)
 
 	if err != nil {
-		t.Fatalf("Failed to generate new ID, %v", err)
+		t.Fatalf("Failed to create default provider, %v", err)
 	}
 
-	fmt.Println(id)
+	if p1 != p2 {
+		t.Fatal("Expected default provider to be shared")
+	}
 }

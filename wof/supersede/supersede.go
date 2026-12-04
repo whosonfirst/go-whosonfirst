@@ -10,7 +10,7 @@ import (
 	"github.com/whosonfirst/go-reader/v2"
 	"github.com/whosonfirst/go-whosonfirst/v4/export"
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	wof_id "github.com/whosonfirst/go-whosonfirst/v4/id"
+	"github.com/whosonfirst/go-whosonfirst/v4/id"
 	wof_reader "github.com/whosonfirst/go-whosonfirst/v4/reader"
 	"github.com/whosonfirst/go-whosonfirst/v4/wof"
 	cli_reader "github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
@@ -42,20 +42,11 @@ func (c *SupersedeCommand) Run(ctx context.Context, args []string) error {
 
 	fs_uris := fs.Args()
 
-	var id_provider wof_id.Provider
 	var superseding_reader reader.Reader
 	var superseding_writer writer.Writer
 	var parent_reader reader.Reader
 
 	if superseding_id == -1 {
-
-		pr, err := wof_id.NewProvider(ctx)
-
-		if err != nil {
-			return fmt.Errorf("Failed to create new wof:id provider, %w", err)
-		}
-
-		id_provider = pr
 
 		r, err := reader.NewReader(ctx, superseding_reader_uri)
 
@@ -107,7 +98,7 @@ func (c *SupersedeCommand) Run(ctx context.Context, args []string) error {
 
 		if cb_superseding_id == -1 {
 
-			new_id, err := id_provider.NewID(ctx)
+			new_id, err := id.NewId(ctx)
 
 			if err != nil {
 				return fmt.Errorf("Failed to derive new ID, %w", err)

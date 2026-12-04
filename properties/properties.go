@@ -66,13 +66,7 @@ func (p *Property) EnsureId() error {
 	}
 
 	ctx := context.Background()
-	id_provider, err := id.NewProvider(ctx)
-
-	if err != nil {
-		return fmt.Errorf("Failed to create new ID provider, %w", err)
-	}
-
-	i, err := id_provider.NewID(ctx)
+	i, err := id.NewId(ctx)
 
 	if err != nil {
 		return fmt.Errorf("Failed to create new ID, %w", err)

@@ -2,36 +2,12 @@ package properties
 
 import (
 	"context"
-	"fmt"
-	"sync"
 
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 	"github.com/whosonfirst/go-whosonfirst/v4/id"
 )
-
-const ID_PROVIDER string = "org.whosonfirst.id.provider"
-
-var provider_once = sync.OnceValues(func() (id.Provider, error) {
-	return id.NewProvider(context.Background())
-})
-
-func idProvider(ctx context.Context) (id.Provider, error) {
-
-	v := ctx.Value(ID_PROVIDER)
-
-	if v != nil {
-
-		if _, ok := v.(id.Provider); ok {
-			return v.(id.Provider), nil
-		} else {
-			return nil, fmt.Errorf("Invalid Id provider %T", v)
-		}
-	}
-
-	return provider_once()
-}
 
 func EnsureWOFIdAlt(ctx context.Context, feature []byte) ([]byte, error) {
 
@@ -46,12 +22,6 @@ func EnsureWOFIdAlt(ctx context.Context, feature []byte) ([]byte, error) {
 
 func EnsureWOFId(ctx context.Context, feature []byte) ([]byte, error) {
 
-	provider, err := idProvider(ctx)
-
-	if err != nil {
-		return nil, err
-	}
-
 	var wof_id int64
 
 	rsp := gjson.GetBytes(feature, wof_properties.PATH_WOF_ID)
@@ -62,7 +32,7 @@ func EnsureWOFId(ctx context.Context, feature []byte) ([]byte, error) {
 
 	} else {
 
-		i, err := provider.NewID(ctx)
+		i, err := id.NewId(ctx)
 
 		if err != nil {
 			return nil, err
@@ -77,7 +47,7 @@ func EnsureWOFId(ctx context.Context, feature []byte) ([]byte, error) {
 		}
 	}
 
-	feature, err = sjson.SetBytes(feature, wof_properties.PATH_ID, wof_id)
+	feature, err := sjson.SetBytes(feature, wof_properties.PATH_ID, wof_id)
 
 	if err != nil {
 		return nil, SetPropertyFailed(wof_properties.PATH_ID, err)

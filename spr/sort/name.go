@@ -12,15 +12,18 @@ func init() {
 	MustRegisterSorter(context.Background(), "name", NewNameSorter)
 }
 
+// NameSorter implements the `Sorter` interface to sort results alphabetically by name.
 type NameSorter struct {
 	Sorter
 }
 
+// NewNameSorter returns a new `NameSorter`. 'uri' is ignored.
 func NewNameSorter(ctx context.Context, uri string) (Sorter, error) {
 	s := &NameSorter{}
 	return s, nil
 }
 
+// Sort sorts 'results' by name and, if 'follow_on_sorters' are given, sorts results with the same name using them.
 func (s *NameSorter) Sort(ctx context.Context, results spr.StandardPlacesResults, follow_on_sorters ...Sorter) (spr.StandardPlacesResults, error) {
 
 	lookup := make(map[string][]spr.StandardPlacesResult)

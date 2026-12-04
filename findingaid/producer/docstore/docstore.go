@@ -7,11 +7,14 @@ import (
 	gc_docstore "gocloud.dev/docstore"
 )
 
+// CatalogRecord is the document stored in a docstore collection mapping a Who's On First ID to the name of its repository.
 type CatalogRecord struct {
 	Id       int64  `docstore:"id"`
 	RepoName string `docstore:"repo_name"`
 }
 
+// AddToCatalog stores a CatalogRecord mapping 'id' to 'repo_name' in 'collection', unless a document for 'id'
+// with the same repo name is already present.
 func AddToCatalog(ctx context.Context, collection *gc_docstore.Collection, id int64, repo_name string) error {
 
 	test_doc := map[string]any{

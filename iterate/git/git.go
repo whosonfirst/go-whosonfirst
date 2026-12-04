@@ -44,7 +44,7 @@ type GitIterator struct {
 	iterating *atomic.Bool
 }
 
-// NewGitIterator() returns a new `GitIterator` instance configured by 'uri' in the form of:
+// NewGitIterator returns a new `GitIterator` instance configured by 'uri' in the form of:
 //
 //	git://{PATH}?{PARAMETERS}
 //
@@ -302,12 +302,12 @@ func (it *GitIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*i
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *GitIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *GitIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

@@ -41,6 +41,7 @@ var cors_allowed_origins multi.MultiCSVString
 
 var verbose bool
 
+// DefaultFlagSet returns a new flag set defining the flags used by the derivatives server application.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("server")

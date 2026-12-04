@@ -112,6 +112,7 @@ func NewFindingAidReader(ctx context.Context, uri string) (wof_reader.Reader, er
 	return r, nil
 }
 
+// Exists returns a boolean indicating whether the document resolved by `uri` exists, using the reader derived for `uri`.
 func (r *FindingAidReader) Exists(ctx context.Context, uri string) (bool, error) {
 
 	new_r, rel_path, err := r.getReaderAndPath(ctx, uri)

@@ -22,6 +22,7 @@ func init() {
 	re_name = regexp.MustCompile(`.*_x_.*`)
 }
 
+// PropertyType is the (JSON schema) type of a property, which may be a string or any other JSON-decoded value.
 type PropertyType any
 
 // Property is a struct that maps to a machine-readable data file describing a Who's On First property.
@@ -43,7 +44,7 @@ func (p *Property) String() string {
 	return fmt.Sprintf("%s:%s", p.Prefix, p.Name)
 }
 
-// Filename() returns the filename for the serialized representation of this property.
+// Filename returns the filename for the serialized representation of this property.
 func (p *Property) Filename() string {
 	return fmt.Sprintf("%s.json", p.Name)
 }
@@ -53,12 +54,12 @@ func (p *Property) RelPath() string {
 	return filepath.Join(p.Prefix, p.Filename())
 }
 
-// IsName() returns a boolean value indicating whether or not the property is a `name:*` property
+// IsName returns a boolean value indicating whether or not the property name matches the `name:*` pattern (contains "_x_").
 func (p *Property) IsName() bool {
 	return re_name.MatchString(p.Name)
 }
 
-// EnsureId() ensures that the property has a unique (64-bit) identifier.
+// EnsureId assigns a new unique (64-bit) identifier to the property if its ID is -1, otherwise it does nothing.
 func (p *Property) EnsureId() error {
 
 	if p.Id != -1 {
@@ -79,7 +80,8 @@ func (p *Property) EnsureId() error {
 // PLEASE GIVE ME A BETTER NAME...
 // (20180222/thisisaaronland)
 
-// Write() serializes this property and writes it to 'dest' which is expected to be a directory.
+// Write serializes this property as pretty-printed JSON to its RelPath beneath 'dest', which is expected to be a directory.
+// Missing parent directories are created and the file is written atomically.
 func (p *Property) Write(dest string) error {
 
 	abs_path := filepath.Join(dest, p.RelPath())
@@ -118,7 +120,8 @@ func (p *Property) Write(dest string) error {
 	return fh.Close()
 }
 
-// NewPropertyFromKey() parses 'k' and returns a new `Property` instance.
+// NewPropertyFromKey parses 'k' (a "prefix:name" string) and returns a new `Property` instance with an ID of -1.
+// It returns an error if 'k' does not contain exactly one colon.
 func NewPropertyFromKey(k string) (*Property, error) {
 
 	// PLEASE ACCOUNT FOR THINGS LIKE "src:lbl:centroid"

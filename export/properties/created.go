@@ -9,6 +9,7 @@ import (
 	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// EnsureCreated sets the wof:created property of feature to the current Unix time if it is not already present.
 func EnsureCreated(ctx context.Context, feature []byte) ([]byte, error) {
 
 	var err error

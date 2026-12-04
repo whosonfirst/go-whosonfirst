@@ -11,11 +11,13 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// Run fetches records using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives a RunOptions from fs and calls RunWithOptions.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := DeriveRunOptionsFromFlagSet(fs)
@@ -27,6 +29,8 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions fetches the records in opts.IDs (and, if set, those belonging to them) from the reader
+// in opts and writes them to the writer in opts.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {

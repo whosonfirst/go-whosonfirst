@@ -13,17 +13,23 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/github/util"
 )
 
+// ListCommitFileCallback is invoked for each file in a commit.
 type ListCommitFileCallback func(context.Context, *github.CommitFile) error
 
+// ListCommitFilesOptions defines the repository and commits to inspect.
 type ListCommitFilesOptions struct {
 	AccessToken string
 	Org         string
 	Repo        string
-	Since       *time.Time
-	MaxCommits  int
-	Matching    *regexp.Regexp
+	// Since limits commits to those after this time.
+	Since *time.Time
+	// MaxCommits limits the number of commits examined; zero or less means no limit.
+	MaxCommits int
+	// Matching, if set, limits files to those whose names match.
+	Matching *regexp.Regexp
 }
 
+// ListCommitFiles returns the unique names of files changed in the commits described by 'opts'. Ordering is not guaranteed.
 func ListCommitFiles(ctx context.Context, opts *ListCommitFilesOptions) ([]string, error) {
 
 	lookup := new(sync.Map)
@@ -50,6 +56,8 @@ func ListCommitFiles(ctx context.Context, opts *ListCommitFilesOptions) ([]strin
 	return files, nil
 }
 
+// ListCommitFilesWithCallback invokes 'cb' for each file changed in the commits described by 'opts'. It stops and
+// returns an error if any GitHub request or callback fails.
 func ListCommitFilesWithCallback(ctx context.Context, opts *ListCommitFilesOptions, cb ListCommitFileCallback) error {
 
 	client, _, err := util.NewClientAndContext(opts.AccessToken)

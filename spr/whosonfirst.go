@@ -50,7 +50,8 @@ type WOFStandardPlacesResult struct {
 	WOFLastModified      int64   `json:"wof:lastmodified"`
 }
 
-// WhosOnFirstSPR will derive a new `WOFStandardPlacesResult` instance from 'f'.
+// WhosOnFirstSPR derives a new `WOFStandardPlacesResult` instance from the Who's On First GeoJSON Feature 'f'.
+// It returns an error if 'f' is an alternate geometry or required properties are missing or invalid.
 func WhosOnFirstSPR(f []byte) (StandardPlacesResult, error) {
 
 	if alt.IsAlt(f) {
@@ -226,22 +227,27 @@ func WhosOnFirstSPR(f []byte) (StandardPlacesResult, error) {
 
 }
 
+// Id returns the wof:id as a string.
 func (spr *WOFStandardPlacesResult) Id() string {
 	return strconv.FormatInt(spr.WOFId, 10)
 }
 
+// ParentId returns the wof:parent_id as a string.
 func (spr *WOFStandardPlacesResult) ParentId() string {
 	return strconv.FormatInt(spr.WOFParentId, 10)
 }
 
+// Name returns the wof:name.
 func (spr *WOFStandardPlacesResult) Name() string {
 	return spr.WOFName
 }
 
+// Inception returns the parsed edtf:inception date, or nil if it can not be parsed.
 func (spr *WOFStandardPlacesResult) Inception() *edtf.EDTFDate {
 	return spr.edtfDate(spr.EDTFInception)
 }
 
+// Cessation returns the parsed edtf:cessation date, or nil if it can not be parsed.
 func (spr *WOFStandardPlacesResult) Cessation() *edtf.EDTFDate {
 	return spr.edtfDate(spr.EDTFCessation)
 }
@@ -257,82 +263,102 @@ func (spr *WOFStandardPlacesResult) edtfDate(edtf_str string) *edtf.EDTFDate {
 	return d
 }
 
+// Placetype returns the wof:placetype.
 func (spr *WOFStandardPlacesResult) Placetype() string {
 	return spr.WOFPlacetype
 }
 
+// Country returns the wof:country.
 func (spr *WOFStandardPlacesResult) Country() string {
 	return spr.WOFCountry
 }
 
+// Repo returns the wof:repo.
 func (spr *WOFStandardPlacesResult) Repo() string {
 	return spr.WOFRepo
 }
 
+// Path returns the relative path of the record.
 func (spr *WOFStandardPlacesResult) Path() string {
 	return spr.WOFPath
 }
 
+// URI returns the https://data.whosonfirst.org URL of the record.
 func (spr *WOFStandardPlacesResult) URI() string {
 	return spr.MZURI
 }
 
+// Latitude returns the latitude of the record's centroid.
 func (spr *WOFStandardPlacesResult) Latitude() float64 {
 	return spr.MZLatitude
 }
 
+// Longitude returns the longitude of the record's centroid.
 func (spr *WOFStandardPlacesResult) Longitude() float64 {
 	return spr.MZLongitude
 }
 
+// MinLatitude returns the minimum latitude of the geometry's bounding box.
 func (spr *WOFStandardPlacesResult) MinLatitude() float64 {
 	return spr.MZMinLatitude
 }
 
+// MinLongitude returns the minimum longitude of the geometry's bounding box.
 func (spr *WOFStandardPlacesResult) MinLongitude() float64 {
 	return spr.MZMinLongitude
 }
 
+// MaxLatitude returns the stored centroid latitude (MZLatitude), not the bounding box's maximum latitude (MZMaxLatitude).
 func (spr *WOFStandardPlacesResult) MaxLatitude() float64 {
 	return spr.MZLatitude
 }
 
+// MaxLongitude returns the maximum longitude of the geometry's bounding box.
 func (spr *WOFStandardPlacesResult) MaxLongitude() float64 {
 	return spr.MZMaxLongitude
 }
 
+// IsCurrent returns the mz:is_current existential flag.
 func (spr *WOFStandardPlacesResult) IsCurrent() flags.ExistentialFlag {
 	return existentialFlag(spr.MZIsCurrent)
 }
 
+// IsCeased returns the mz:is_ceased existential flag.
 func (spr *WOFStandardPlacesResult) IsCeased() flags.ExistentialFlag {
 	return existentialFlag(spr.MZIsCeased)
 }
 
+// IsDeprecated returns the mz:is_deprecated existential flag.
 func (spr *WOFStandardPlacesResult) IsDeprecated() flags.ExistentialFlag {
 	return existentialFlag(spr.MZIsDeprecated)
 }
 
+// IsSuperseded returns the mz:is_superseded existential flag.
 func (spr *WOFStandardPlacesResult) IsSuperseded() flags.ExistentialFlag {
 	return existentialFlag(spr.MZIsSuperseded)
 }
 
+// IsSuperseding returns the mz:is_superseding existential flag.
 func (spr *WOFStandardPlacesResult) IsSuperseding() flags.ExistentialFlag {
 	return existentialFlag(spr.MZIsSuperseding)
 }
 
+// SupersededBy returns the wof:superseded_by IDs.
 func (spr *WOFStandardPlacesResult) SupersededBy() []int64 {
 	return spr.WOFSupersededBy
 }
 
+// Supersedes returns the wof:supersedes IDs.
 func (spr *WOFStandardPlacesResult) Supersedes() []int64 {
 	return spr.WOFSupersedes
 }
 
+// BelongsTo returns the wof:belongsto IDs.
 func (spr *WOFStandardPlacesResult) BelongsTo() []int64 {
 	return spr.WOFBelongsTo
 }
 
+// LastModified returns the wof:lastmodified timestamp.
 func (spr *WOFStandardPlacesResult) LastModified() int64 {
 	return spr.WOFLastModified
 }

@@ -15,6 +15,7 @@ var placetype string
 var stdout bool
 var exportify bool
 
+// DefaultFlagSet returns the flag.FlagSet for the "pip" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("pip")

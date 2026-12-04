@@ -12,6 +12,10 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spr"
 )
 
+// FilterSPR returns nil if the SPR "s" passes every test in "filters" (placetype, inception, cessation, is current,
+// is deprecated, is ceased, is superseded, is superseding and, except under JS, alternate geometry) and an error naming
+// the first failed test otherwise. Unparseable placetypes or alternate geometry paths are skipped with a warning;
+// unparseable inception or cessation dates return an error.
 func FilterSPR(filters spatial.Filter, s spr.StandardPlacesResult) error {
 
 	var ok bool

@@ -9,6 +9,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/id"
 )
 
+// EnsureWOFIdAlt returns an error if the (alternate geometry) feature has no wof:id property. It does not modify feature.
 func EnsureWOFIdAlt(ctx context.Context, feature []byte) ([]byte, error) {
 
 	rsp := gjson.GetBytes(feature, wof_properties.PATH_WOF_ID)
@@ -20,6 +21,7 @@ func EnsureWOFIdAlt(ctx context.Context, feature []byte) ([]byte, error) {
 	return feature, nil
 }
 
+// EnsureWOFId ensures feature has a wof:id property, generating a new ID if it is absent, and sets the id property to match.
 func EnsureWOFId(ctx context.Context, feature []byte) ([]byte, error) {
 
 	var wof_id int64

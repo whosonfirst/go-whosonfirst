@@ -6,6 +6,7 @@ import (
 	"net/url"
 )
 
+// WhosOnFirstExporter is an Exporter that exports records using the standard Who's On First [Export] function.
 type WhosOnFirstExporter struct {
 	Exporter
 }
@@ -21,6 +22,8 @@ func init() {
 	}
 }
 
+// NewWhosOnFirstExporter returns a new WhosOnFirstExporter. It returns an error if uri can't be parsed;
+// no other part of the URI is used.
 func NewWhosOnFirstExporter(ctx context.Context, uri string) (Exporter, error) {
 
 	_, err := url.Parse(uri)
@@ -33,6 +36,7 @@ func NewWhosOnFirstExporter(ctx context.Context, uri string) (Exporter, error) {
 	return &ex, nil
 }
 
+// Export calls the package level [Export] function on feature.
 func (ex *WhosOnFirstExporter) Export(ctx context.Context, feature []byte) (bool, []byte, error) {
 	return Export(ctx, feature)
 }

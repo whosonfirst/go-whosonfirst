@@ -72,6 +72,7 @@ func (r *SQLiteResolver) GetRepo(ctx context.Context, id int64) (string, error) 
 	return repo, nil
 }
 
+// Close closes the underlying database connection.
 func (r *SQLiteResolver) Close() error {
 	return r.db.Close()
 }

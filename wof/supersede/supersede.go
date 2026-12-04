@@ -20,6 +20,7 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// SupersedeCommand is the wof.Command that supersedes records, either with an existing record or with a clone created for the purpose.
 type SupersedeCommand struct {
 	wof.Command
 }
@@ -29,12 +30,16 @@ func init() {
 	wof.RegisterCommand(ctx, "supersede", NewSupersedeCommand)
 }
 
+// NewSupersedeCommand returns a new SupersedeCommand; 'cmd' is ignored.
 func NewSupersedeCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &SupersedeCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and supersedes each record named by the remaining arguments. If the superseding ID
+// is -1 a new record with a new ID is created from the old one; otherwise the existing superseding record is updated.
+// The old record is marked as no longer current and given a cessation date and its wof:superseded_by value.
 func (c *SupersedeCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

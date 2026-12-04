@@ -35,16 +35,17 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/wof/writer"
 )
 
+// RunOptions defines options for RunWithOptions.
 type RunOptions struct {
 	// A list of URIs to perform point-in-polygon operations on.
 	URIs []string
-	// Write output to STDOUT
+	// Write output to STDOUT rather than back to each URI.
 	Stdout bool
-	// ...
+	// Export indicates that updated records should be passed through Exporter before being written.
 	Export bool
-	// ...
+	// Exporter is used to export updated records. It is only used if Export is true.
 	Exporter export.Exporter
-	// ...
+	// Placetype, if not empty, is assigned to the wof:placetype property of each record before point-in-polygon operations.
 	Placetype string
 	// Resolver is a `PointInPolygonHierarchyResolver` instance which is what manages all the point-in-polygon operations and related decision making.
 	Resolver *hierarchy.PointInPolygonHierarchyResolver
@@ -56,6 +57,7 @@ type RunOptions struct {
 	UpdateCallback hierarchy.PointInPolygonHierarchyResolverUpdateCallback
 }
 
+// PointInPolygonCommand is the wof.Command that performs point-in-polygon and wof:hierarchy updates on records.
 type PointInPolygonCommand struct {
 	wof.Command
 }
@@ -65,11 +67,14 @@ func init() {
 	wof.RegisterCommand(ctx, "pip", NewPointInPolygonCommand)
 }
 
+// NewPointInPolygonCommand returns a new PointInPolygonCommand; 'cmd' is ignored.
 func NewPointInPolygonCommand(ctx context.Context, cmd string) (wof.Command, error) {
 	c := &PointInPolygonCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet, creates a spatial database and hierarchy resolver from the flags and calls
+// RunWithOptions with the remaining arguments as URIs.
 func (c *PointInPolygonCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()
@@ -128,6 +133,8 @@ func (c *PointInPolygonCommand) Run(ctx context.Context, args []string) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions performs point-in-polygon operations on each record in 'opts.URIs' and, if the record changed,
+// writes it (optionally exported) back to its URI or to STDOUT if 'opts.Stdout' is true.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	for _, uri := range opts.URIs {

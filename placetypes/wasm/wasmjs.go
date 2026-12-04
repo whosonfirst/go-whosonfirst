@@ -10,6 +10,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
 )
 
+// PlacetypesFunc returns a JavaScript function that returns a Promise resolving to the JSON-encoded list of all
+// placetypes, or rejecting if they can not be derived or encoded.
 func PlacetypesFunc() js.Func {
 
 	return js.FuncOf(func(this js.Value, args []js.Value) interface{} {
@@ -42,6 +44,8 @@ func PlacetypesFunc() js.Func {
 	})
 }
 
+// IsValidPlacetypeFunc returns a JavaScript function that takes a placetype name and returns a Promise which
+// resolves if the name is a valid placetype and is rejected otherwise.
 func IsValidPlacetypeFunc() js.Func {
 
 	return js.FuncOf(func(this js.Value, args []js.Value) interface{} {
@@ -67,6 +71,8 @@ func IsValidPlacetypeFunc() js.Func {
 	})
 }
 
+// ChildrenFunc returns a JavaScript function that takes a placetype name and returns a Promise resolving to the
+// JSON-encoded children of that placetype. It is rejected if the placetype is unknown.
 func ChildrenFunc() js.Func {
 
 	return js.FuncOf(func(this js.Value, args []js.Value) interface{} {
@@ -102,6 +108,9 @@ func ChildrenFunc() js.Func {
 	})
 }
 
+// DescendantsFunc returns a JavaScript function that takes a placetype name, and optionally role names, and returns a
+// Promise resolving to the JSON-encoded descendants of that placetype. Roles are only applied when more than one is
+// given. It is rejected if the placetype is unknown.
 func DescendantsFunc() js.Func {
 
 	return js.FuncOf(func(this js.Value, args []js.Value) interface{} {
@@ -152,6 +161,9 @@ func DescendantsFunc() js.Func {
 	})
 }
 
+// AncestorsFunc returns a JavaScript function that takes a placetype name, and optionally role names, and returns a
+// Promise resolving to the JSON-encoded ancestors of that placetype. Roles are only applied when more than one is
+// given. It is rejected if the placetype is unknown.
 func AncestorsFunc() js.Func {
 
 	return js.FuncOf(func(this js.Value, args []js.Value) interface{} {

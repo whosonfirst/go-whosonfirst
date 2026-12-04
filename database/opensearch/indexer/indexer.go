@@ -12,6 +12,7 @@ import (
 	"github.com/opensearch-project/opensearch-go/v4/opensearchutil"
 )
 
+// Indexer indexes documents in a single OpenSearch index, either one at a time or using a bulk indexer.
 type Indexer struct {
 	client               *opensearchapi.Client
 	index                string
@@ -19,12 +20,14 @@ type Indexer struct {
 	bulk_indexer_verbose bool
 }
 
+// BulkIndexerOptions configures the number of workers and flush interval of a bulk Indexer.
 type BulkIndexerOptions struct {
 	Workers       int
 	FlushInterval time.Duration
 	Verbose       bool // Deprecated. Remove in v5
 }
 
+// NewIndexer returns an Indexer that indexes each document immediately (with a refresh) rather than in bulk.
 func NewIndexer(ctx context.Context, opensearch_client *opensearchapi.Client, opensearch_index string) (*Indexer, error) {
 
 	idx := &Indexer{
@@ -35,6 +38,7 @@ func NewIndexer(ctx context.Context, opensearch_client *opensearchapi.Client, op
 	return idx, nil
 }
 
+// NewBulkIndexer returns an Indexer that uses a bulk indexer with 10 workers and a 30 second flush interval.
 func NewBulkIndexer(ctx context.Context, opensearch_client *opensearchapi.Client, opensearch_index string) (*Indexer, error) {
 
 	opts := &BulkIndexerOptions{
@@ -45,6 +49,7 @@ func NewBulkIndexer(ctx context.Context, opensearch_client *opensearchapi.Client
 	return NewBulkIndexerWithOptions(ctx, opensearch_client, opensearch_index, opts)
 }
 
+// NewBulkIndexerWithOptions returns an Indexer that uses a bulk indexer configured by opts.
 func NewBulkIndexerWithOptions(ctx context.Context, opensearch_client *opensearchapi.Client, opensearch_index string, opts *BulkIndexerOptions) (*Indexer, error) {
 
 	idx, err := NewIndexer(ctx, opensearch_client, opensearch_index)
@@ -80,6 +85,7 @@ func NewBulkIndexerWithOptions(ctx context.Context, opensearch_client *opensearc
 	return idx, nil
 }
 
+// IndexDocument JSON-encodes doc and indexes it using doc_id as the document ID.
 func (idx *Indexer) IndexDocument(ctx context.Context, doc_id string, doc any) error {
 
 	b, err := json.Marshal(doc)
@@ -93,6 +99,8 @@ func (idx *Indexer) IndexDocument(ctx context.Context, doc_id string, doc any) e
 	return idx.IndexDocumentWithReader(ctx, doc_id, r)
 }
 
+// IndexDocumentWithReader indexes the JSON document read from r using doc_id as the document ID. It is queued if the Indexer
+// is a bulk indexer, otherwise it is indexed synchronously. It returns nil without indexing if ctx is already done.
 func (idx *Indexer) IndexDocumentWithReader(ctx context.Context, doc_id string, r io.ReadSeeker) error {
 
 	select {
@@ -142,6 +150,7 @@ func (idx *Indexer) IndexDocumentWithReader(ctx context.Context, doc_id string, 
 	return idx.bulk_indexer.Add(ctx, bulk_item)
 }
 
+// Close flushes and closes the underlying bulk indexer, if any. It is a no-op for a non-bulk Indexer.
 func (idx *Indexer) Close(ctx context.Context) error {
 
 	if idx.bulk_indexer == nil {

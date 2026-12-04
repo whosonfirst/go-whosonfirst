@@ -61,6 +61,7 @@ func (r *ParquetResolver) GetRepo(ctx context.Context, id int64) (string, error)
 	return rec.Repo, nil
 }
 
+// Close closes the underlying Parquet reader.
 func (r ParquetResolver) Close() error {
 
 	return r.reader.Close()

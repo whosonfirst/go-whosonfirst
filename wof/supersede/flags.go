@@ -17,6 +17,7 @@ var parent_id int64
 
 var is_deprecated bool
 
+// DefaultFlagSet returns the flag.FlagSet for the "supersede" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("supersede")

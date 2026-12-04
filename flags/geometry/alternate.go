@@ -13,8 +13,11 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/uri"
 )
 
+// DUMMY_ID is the ID used in the placeholder URIs created for flags.
 const DUMMY_ID int64 = 0
 
+// DUMMY_PREFIX is the prefix of randomly generated placeholder alternate geometry labels. Flags whose label
+// has this prefix match any other alternate geometry flag regardless of label.
 const DUMMY_PREFIX string = "dummy"
 
 const charset = "abcdefghijklmnopqrstuvwxyz" +
@@ -23,25 +26,30 @@ const charset = "abcdefghijklmnopqrstuvwxyz" +
 var seededRand *rand.Rand = rand.New(
 	rand.NewSource(time.Now().UnixNano()))
 
+// AlternateGeometryFlag is an AlternateGeometryFlag derived from a Who's On First URI.
 type AlternateGeometryFlag struct {
 	flags.AlternateGeometryFlag
 	is_alt bool
 	label  string
 }
 
+// DummyURI returns a placeholder URI for a non-alternate record ("0.geojson").
 func DummyURI() string {
 	return fmt.Sprintf("%d.geojson", DUMMY_ID)
 }
 
+// DummyAlternateGeometryURI returns a placeholder alternate geometry URI with a random "dummy-" label.
 func DummyAlternateGeometryURI() string {
 	alt_label := DummyAlternateURILabel()
 	return DummyAlternateGeometryURIWithLabel(alt_label)
 }
 
+// DummyAlternateGeometryURIWithLabel returns a placeholder alternate geometry URI for 'label'.
 func DummyAlternateGeometryURIWithLabel(label string) string {
 	return fmt.Sprintf("%d-alt-%s.geojson", DUMMY_ID, label)
 }
 
+// DummyAlternateURILabel returns a random alternate geometry label prefixed with DUMMY_PREFIX.
 func DummyAlternateURILabel() string {
 	rand := stringWithCharset(12, charset)
 	return fmt.Sprintf("%s-%s", DUMMY_PREFIX, rand)
@@ -60,6 +68,8 @@ func stringWithCharset(length int, charset string) string {
 	return string(b)
 }
 
+// NewIsAlternateGeometryFlagWithString parses 'bool_str' as a boolean and returns the flag from NewIsAlternateGeometryFlag,
+// or an error if it can't be parsed.
 func NewIsAlternateGeometryFlagWithString(bool_str string) (flags.AlternateGeometryFlag, error) {
 
 	is_alt, err := strconv.ParseBool(bool_str)
@@ -71,6 +81,8 @@ func NewIsAlternateGeometryFlagWithString(bool_str string) (flags.AlternateGeome
 	return NewIsAlternateGeometryFlag(is_alt)
 }
 
+// NewIsAlternateGeometryFlag returns a flag for whether a record is an alternate geometry. If 'is_alt' is true the
+// flag has a random "dummy-" label that matches any alternate geometry flag.
 func NewIsAlternateGeometryFlag(is_alt bool) (flags.AlternateGeometryFlag, error) {
 
 	uri_str := DummyURI()
@@ -82,12 +94,14 @@ func NewIsAlternateGeometryFlag(is_alt bool) (flags.AlternateGeometryFlag, error
 	return NewAlternateGeometryFlag(uri_str)
 }
 
+// NewAlternateGeometryFlagWithLabel returns an alternate geometry flag for the source 'label'.
 func NewAlternateGeometryFlagWithLabel(label string) (flags.AlternateGeometryFlag, error) {
 
 	uri_str := DummyAlternateGeometryURIWithLabel(label)
 	return NewAlternateGeometryFlag(uri_str)
 }
 
+// NewAlternateGeometryFlagsWithLabelArray returns an alternate geometry flag for each of 'labels'.
 func NewAlternateGeometryFlagsWithLabelArray(labels ...string) ([]flags.AlternateGeometryFlag, error) {
 
 	uris := make([]string, len(labels))
@@ -99,6 +113,7 @@ func NewAlternateGeometryFlagsWithLabelArray(labels ...string) ([]flags.Alternat
 	return NewAlternateGeometryFlagsArray(uris...)
 }
 
+// NewAlternateGeometryFlagsArray returns a flag for each Who's On First URI in 'uris', or the first error encountered.
 func NewAlternateGeometryFlagsArray(uris ...string) ([]flags.AlternateGeometryFlag, error) {
 
 	alt_flags := make([]flags.AlternateGeometryFlag, 0)
@@ -117,6 +132,8 @@ func NewAlternateGeometryFlagsArray(uris ...string) ([]flags.AlternateGeometryFl
 	return alt_flags, nil
 }
 
+// NewAlternateGeometryFlag parses 'uri_str' as a Who's On First URI and returns a flag recording whether it is
+// an alternate geometry and, if so, its label. It returns an error if the URI can't be parsed.
 func NewAlternateGeometryFlag(uri_str string) (flags.AlternateGeometryFlag, error) {
 
 	_, uri_args, err := uri.ParseURI(uri_str)
@@ -149,11 +166,14 @@ func NewAlternateGeometryFlag(uri_str string) (flags.AlternateGeometryFlag, erro
 	return &f, nil
 }
 
+// MatchesAny returns true if any of 'others' is equal to the flag. Flags are equal if they agree on being
+// alternate geometries and have the same label, unless this flag's label has the DUMMY_PREFIX.
 func (f *AlternateGeometryFlag) MatchesAny(others ...flags.AlternateGeometryFlag) bool {
 
 	return slices.ContainsFunc(others, f.isEqual)
 }
 
+// MatchesAll returns true if all of 'others' are equal to the flag (or there are none); see MatchesAny.
 func (f *AlternateGeometryFlag) MatchesAll(others ...flags.AlternateGeometryFlag) bool {
 
 	matches := 0
@@ -173,14 +193,17 @@ func (f *AlternateGeometryFlag) MatchesAll(others ...flags.AlternateGeometryFlag
 	return false
 }
 
+// IsAlternateGeometry returns true if the flag was derived from an alternate geometry.
 func (f *AlternateGeometryFlag) IsAlternateGeometry() bool {
 	return f.is_alt
 }
 
+// Label returns the alternate geometry label, or an empty string if the flag is not an alternate geometry.
 func (f *AlternateGeometryFlag) Label() string {
 	return f.label
 }
 
+// String returns the alternate geometry label.
 func (f *AlternateGeometryFlag) String() string {
 	return f.Label()
 }

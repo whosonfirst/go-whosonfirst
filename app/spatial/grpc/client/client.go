@@ -16,6 +16,7 @@ import (
 	"google.golang.org/grpc"
 )
 
+// Run performs a point-in-polygon query against a gRPC spatial server using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 
 	fs, err := DefaultFlagSet()
@@ -27,6 +28,7 @@ func Run(ctx context.Context) error {
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives a RunOptions from fs and calls RunWithOptions.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(ctx, fs)
@@ -38,6 +40,9 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions sends a point-in-polygon request for opts.Latitude and opts.Longitude to the gRPC server
+// at opts.Host and opts.Port and writes the JSON-encoded response stream to STDOUT and/or io.Discard
+// depending on opts.Stdout and opts.Null.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	pt, err := geo.NewCoordinate(opts.Longitude, opts.Latitude)

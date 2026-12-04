@@ -12,11 +12,13 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spr"
 )
 
+// SpatialServer implements the gRPC spatial.SpatialServer interface using a SpatialApplication.
 type SpatialServer struct {
 	spatial.UnimplementedSpatialServer // Go is weird...
 	app                                *app.SpatialApplication
 }
 
+// NewSpatialServer returns a new SpatialServer for the application. The error is always nil.
 func NewSpatialServer(app *app.SpatialApplication) (*SpatialServer, error) {
 
 	s := &SpatialServer{
@@ -26,6 +28,8 @@ func NewSpatialServer(app *app.SpatialApplication) (*SpatialServer, error) {
 	return s, nil
 }
 
+// PointInPolygon performs a point-in-polygon query and returns all the results. It returns an error if the
+// application is still indexing or the query fails.
 func (s *SpatialServer) PointInPolygon(ctx context.Context, req *spatial.PointInPolygonRequest) (*spatial.StandardPlacesResults, error) {
 
 	if s.app.IsIndexing() {
@@ -63,6 +67,8 @@ func (s *SpatialServer) PointInPolygon(ctx context.Context, req *spatial.PointIn
 	return grpc_rsp, nil
 }
 
+// PointInPolygonStream performs a point-in-polygon query and sends each result on the stream as it is found.
+// It returns the first error encountered.
 func (s *SpatialServer) PointInPolygonStream(req *spatial.PointInPolygonRequest, stream spatial.Spatial_PointInPolygonStreamServer) error {
 
 	coord, err := request.CoordsFromPointInPolygonRequest(req)

@@ -8,9 +8,16 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
 )
 
+// SEP_FRAGMENT separates the iterator URI from the list of iterator sources in an IteratorURIFlag value.
 const SEP_FRAGMENT string = "#"
+
+// SEP_PIPE separates multiple iterator sources.
 const SEP_PIPE string = "|"
+
+// SEP_SPACE separates the string representation of multiple flags in a MultiIteratorURIFlag.
 const SEP_SPACE string = " "
+
+// SEP_CSV separates multiple flag values in a MultiCSVIteratorURIFlag.
 const SEP_CSV string = ","
 
 // IteratorURIFlagDescription returns a string describing the use of the `IteratorURIFlag` flag.
@@ -21,34 +28,36 @@ func IteratorURIFlagDescription() string {
 
 	valid_modes := strings.Join(modes, ", ")
 
-	desc := fmt.Sprintf("URIs take the form of {ITERATOR_URI} + \"#\" + {PIPE-SEPARATED LIST OF ITERATOR SOURCES}. Where {ITERATOR_URI} is expected to be a registered whosonfirst/go-whosonfirst-iterate/v2 iterator (emitter) URI and {ITERATOR SOURCES} are valid input paths for that iterator. Supported whosonfirst/go-whosonfirst-iterate/v2 iterator schemes are: %s.", valid_modes)
+	desc := fmt.Sprintf("URIs take the form of {ITERATOR_URI} + \"#\" + {PIPE-SEPARATED LIST OF ITERATOR SOURCES}. Where {ITERATOR_URI} is expected to be a registered whosonfirst/go-whosonfirst/v4/iterate iterator URI and {ITERATOR SOURCES} are valid input paths for that iterator. Supported whosonfirst/go-whosonfirst/v4/iterate iterator schemes are: %s.", valid_modes)
 
 	return desc
 }
 
-// IteratorURIFlag parses a string in to components necessary for use with a `whosonfirst/go-whosonfirst-iterate/v2/iterator.Iterator` instance.
+// IteratorURIFlag parses a string in to components necessary for use with a `iterate.Iterator` instance.
 // Flags are expected to take the form of:
 //
 //	{ITERATOR_URI_STRING} + "#" + {PIPE_SEPARATED_LIST_OF_ITERATOR_SOURCES}
 //
 // Where:
 //
-//   - `{ITERATOR_URI_STRING}` is a URI that can be passed to the `iterator.NewIterator` constructor.
-//   - `{PIPE_SEPARATED_LIST_OF_ITERATOR_SOURCES}` is a list of one or more paths (URIs) to be passed to the `iterator.IterateURIs` method.
+//   - `{ITERATOR_URI_STRING}` is a URI that can be passed to the `iterate.NewIterator` constructor.
+//   - `{PIPE_SEPARATED_LIST_OF_ITERATOR_SOURCES}` is a list of one or more paths (URIs) to be passed to the `Iterator.Iterate` method.
 type IteratorURIFlag struct {
 	iter_uri     string
 	iter_sources []string
 }
 
-// Set parses 'value' in to components necessary for use with a `whosonfirst/go-whosonfirst-iterate/v2/iterator.Iterator` instance.
+// Set parses 'value' in to components necessary for use with a `iterate.Iterator` instance.
 // 'value' is expected to take the form of:
 //
 //	{ITERATOR_URI_STRING} + "#" + {PIPE_SEPARATED_LIST_OF_ITERATOR_SOURCES}
 //
 // Where:
 //
-//   - `{ITERATOR_URI_STRING}` is a URI that can be passed to the `iterator.NewIterator` constructor.
-//   - `{PIPE_SEPARATED_LIST_OF_ITERATOR_SOURCES}` is a list of one or more paths (URIs) to be passed to the `iterator.IterateURIs` method.
+//   - `{ITERATOR_URI_STRING}` is a URI that can be passed to the `iterate.NewIterator` constructor.
+//   - `{PIPE_SEPARATED_LIST_OF_ITERATOR_SOURCES}` is a list of one or more paths (URIs) to be passed to the `Iterator.Iterate` method.
+//
+// It returns an error if 'value' does not contain exactly one "#" separator.
 func (fl *IteratorURIFlag) Set(value string) error {
 
 	parts := strings.Split(value, SEP_FRAGMENT)
@@ -96,6 +105,7 @@ func (fl *IteratorURIFlag) String() string {
 // MultiIteratorURIFlag is a flag that can hold multiple `IteratorURIFlag` instances.
 type MultiIteratorURIFlag []*IteratorURIFlag
 
+// Set parses 'value' as an IteratorURIFlag (see IteratorURIFlag.Set) and appends it to the list. It returns an error if parsing fails.
 func (fl *MultiIteratorURIFlag) Set(value string) error {
 
 	iter_fl := new(IteratorURIFlag)
@@ -110,14 +120,17 @@ func (fl *MultiIteratorURIFlag) Set(value string) error {
 	return nil
 }
 
+// Key returns an empty string; a MultiIteratorURIFlag has no single iterator URI.
 func (fl *MultiIteratorURIFlag) Key() string {
 	return ""
 }
 
+// Value returns the flag itself.
 func (fl *MultiIteratorURIFlag) Value() any {
 	return fl
 }
 
+// String returns the string representation of each flag, separated by SEP_SPACE.
 func (fl *MultiIteratorURIFlag) String() string {
 
 	str_flags := make([]string, len(*fl))
@@ -129,6 +142,8 @@ func (fl *MultiIteratorURIFlag) String() string {
 	return strings.Join(str_flags, SEP_SPACE)
 }
 
+// AsMap returns a map of iterator URIs to their lists of sources. If more than one flag has the same
+// iterator URI only the last one is kept.
 func (fl *MultiIteratorURIFlag) AsMap() map[string][]string {
 
 	iter_map := make(map[string][]string)
@@ -148,6 +163,8 @@ func (fl *MultiIteratorURIFlag) AsMap() map[string][]string {
 // defined using a single comma-separated string.
 type MultiCSVIteratorURIFlag []*IteratorURIFlag
 
+// Set splits 'value' on SEP_CSV and parses each part as an IteratorURIFlag (see IteratorURIFlag.Set), appending
+// them to the list. It returns the first parsing error encountered.
 func (fl *MultiCSVIteratorURIFlag) Set(value string) error {
 
 	for str_fl := range strings.SplitSeq(value, SEP_CSV) {
@@ -168,14 +185,17 @@ func (fl *MultiCSVIteratorURIFlag) Set(value string) error {
 	return nil
 }
 
+// Key returns an empty string; a MultiCSVIteratorURIFlag has no single iterator URI.
 func (fl *MultiCSVIteratorURIFlag) Key() string {
 	return ""
 }
 
+// Value returns the flag itself.
 func (fl *MultiCSVIteratorURIFlag) Value() any {
 	return fl
 }
 
+// String returns the string representation of each flag, separated by SEP_CSV.
 func (fl *MultiCSVIteratorURIFlag) String() string {
 
 	str_flags := make([]string, len(*fl))
@@ -187,6 +207,8 @@ func (fl *MultiCSVIteratorURIFlag) String() string {
 	return strings.Join(str_flags, SEP_CSV)
 }
 
+// AsMap returns a map of iterator URIs to their lists of sources. If more than one flag has the same
+// iterator URI only the last one is kept.
 func (fl *MultiCSVIteratorURIFlag) AsMap() map[string][]string {
 
 	iter_map := make(map[string][]string)

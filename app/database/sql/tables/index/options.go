@@ -6,6 +6,7 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// RunOptions defines options for the "index" application: which tables to create and populate and how.
 type RunOptions struct {
 	MaxProcesses      int
 	Verbose           bool
@@ -32,6 +33,8 @@ type RunOptions struct {
 	RelationsURI      string
 }
 
+// RunOptionsFromFlagSet parses fs and returns a RunOptions derived from its values,
+// using the remaining arguments as iterator sources.
 func RunOptionsFromFlagSet(fs *flag.FlagSet) (*RunOptions, error) {
 
 	flagset.Parse(fs)
@@ -40,6 +43,8 @@ func RunOptionsFromFlagSet(fs *flag.FlagSet) (*RunOptions, error) {
 	return RunOptionsFromParsedFlags(args...)
 }
 
+// RunOptionsFromParsedFlags returns a RunOptions derived from the already-parsed package level flag values,
+// using args as iterator sources.
 func RunOptionsFromParsedFlags(args ...string) (*RunOptions, error) {
 
 	opts := &RunOptions{

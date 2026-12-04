@@ -8,6 +8,7 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// DefaultFlagSet returns the flag.FlagSet for the "validate" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("validate")

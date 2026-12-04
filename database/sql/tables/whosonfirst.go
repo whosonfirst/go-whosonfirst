@@ -13,12 +13,15 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// WHOSONFIRST_TABLE_NAME is the name of the whosonfirst table.
 const WHOSONFIRST_TABLE_NAME string = "whosonfirst"
 
+// WhosonfirstTable stores the geometry, centroid and properties of Who's On First records (the schema is only defined for MySQL).
 type WhosonfirstTable struct {
 	database_sql.Table
 }
 
+// NewWhosonfirstTableWithDatabase returns a new whosonfirst table and creates it in db if necessary.
 func NewWhosonfirstTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	t, err := NewWhosonfirstTable(ctx)
@@ -36,31 +39,38 @@ func NewWhosonfirstTableWithDatabase(ctx context.Context, db *sql.DB) (database_
 	return t, nil
 }
 
+// NewWhosonfirstTable returns a new whosonfirst table without touching any database.
 func NewWhosonfirstTable(ctx context.Context) (database_sql.Table, error) {
 	t := WhosonfirstTable{}
 	return &t, nil
 }
 
+// Name returns the name of the whosonfirst table.
 func (t *WhosonfirstTable) Name() string {
 	return WHOSONFIRST_TABLE_NAME
 }
 
+// Schema returns the whosonfirst table schema for the driver of db.
+//
+// See also:
 // https://dev.sql.com/doc/refman/8.0/en/json-functions.html
 // https://www.percona.com/blog/2016/03/07/json-document-fast-lookup-with-mysql-5-7/
 // https://archive.fosdem.org/2016/schedule/event/mysql57_json/attachments/slides/1291/export/events/attachments/mysql57_json/slides/1291/MySQL_57_JSON.pdf
-
 func (t *WhosonfirstTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, WHOSONFIRST_TABLE_NAME)
 }
 
+// InitializeTable creates the whosonfirst table in db if it does not already exist.
 func (t *WhosonfirstTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *WhosonfirstTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature replaces the row for the record body with its geometry (WKT), centroid and properties (JSON).
 func (t *WhosonfirstTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, body []byte) error {
 
 	id, err := properties.Id(body)

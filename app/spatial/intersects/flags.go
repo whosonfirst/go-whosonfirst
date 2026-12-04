@@ -46,6 +46,7 @@ var sort_uris multi.MultiString
 
 var iterator_uris iter_flags.MultiIteratorURIFlag
 
+// DefaultFlagSet returns a new flag set defining the flags used by the intersects application.
 func DefaultFlagSet(ctx context.Context) (*flag.FlagSet, error) {
 
 	fs := flagset.NewFlagSet("pip")

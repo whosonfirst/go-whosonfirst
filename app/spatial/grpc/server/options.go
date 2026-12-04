@@ -7,6 +7,7 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// RunOptions defines options for the gRPC spatial server application.
 type RunOptions struct {
 	Host                   string
 	Port                   int
@@ -18,6 +19,8 @@ type RunOptions struct {
 	IsWhosOnFirst          bool                `json:"is_whosonfirst"`
 }
 
+// RunOptionsFromFlagSet parses fs, applies WHOSONFIRST-prefixed environment variables to its flags
+// and returns a RunOptions derived from the result.
 func RunOptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, error) {
 
 	flagset.Parse(fs)

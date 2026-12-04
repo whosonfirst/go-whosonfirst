@@ -16,6 +16,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/wof/writer"
 )
 
+// GeometryCommand is the wof.Command that displays or updates the geometry of records.
 type GeometryCommand struct {
 	wof.Command
 }
@@ -25,11 +26,14 @@ func init() {
 	wof.RegisterCommand(ctx, "geometry", NewGeometryCommand)
 }
 
+// NewGeometryCommand returns a new GeometryCommand; 'cmd' is ignored.
 func NewGeometryCommand(ctx context.Context, cmd string) (wof.Command, error) {
 	c := &GeometryCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and then, depending on the -action flag, prints ("show") or replaces ("update",
+// deprecated) the geometry of each record named by the remaining arguments. Any other action is an error.
 func (c *GeometryCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

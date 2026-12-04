@@ -11,11 +11,14 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/export"
 )
 
+// Run exports records using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet parses fs, creates an exporter from the exporter-uri flag and writes the exported
+// body of each file named in the command line arguments to STDOUT.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	flagset.Parse(fs)

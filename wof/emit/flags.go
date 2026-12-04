@@ -29,6 +29,7 @@ var query_mode string
 
 var csv_append_properties multi.KeyValueString
 
+// DefaultFlagSet returns the flag.FlagSet for the "emit" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	writer_schemes := strings.Join(writer.Schemes(), ", ")

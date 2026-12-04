@@ -12,10 +12,13 @@ import (
 	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
 )
 
+// WKTHandlerOptions defines configuration options for WKTHandler.
 type WKTHandlerOptions struct {
+	// Provider is used to retrieve Who's On First records.
 	Provider derivatives.Provider
 }
 
+// WKTHandler returns an http.Handler that serves the geometry of the requested record as well-known text (text/plain).
 func WKTHandler(opts *WKTHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

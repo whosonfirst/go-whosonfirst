@@ -30,7 +30,8 @@ type WOFAltStandardPlacesResult struct {
 	WOFRepo              string  `json:"wof:repo"`
 }
 
-// WhosOnFirstAltSPR will derive a new `WOFStandardPlacesResult` instance from 'f'.
+// WhosOnFirstAltSPR derives a new `WOFAltStandardPlacesResult` instance from the alternate geometry GeoJSON Feature 'f'.
+// The placetype is "alt", the parent ID is -1 and the centroid is the midpoint of the geometry's bounding box.
 func WhosOnFirstAltSPR(f []byte) (StandardPlacesResult, error) {
 
 	id, err := properties.Id(f)
@@ -120,102 +121,127 @@ func WhosOnFirstAltSPR(f []byte) (StandardPlacesResult, error) {
 	return &spr, nil
 }
 
+// Id returns the wof:id as a string.
 func (spr *WOFAltStandardPlacesResult) Id() string {
 	return spr.WOFId
 }
 
+// ParentId always returns "-1".
 func (spr *WOFAltStandardPlacesResult) ParentId() string {
 	return "-1"
 }
 
+// Name returns the generated name, "{id} alt geometry ({source})".
 func (spr *WOFAltStandardPlacesResult) Name() string {
 	return spr.WOFName
 }
 
+// Placetype returns "alt".
 func (spr *WOFAltStandardPlacesResult) Placetype() string {
 	return spr.WOFPlacetype
 }
 
+// Country always returns "XX".
 func (spr *WOFAltStandardPlacesResult) Country() string {
 	return "XX"
 }
 
+// Repo returns the wof:repo.
 func (spr *WOFAltStandardPlacesResult) Repo() string {
 	return spr.WOFRepo
 }
 
+// Path returns the relative path of the alternate geometry record.
 func (spr *WOFAltStandardPlacesResult) Path() string {
 	return spr.WOFPath
 }
 
+// URI always returns an empty string.
 func (spr *WOFAltStandardPlacesResult) URI() string {
 	return ""
 }
 
+// Latitude returns the latitude of the midpoint of the geometry's bounding box.
 func (spr *WOFAltStandardPlacesResult) Latitude() float64 {
 	return spr.MZLatitude
 }
 
+// Longitude returns the longitude of the midpoint of the geometry's bounding box.
 func (spr *WOFAltStandardPlacesResult) Longitude() float64 {
 	return spr.MZLongitude
 }
 
+// MinLatitude returns the minimum latitude of the geometry's bounding box.
 func (spr *WOFAltStandardPlacesResult) MinLatitude() float64 {
 	return spr.MZMinLatitude
 }
 
+// MinLongitude returns the minimum longitude of the geometry's bounding box.
 func (spr *WOFAltStandardPlacesResult) MinLongitude() float64 {
 	return spr.MZMinLongitude
 }
 
+// MaxLatitude returns the stored centroid latitude (MZLatitude), not the bounding box's maximum latitude (MZMaxLatitude).
 func (spr *WOFAltStandardPlacesResult) MaxLatitude() float64 {
 	return spr.MZLatitude
 }
 
+// MaxLongitude returns the maximum longitude of the geometry's bounding box.
 func (spr *WOFAltStandardPlacesResult) MaxLongitude() float64 {
 	return spr.MZMaxLongitude
 }
 
+// Inception always returns nil.
 func (spr *WOFAltStandardPlacesResult) Inception() *edtf.EDTFDate {
 	return nil
 }
 
+// Cessation always returns nil.
 func (spr *WOFAltStandardPlacesResult) Cessation() *edtf.EDTFDate {
 	return nil
 }
 
+// IsCurrent always returns the unknown (-1) existential flag.
 func (spr *WOFAltStandardPlacesResult) IsCurrent() flags.ExistentialFlag {
 	return existentialFlag(-1)
 }
 
+// IsCeased always returns the unknown (-1) existential flag.
 func (spr *WOFAltStandardPlacesResult) IsCeased() flags.ExistentialFlag {
 	return existentialFlag(-1)
 }
 
+// IsDeprecated always returns the unknown (-1) existential flag.
 func (spr *WOFAltStandardPlacesResult) IsDeprecated() flags.ExistentialFlag {
 	return existentialFlag(-1)
 }
 
+// IsSuperseded always returns the unknown (-1) existential flag.
 func (spr *WOFAltStandardPlacesResult) IsSuperseded() flags.ExistentialFlag {
 	return existentialFlag(-1)
 }
 
+// IsSuperseding always returns the unknown (-1) existential flag.
 func (spr *WOFAltStandardPlacesResult) IsSuperseding() flags.ExistentialFlag {
 	return existentialFlag(-1)
 }
 
+// SupersededBy always returns an empty list.
 func (spr *WOFAltStandardPlacesResult) SupersededBy() []int64 {
 	return []int64{}
 }
 
+// Supersedes always returns an empty list.
 func (spr *WOFAltStandardPlacesResult) Supersedes() []int64 {
 	return []int64{}
 }
 
+// BelongsTo always returns an empty list.
 func (spr *WOFAltStandardPlacesResult) BelongsTo() []int64 {
 	return []int64{}
 }
 
+// LastModified always returns -1.
 func (spr *WOFAltStandardPlacesResult) LastModified() int64 {
 	return -1
 }

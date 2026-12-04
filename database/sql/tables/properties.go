@@ -11,12 +11,15 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// PROPERTIES_TABLE_NAME is the name of the properties table.
 const PROPERTIES_TABLE_NAME string = "properties"
 
+// PropertiesTableOptions configures a PropertiesTable. IndexAltFiles enables indexing of alt geometry files.
 type PropertiesTableOptions struct {
 	IndexAltFiles bool
 }
 
+// DefaultPropertiesTableOptions returns options that do not index alt files.
 func DefaultPropertiesTableOptions() (*PropertiesTableOptions, error) {
 
 	opts := PropertiesTableOptions{
@@ -26,6 +29,7 @@ func DefaultPropertiesTableOptions() (*PropertiesTableOptions, error) {
 	return &opts, nil
 }
 
+// PropertiesTable stores the properties of Who's On First records.
 type PropertiesTable struct {
 	database_sql.Table
 	FeatureTable
@@ -33,12 +37,14 @@ type PropertiesTable struct {
 	options *PropertiesTableOptions
 }
 
+// PropertiesRow is a row in the properties table.
 type PropertiesRow struct {
 	Id           int64
 	Body         string
 	LastModified int64
 }
 
+// NewPropertiesTableWithDatabase returns a new properties table with default options and creates it in db if necessary.
 func NewPropertiesTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	opts, err := DefaultPropertiesTableOptions()
@@ -50,6 +56,7 @@ func NewPropertiesTableWithDatabase(ctx context.Context, db *sql.DB) (database_s
 	return NewPropertiesTableWithDatabaseAndOptions(ctx, db, opts)
 }
 
+// NewPropertiesTableWithDatabaseAndOptions returns a new properties table configured by opts and creates it in db if necessary.
 func NewPropertiesTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, opts *PropertiesTableOptions) (database_sql.Table, error) {
 
 	t, err := NewPropertiesTableWithOptions(ctx, opts)
@@ -67,6 +74,7 @@ func NewPropertiesTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, o
 	return t, nil
 }
 
+// NewPropertiesTable returns a new properties table with default options without touching any database.
 func NewPropertiesTable(ctx context.Context) (database_sql.Table, error) {
 
 	opts, err := DefaultPropertiesTableOptions()
@@ -78,6 +86,7 @@ func NewPropertiesTable(ctx context.Context) (database_sql.Table, error) {
 	return NewPropertiesTableWithOptions(ctx, opts)
 }
 
+// NewPropertiesTableWithOptions returns a new properties table configured by opts without touching any database.
 func NewPropertiesTableWithOptions(ctx context.Context, opts *PropertiesTableOptions) (database_sql.Table, error) {
 
 	t := PropertiesTable{
@@ -88,23 +97,28 @@ func NewPropertiesTableWithOptions(ctx context.Context, opts *PropertiesTableOpt
 	return &t, nil
 }
 
+// Name returns the name of the properties table.
 func (t *PropertiesTable) Name() string {
 	return t.name
 }
 
+// Schema returns the properties table schema for the driver of db.
 func (t *PropertiesTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, PROPERTIES_TABLE_NAME)
 }
 
+// InitializeTable creates the properties table in db if it does not already exist.
 func (t *PropertiesTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *PropertiesTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature inserts or replaces the row for the properties of record f, keyed by ID and alt label. Alt files are skipped unless IndexAltFiles is set.
 func (t *PropertiesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	is_alt := alt.IsAlt(f)

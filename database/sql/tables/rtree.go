@@ -13,12 +13,15 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// RTREE_TABLE_NAME is the name of the rtree table.
 const RTREE_TABLE_NAME string = "rtree"
 
+// RTreeTableOptions configures an RTreeTable. IndexAltFiles enables indexing of alt geometry files.
 type RTreeTableOptions struct {
 	IndexAltFiles bool
 }
 
+// DefaultRTreeTableOptions returns options that do not index alt files.
 func DefaultRTreeTableOptions() (*RTreeTableOptions, error) {
 
 	opts := RTreeTableOptions{
@@ -28,6 +31,7 @@ func DefaultRTreeTableOptions() (*RTreeTableOptions, error) {
 	return &opts, nil
 }
 
+// RTreeTable is a SQLite R*Tree table of the bounding boxes of Who's On First polygon and multipolygon geometries.
 type RTreeTable struct {
 	database_sql.Table
 	FeatureTable
@@ -35,6 +39,7 @@ type RTreeTable struct {
 	options *RTreeTableOptions
 }
 
+// NewRTreeTable returns a new rtree table with default options without touching any database.
 func NewRTreeTable(ctx context.Context) (database_sql.Table, error) {
 
 	opts, err := DefaultRTreeTableOptions()
@@ -46,6 +51,7 @@ func NewRTreeTable(ctx context.Context) (database_sql.Table, error) {
 	return NewRTreeTableWithOptions(ctx, opts)
 }
 
+// NewRTreeTableWithOptions returns a new rtree table configured by opts without touching any database.
 func NewRTreeTableWithOptions(ctx context.Context, opts *RTreeTableOptions) (database_sql.Table, error) {
 
 	t := RTreeTable{
@@ -56,6 +62,7 @@ func NewRTreeTableWithOptions(ctx context.Context, opts *RTreeTableOptions) (dat
 	return &t, nil
 }
 
+// NewRTreeTableWithDatabase returns a new rtree table with default options and creates it in db if necessary.
 func NewRTreeTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	opts, err := DefaultRTreeTableOptions()
@@ -67,6 +74,7 @@ func NewRTreeTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Ta
 	return NewRTreeTableWithDatabaseAndOptions(ctx, db, opts)
 }
 
+// NewRTreeTableWithDatabaseAndOptions returns a new rtree table configured by opts and creates it in db if necessary.
 func NewRTreeTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, opts *RTreeTableOptions) (database_sql.Table, error) {
 
 	t, err := NewRTreeTableWithOptions(ctx, opts)
@@ -84,10 +92,12 @@ func NewRTreeTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, opts *
 	return t, nil
 }
 
+// Name returns the name of the rtree table.
 func (t *RTreeTable) Name() string {
 	return t.name
 }
 
+// Schema returns the rtree table schema for the driver of db.
 func (t *RTreeTable) Schema(db *sql.DB) (string, error) {
 
 	/*
@@ -110,15 +120,19 @@ func (t *RTreeTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, RTREE_TABLE_NAME)
 }
 
+// InitializeTable creates the rtree table in db if it does not already exist.
 func (t *RTreeTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *RTreeTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature inserts or replaces rtree rows for the bounding boxes of record f. Records whose geometry is not a Polygon
+// or MultiPolygon are ignored, as are alt files unless IndexAltFiles is set.
 func (t *RTreeTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	is_alt := alt.IsAlt(f) // this returns a boolean which is interpreted as a float by SQLite

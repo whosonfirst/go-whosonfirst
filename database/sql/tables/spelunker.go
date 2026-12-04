@@ -11,13 +11,17 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// SPELUNKER_TABLE_NAME is the name of the spelunker table.
 const SPELUNKER_TABLE_NAME string = "spelunker"
 
+// SpelunkerTableOptions configures a SpelunkerTable. IndexAltFiles enables indexing of alt geometry files and
+// AllowMissingSourceGeom permits records with no source property.
 type SpelunkerTableOptions struct {
 	IndexAltFiles          bool
 	AllowMissingSourceGeom bool
 }
 
+// DefaultSpelunkerTableOptions returns options that do not index alt files and allow missing source properties.
 func DefaultSpelunkerTableOptions() (*SpelunkerTableOptions, error) {
 
 	opts := SpelunkerTableOptions{
@@ -28,6 +32,7 @@ func DefaultSpelunkerTableOptions() (*SpelunkerTableOptions, error) {
 	return &opts, nil
 }
 
+// SpelunkerTable stores the documents used by the Who's On First spelunker.
 type SpelunkerTable struct {
 	database_sql.Table
 	FeatureTable
@@ -35,6 +40,7 @@ type SpelunkerTable struct {
 	options *SpelunkerTableOptions
 }
 
+// NewSpelunkerTableWithDatabase returns a new spelunker table with default options and creates it in db if necessary.
 func NewSpelunkerTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	opts, err := DefaultSpelunkerTableOptions()
@@ -46,6 +52,7 @@ func NewSpelunkerTableWithDatabase(ctx context.Context, db *sql.DB) (database_sq
 	return NewSpelunkerTableWithDatabaseAndOptions(ctx, db, opts)
 }
 
+// NewSpelunkerTableWithDatabaseAndOptions returns a new spelunker table configured by opts and creates it in db if necessary.
 func NewSpelunkerTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, opts *SpelunkerTableOptions) (database_sql.Table, error) {
 
 	t, err := NewSpelunkerTableWithOptions(ctx, opts)
@@ -63,6 +70,7 @@ func NewSpelunkerTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, op
 	return t, nil
 }
 
+// NewSpelunkerTable returns a new spelunker table with default options without touching any database.
 func NewSpelunkerTable(ctx context.Context) (database_sql.Table, error) {
 
 	opts, err := DefaultSpelunkerTableOptions()
@@ -74,6 +82,7 @@ func NewSpelunkerTable(ctx context.Context) (database_sql.Table, error) {
 	return NewSpelunkerTableWithOptions(ctx, opts)
 }
 
+// NewSpelunkerTableWithOptions returns a new spelunker table configured by opts without touching any database.
 func NewSpelunkerTableWithOptions(ctx context.Context, opts *SpelunkerTableOptions) (database_sql.Table, error) {
 
 	t := SpelunkerTable{
@@ -84,22 +93,27 @@ func NewSpelunkerTableWithOptions(ctx context.Context, opts *SpelunkerTableOptio
 	return &t, nil
 }
 
+// Name returns the name of the spelunker table.
 func (t *SpelunkerTable) Name() string {
 	return t.name
 }
 
+// Schema returns the spelunker table schema for the driver of db.
 func (t *SpelunkerTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, SPELUNKER_TABLE_NAME)
 }
 
+// InitializeTable creates the spelunker table in db if it does not already exist.
 func (t *SpelunkerTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *SpelunkerTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature inserts or replaces the spelunker document for record f, keyed by ID and alt label. Alt files are skipped unless IndexAltFiles is set.
 func (t *SpelunkerTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	is_alt := alt.IsAlt(f)

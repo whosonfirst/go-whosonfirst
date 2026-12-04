@@ -6,6 +6,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spatial/grpc/spatial"
 )
 
+// SPRFilterFromPointInPolygonRequest creates a spatial.Filter from the placetype, existential flag, geometry and date
+// properties of the request. It returns an error if any of them cannot be parsed in to a flag.
 func SPRFilterFromPointInPolygonRequest(req *spatial.PointInPolygonRequest) (wof_spatial.Filter, error) {
 
 	is_current := protobufExistentalFlagsToExistentialIntFlags(req.IsCurrent)

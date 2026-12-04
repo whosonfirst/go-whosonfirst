@@ -14,19 +14,29 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spr"
 )
 
+// PropertiesResponse is a map of property names to values.
 type PropertiesResponse map[string]any
 
+// PropertiesResponseResults is a list of PropertiesResponse, one per place.
 type PropertiesResponseResults struct {
 	Properties []*PropertiesResponse `json:"places"` // match spr response
 }
 
+// PropertiesResponseOptions defines how properties are appended to SPR responses.
 type PropertiesResponseOptions struct {
-	Reader       reader.Reader
+	// Reader is used to read the source record for each result, using its SPR path.
+	Reader reader.Reader
+	// SourcePrefix is an optional path prefix for keys read from the source record (for example "properties").
 	SourcePrefix string
+	// TargetPrefix is an optional path prefix for keys set in the response.
 	TargetPrefix string
-	Keys         []string
+	// Keys are the properties to copy. Keys ending in "*" or ":" are treated as prefixes matching multiple properties.
+	Keys []string
 }
 
+// PropertiesResponseResultsWithStandardPlacesResults reads the record for each result in "results" and returns the
+// SPR of each, as a map, with the properties defined in opts.Keys appended. It returns an error if any record cannot
+// be read or processed.
 func PropertiesResponseResultsWithStandardPlacesResults(ctx context.Context, opts *PropertiesResponseOptions, results spr.StandardPlacesResults) (*PropertiesResponseResults, error) {
 
 	previous_results := results.Results()
@@ -80,6 +90,8 @@ func PropertiesResponseResultsWithStandardPlacesResults(ctx context.Context, opt
 	return props_rsp, nil
 }
 
+// AppendPropertiesWithJSON copies the properties named in opts.Keys from the JSON "source" in to the JSON "target"
+// and returns the updated target. Keys that are not present in source are skipped.
 func AppendPropertiesWithJSON(ctx context.Context, opts *PropertiesResponseOptions, source []byte, target []byte) ([]byte, error) {
 
 	var err error

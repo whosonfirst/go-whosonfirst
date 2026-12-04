@@ -6,6 +6,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// ValidateRepo returns an error if wof:repo can not be derived from 'body' or is empty.
 func ValidateRepo(body []byte) error {
 
 	repo, err := properties.Repo(body)

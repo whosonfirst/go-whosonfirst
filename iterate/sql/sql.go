@@ -28,7 +28,7 @@ type SQLIterator struct {
 	iterate.Iterator
 	// The `database/sql` engine (driver) to use for database connections.
 	engine string
-	// filters is a `whosonfirst/go-whosonfirst-iterate/v32/filters.Filters` instance used to include or exclude specific records from being crawled.
+	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
 	// throttle is a channel used to control the maximum number of database rows that will be processed simultaneously.
 	throttle chan bool
@@ -262,12 +262,12 @@ func (it *SQLIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*i
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *SQLIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *SQLIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

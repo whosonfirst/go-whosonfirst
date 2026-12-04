@@ -29,7 +29,7 @@ type DirectoryIterator struct {
 	iterating *atomic.Bool
 }
 
-// NewDirectoryIterator() returns a new `DirectoryIterator` instance configured by 'uri' in the form of:
+// NewDirectoryIterator returns a new `DirectoryIterator` instance configured by 'uri' in the form of:
 //
 //	directory://?{PARAMETERS}
 //
@@ -165,12 +165,12 @@ func (it *DirectoryIterator) Iterate(ctx context.Context, uris ...string) iter.S
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *DirectoryIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *DirectoryIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

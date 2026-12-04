@@ -10,6 +10,7 @@ import (
 
 var verbose bool
 
+// DefaultFlagSet returns the flag.FlagSet for the "index" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("index")

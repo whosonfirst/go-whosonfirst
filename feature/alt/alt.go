@@ -4,6 +4,7 @@ import (
 	"github.com/tidwall/gjson"
 )
 
+// IsAlt returns true if 'body' has a non-empty "properties.src:alt_label" or "properties.wof:alt_label" property.
 func IsAlt(body []byte) bool {
 
 	allowed_properties := []string{

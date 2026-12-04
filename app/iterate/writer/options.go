@@ -11,6 +11,7 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// RunOptions defines options for the iterwriter application.
 type RunOptions struct {
 	CallbackFunc  iterwriter.IterwriterCallback
 	Writer        writer.Writer
@@ -21,6 +22,8 @@ type RunOptions struct {
 	Verbose       bool
 }
 
+// DefaultOptionsFromFlagSet returns a RunOptions derived from fs. If parsed is false fs is first parsed
+// and its flags are updated from WOF-prefixed environment variables. Remaining arguments become the iterator paths.
 func DefaultOptionsFromFlagSet(fs *flag.FlagSet, parsed bool) (*RunOptions, error) {
 
 	if !parsed {

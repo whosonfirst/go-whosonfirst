@@ -30,14 +30,18 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spr"
 )
 
+// IndexFeature is not supported and returns spatial.ErrNotImplemented.
 func (db *PMTilesSpatialDatabase) IndexFeature(context.Context, []byte) error {
 	return spatial.ErrNotImplemented
 }
 
+// RemoveFeature is not supported and returns spatial.ErrNotImplemented.
 func (db *PMTilesSpatialDatabase) RemoveFeature(context.Context, string) error {
 	return spatial.ErrNotImplemented
 }
 
+// PointInPolygon returns the records containing coord which pass all filters, using a spatial database created from the tile
+// for coord.
 func (db *PMTilesSpatialDatabase) PointInPolygon(ctx context.Context, coord *orb.Point, filters ...spatial.Filter) (spr.StandardPlacesResults, error) {
 
 	spatial_db, err := db.spatialDatabaseFromCoord(ctx, coord)
@@ -54,6 +58,8 @@ func (db *PMTilesSpatialDatabase) PointInPolygon(ctx context.Context, coord *orb
 	return spatial_db.PointInPolygon(ctx, coord, filters...)
 }
 
+// PointInPolygonWithIterator yields the records containing coord which pass all filters, using a spatial database created
+// from the tile for coord. Errors are yielded as the second value.
 func (db *PMTilesSpatialDatabase) PointInPolygonWithIterator(ctx context.Context, coord *orb.Point, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {
@@ -80,6 +86,7 @@ func (db *PMTilesSpatialDatabase) PointInPolygonWithIterator(ctx context.Context
 	}
 }
 
+// Intersects returns the records intersecting geom which pass all filters. Any error yielded by IntersectsWithIterator is returned.
 func (db *PMTilesSpatialDatabase) Intersects(ctx context.Context, geom orb.Geometry, filters ...spatial.Filter) (spr.StandardPlacesResults, error) {
 
 	results := make([]spr.StandardPlacesResult, 0)
@@ -100,6 +107,8 @@ func (db *PMTilesSpatialDatabase) Intersects(ctx context.Context, geom orb.Geome
 	return spr_results, nil
 }
 
+// IntersectsWithIterator yields the records intersecting geom which pass all filters, derived from the PMTiles tiles
+// covering geom. Errors are yielded as the second value.
 func (db *PMTilesSpatialDatabase) IntersectsWithIterator(ctx context.Context, geom orb.Geometry, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {
@@ -302,6 +311,8 @@ func (db *PMTilesSpatialDatabase) releaseSpatialDatabase(ctx context.Context, ge
 	db.spatial_databases_releaser[db_name] = then
 }
 
+// Disconnect stops the database cleanup ticker, closes the cache manager (if any) and disconnects and discards all
+// cached per-tile spatial databases.
 func (db *PMTilesSpatialDatabase) Disconnect(ctx context.Context) error {
 
 	db.spatial_databases_ticker_done <- true

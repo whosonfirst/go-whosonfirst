@@ -5,6 +5,8 @@ import (
 	"strings"
 )
 
+// Names returns the "name:*" properties in 'body' as a map keyed by the property name with the "name:" prefix removed.
+// The map is empty (never nil) if there are none.
 func Names(body []byte) map[string][]string {
 
 	names_map := make(map[string][]string)

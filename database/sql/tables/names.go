@@ -11,14 +11,17 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/names/tags"
 )
 
+// NAMES_TABLE_NAME is the name of the names table.
 const NAMES_TABLE_NAME string = "names"
 
+// NamesTable indexes the names (`name:*` properties) of Who's On First records, split into language tag components.
 type NamesTable struct {
 	database_sql.Table
 	FeatureTable
 	name string
 }
 
+// NamesRow is a row in the names table.
 type NamesRow struct {
 	Id           int64
 	Placetype    string
@@ -34,6 +37,7 @@ type NamesRow struct {
 	LastModified int64
 }
 
+// NewNamesTableWithDatabase returns a new names table and creates it in db if necessary.
 func NewNamesTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	t, err := NewNamesTable(ctx)
@@ -51,6 +55,7 @@ func NewNamesTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Ta
 	return t, nil
 }
 
+// NewNamesTable returns a new names table without touching any database.
 func NewNamesTable(ctx context.Context) (database_sql.Table, error) {
 
 	t := NamesTable{
@@ -60,23 +65,28 @@ func NewNamesTable(ctx context.Context) (database_sql.Table, error) {
 	return &t, nil
 }
 
+// Name returns the name of the names table.
 func (t *NamesTable) Name() string {
 	return t.name
 }
 
+// Schema returns the names table schema for the driver of db.
 func (t *NamesTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, NAMES_TABLE_NAME)
 }
 
+// InitializeTable creates the names table in db if it does not already exist.
 func (t *NamesTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *NamesTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature replaces the rows for the record f with one row per name value in its `name:*` properties. Alt files are ignored.
 func (t *NamesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	if alt.IsAlt(f) {

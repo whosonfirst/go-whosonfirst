@@ -40,6 +40,7 @@ func init() {
 	}
 }
 
+// DocstoreProducer is a Producer that stores ID-to-repo mappings in a gocloud.dev/docstore collection.
 type DocstoreProducer struct {
 	Producer
 	scheme     string
@@ -47,6 +48,9 @@ type DocstoreProducer struct {
 	path_repo  string
 }
 
+// NewDocstoreProducer returns a new DocstoreProducer for 'uri', which is a docstore collection URI. The optional ?path-repo
+// parameter is a path to the property in each record holding the repository name (instead of wof:repo) and is removed
+// before the collection is opened. It returns an error if the collection can't be opened.
 func NewDocstoreProducer(ctx context.Context, uri string) (Producer, error) {
 
 	u, err := url.Parse(uri)
@@ -79,6 +83,8 @@ func NewDocstoreProducer(ctx context.Context, uri string) (Producer, error) {
 	return p, nil
 }
 
+// PopulateWithIterator iterates 'iterator_sources' with the iterator for 'iterator_uri' and stores a catalog document
+// for each non-alternate record. Records with ID 0 are skipped for DynamoDB collections.
 func (p *DocstoreProducer) PopulateWithIterator(ctx context.Context, iterator_uri string, iterator_sources ...string) error {
 
 	iter, err := iterate.NewIterator(ctx, iterator_uri)
@@ -158,6 +164,7 @@ func (p *DocstoreProducer) PopulateWithIterator(ctx context.Context, iterator_ur
 	return nil
 }
 
+// Close closes the underlying docstore collection.
 func (p *DocstoreProducer) Close(ctx context.Context) error {
 	return p.collection.Close()
 }

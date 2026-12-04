@@ -62,6 +62,7 @@ var protomaps_theme string
 var leaflet_style string
 var leaflet_point_style string
 
+// DefaultFlagSet returns a new flag set defining the flags used by the spatial HTTP server.
 func DefaultFlagSet() (*flag.FlagSet, error) {
 
 	fs := flagset.NewFlagSet("server")

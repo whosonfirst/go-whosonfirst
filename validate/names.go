@@ -7,6 +7,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/names/tags"
 )
 
+// ValidateNames returns an error if any name:* property key in 'body' has a language tag that can not be parsed.
 func ValidateNames(body []byte) error {
 
 	names := properties.Names(body)

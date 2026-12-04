@@ -8,6 +8,8 @@ import (
 	"github.com/tidwall/gjson"
 )
 
+// Hierarchies returns the "properties.wof:hierarchy" entries in 'body' as a list of placetype-to-ID maps,
+// or nil if the property is missing.
 func Hierarchies(body []byte) []map[string]int64 {
 
 	rsp := gjson.GetBytes(body, "properties.wof:hierarchy")

@@ -28,7 +28,7 @@ type FeatureCollectionIterator struct {
 	iterating *atomic.Bool
 }
 
-// NewFeatureCollectionIterator() returns a new `FeatureCollectionIterator` instance configured by 'uri' in the form of:
+// NewFeatureCollectionIterator returns a new `FeatureCollectionIterator` instance configured by 'uri' in the form of:
 //
 //	featurecollection://?{PARAMETERS}
 //
@@ -169,12 +169,12 @@ func (it *FeatureCollectionIterator) Iterate(ctx context.Context, uris ...string
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *FeatureCollectionIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *FeatureCollectionIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

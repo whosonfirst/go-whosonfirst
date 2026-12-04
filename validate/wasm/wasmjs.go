@@ -9,6 +9,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/validate"
 )
 
+// ValidateFunc returns a JavaScript function that takes a GeoJSON string and returns a Promise. The Promise
+// resolves if the data passes validate.ValidateWithOptions using 'opts' and is rejected with an error message otherwise.
 func ValidateFunc(opts *validate.Options) js.Func {
 
 	return js.FuncOf(func(this js.Value, args []js.Value) interface{} {

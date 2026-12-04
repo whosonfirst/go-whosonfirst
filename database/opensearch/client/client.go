@@ -155,6 +155,8 @@ func NewClient(ctx context.Context, uri string) (*opensearchapi.Client, error) {
 	return NewClientFromOptions(ctx, os_client_opts)
 }
 
+// NewClientFromFlagSet constructs an OpenSearch API client from the package-level values populated by flags registered with AppendClientFlags.
+// The fs argument is not itself read.
 func NewClientFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*opensearchapi.Client, error) {
 
 	os_client_opts := &ClientOptions{

@@ -13,6 +13,7 @@ var paths multi.MultiString
 var format string
 var prefix string
 
+// DefaultFlagSet returns the flag.FlagSet for the "property" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("properties")

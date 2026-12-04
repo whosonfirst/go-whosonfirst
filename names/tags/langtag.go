@@ -9,6 +9,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/names"
 )
 
+// LangTag is an RFC 5646 language tag parsed into its component subtags.
 type LangTag struct {
 	rfc5646.LanguageTag
 	language   string
@@ -20,34 +21,42 @@ type LangTag struct {
 	privateuse string
 }
 
+// Language returns the language subtag.
 func (lt *LangTag) Language() string {
 	return lt.language
 }
 
+// ExtLang returns the extended language subtag.
 func (lt *LangTag) ExtLang() string {
 	return lt.extlang
 }
 
+// Script returns the script subtag.
 func (lt *LangTag) Script() string {
 	return lt.script
 }
 
+// Region returns the region subtag.
 func (lt *LangTag) Region() string {
 	return lt.region
 }
 
+// Variant returns the variant subtag.
 func (lt *LangTag) Variant() string {
 	return lt.variant
 }
 
+// Extension returns the extension subtag.
 func (lt *LangTag) Extension() string {
 	return lt.extension
 }
 
+// PrivateUse returns the private use subtag.
 func (lt *LangTag) PrivateUse() string {
 	return lt.privateuse
 }
 
+// String returns the non-empty subtags joined with underscores.
 func (lt *LangTag) String() string {
 
 	possible := []string{
@@ -72,6 +81,8 @@ func (lt *LangTag) String() string {
 	return strings.Join(actual, "_")
 }
 
+// NewLangTag parses 't' using names.RE_LANGUAGETAG and returns the resulting language tag.
+// It returns an error if 't' does not match.
 func NewLangTag(t string) (rfc5646.LanguageTag, error) {
 
 	re := names.RE_LANGUAGETAG

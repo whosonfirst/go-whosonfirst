@@ -8,10 +8,13 @@ import (
 	"github.com/pkg/errors"
 )
 
+// Parser parses WKT tokens produced by a Lexer in to orb geometries.
 type Parser struct {
 	*Lexer
 }
 
+// Parse reads a single WKT geometry (point, linestring, polygon or their multi variants) and returns it as an
+// orb.Geometry. It returns an error if the next token is not a supported geometry type or the geometry is malformed.
 func (p *Parser) Parse() (orb.Geometry, error) {
 	t, err := p.scanToken()
 	if err != nil {

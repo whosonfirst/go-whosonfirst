@@ -11,15 +11,21 @@ import (
 	"github.com/tidwall/sjson"
 )
 
+// UpdateFeatureOptions defines the property and geometry updates applied by UpdateFeature.
 type UpdateFeatureOptions struct {
+	// StringProperties, Int64Properties, Float64Properties and BooleanProperties map JSON paths to the values to set.
 	StringProperties  multi.KeyValueString
 	Int64Properties   multi.KeyValueInt64
 	Float64Properties multi.KeyValueFloat64
 	BooleanProperties multi.KeyValueBool
-	Geometry          *geojson.Geometry
-	IfMissing         bool
+	// Geometry, if not nil, replaces the feature's geometry.
+	Geometry *geojson.Geometry
+	// IfMissing only sets properties that do not already exist.
+	IfMissing bool
 }
 
+// UpdateFeature applies 'opts' to the feature 'body' and returns whether anything changed along with the updated body.
+// Properties whose existing value already matches are left alone. A non-nil Geometry is always assigned and counted as a change.
 func UpdateFeature(ctx context.Context, body []byte, opts *UpdateFeatureOptions) (bool, []byte, error) {
 
 	changed := false

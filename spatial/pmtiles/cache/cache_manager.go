@@ -6,9 +6,13 @@ import (
 	"github.com/aaronland/go-roster/v2"
 )
 
+// CacheManager defines an interface for storing and retrieving features (as FeatureCache records).
 type CacheManager interface {
+	// CacheFeature stores the JSON-encoded feature and returns the resulting FeatureCache.
 	CacheFeature(context.Context, []byte) (*FeatureCache, error)
+	// GetFeatureCache returns the FeatureCache for the feature ID (see FeatureIdFromBytes).
 	GetFeatureCache(context.Context, string) (*FeatureCache, error)
+	// Close releases any resources held by the manager.
 	Close() error
 }
 

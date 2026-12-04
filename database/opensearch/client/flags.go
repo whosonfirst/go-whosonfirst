@@ -10,6 +10,8 @@ var os_aws_uri string
 var os_endpoint string
 var os_insecure bool
 
+// AppendClientFlags registers the `-opensearch-*` command-line flags (username, password, AWS credentials URI, insecure and endpoint)
+// on fs. The parsed values are stored in package-level variables and consumed by NewClientFromFlagSet.
 func AppendClientFlags(fs *flag.FlagSet) {
 
 	fs.StringVar(&os_username, "opensearch-username", "", "...")

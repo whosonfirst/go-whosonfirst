@@ -43,6 +43,7 @@ var relations_uri string
 var procs int
 var verbose bool
 
+// DefaultFlagSet returns a new flag set defining the flags used by the "index" application.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("index")

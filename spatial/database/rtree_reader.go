@@ -15,6 +15,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/uri"
 )
 
+// Read returns the cached GeoJSON feature (geometry and SPR properties) for the Who's On First ID in str_uri.
 func (r *RTreeSpatialDatabase) Read(ctx context.Context, str_uri string) (io.ReadSeekCloser, error) {
 
 	id, _, err := uri.ParseURI(str_uri)
@@ -75,6 +76,7 @@ func (r *RTreeSpatialDatabase) Read(ctx context.Context, str_uri string) (io.Rea
 	return ioutil.NewReadSeekCloser(br)
 }
 
+// Exists returns true if a feature for the Who's On First ID in str_uri is in the cache. Cache lookup failures return false, nil.
 func (r *RTreeSpatialDatabase) Exists(ctx context.Context, str_uri string) (bool, error) {
 
 	id, _, err := uri.ParseURI(str_uri)
@@ -101,6 +103,7 @@ func (r *RTreeSpatialDatabase) Exists(ctx context.Context, str_uri string) (bool
 	return true, nil
 }
 
+// ReaderURI returns str_uri unchanged.
 func (r *RTreeSpatialDatabase) ReaderURI(ctx context.Context, str_uri string) string {
 	return str_uri
 }

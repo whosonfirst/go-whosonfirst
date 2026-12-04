@@ -13,14 +13,13 @@ import (
 	"gocloud.dev/blob"
 )
 
+// PREFIX is the scheme prefix for bucket iterator URIs (for example "bucket-file://" or "bucket-s3://");
+// the remainder is the `gocloud.dev/blob` scheme of the underlying bucket.
 const PREFIX string = "bucket-"
 
-// In principle this could also be done with a sync.OnceFunc call but that will
-// require that everyone uses Go 1.21 (whose package import changes broke everything)
-// which is literally days old as I write this. So maybe a few releases after 1.21.
-//
-// Also, _not_ using a sync.OnceFunc means we can call RegisterSchemes multiple times
-// if and when multiple gomail-sender instances register themselves.
+// register_mu and register_map track which gocloud.dev/blob schemes have already been registered as
+// bucket iterator schemes, so that RegisterSchemes can safely be called multiple times.
+// (A sync.OnceFunc is deliberately not used for this.)
 
 var register_mu = new(sync.RWMutex)
 var register_map = map[string]bool{}
@@ -29,7 +28,7 @@ var register_map = map[string]bool{}
 type BucketIterator struct {
 	// bucket is the `gocloud.dev/blob.Bucket` instance where records are stored.
 	bucket *blob.Bucket
-	// iterator is the underlying `DirectoryIterator` instance for crawling records.
+	// iterator is the underlying `FSIterator` instance for crawling records.
 	iterator iterate.Iterator
 }
 
@@ -72,7 +71,7 @@ func RegisterSchemes(ctx context.Context) error {
 	return nil
 }
 
-// NewBucketIterator() returns a new `BucketIterator` where 'uri' takes the form of:
+// NewBucketIterator returns a new `BucketIterator` where 'uri' takes the form of:
 //
 //	bucket-{SCHEME}://?{PARAMETERS}
 //
@@ -82,7 +81,7 @@ func RegisterSchemes(ctx context.Context) error {
 //   - `?exclude=` Zero or more `aaronland/go-json-query`	query strings containing rules that if matched will prevent a document from being considered for further processing.
 //   - `?include_mode=` A valid `aaronland/go-json-query` query mode string for testing inclusion rules.
 //   - `?exclude_mode=` A valid `aaronland/go-json-query` query mode string for testing exclusion rules.
-//   - `?processes=` An optional number assigning the maximum number of database rows that will be processed simultaneously. (Default is defined by `runtime.NumCPU()`.)
+//   - `?processes=` An optional number assigning the maximum number of records that will be processed simultaneously. (Default is defined by `runtime.NumCPU()`.)
 func NewBucketIterator(ctx context.Context, uri string) (iterate.Iterator, error) {
 
 	u, err := url.Parse(uri)
@@ -120,12 +119,12 @@ func (it *BucketIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2
 	return it.iterator.Iterate(ctx, uris...)
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *BucketIterator) Seen() int64 {
 	return it.iterator.Seen()
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *BucketIterator) IsIterating() bool {
 	return it.iterator.IsIterating()
 }

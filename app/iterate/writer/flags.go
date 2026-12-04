@@ -15,6 +15,7 @@ var monitor_uri string
 var forgiving bool
 var verbose bool
 
+// DefaultFlagSet returns a new flag set defining the flags used by the iterwriter application.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("es")

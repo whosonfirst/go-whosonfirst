@@ -8,6 +8,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spatial/filter"
 )
 
+// NewSPRFilterFromSpatialQuery creates a spatial.Filter from the filter properties of "req".
 func NewSPRFilterFromSpatialQuery(req *SpatialQuery) (spatial.Filter, error) {
 
 	q := url.Values{}

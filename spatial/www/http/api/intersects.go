@@ -21,11 +21,16 @@ const timingsIntersectsFeatureCollection string = "PIP handler feature collectio
 
 const timingsIntersectsProperties string = "PIP handler properties"
 
+// IntersectsHandlerOptions defines options for IntersectsHandler.
 type IntersectsHandlerOptions struct {
+	// EnableGeoJSON allows GeoJSON FeatureCollection responses when requested with an Accept header of GEOJSON.
 	EnableGeoJSON bool
-	LogTimings    bool
+	// LogTimings logs the application's timings at the end of each request.
+	LogTimings bool
 }
 
+// IntersectsHandler returns an http.Handler that performs an intersects query using the JSON-encoded SpatialQuery
+// POSTed to it. Other methods return 405 and requests made while the application is indexing return 503.
 func IntersectsHandler(app *spatial_app.SpatialApplication, opts *IntersectsHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

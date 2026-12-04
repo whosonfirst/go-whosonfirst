@@ -20,6 +20,7 @@ func init() {
 	sanitizeOpts = sanitize.DefaultOptions()
 }
 
+// SPRInputs defines the string and integer values used to create an SPRFilter with NewSPRFilterFromInputs.
 type SPRInputs struct {
 	Placetypes          []string
 	IsCurrent           []int64
@@ -33,6 +34,7 @@ type SPRInputs struct {
 	CessationDate       string
 }
 
+// SPRFilter is a spatial.Filter that tests SPR properties against collections of flags.
 type SPRFilter struct {
 	spatial.Filter
 	Placetypes          []flags.PlacetypeFlag
@@ -47,16 +49,19 @@ type SPRFilter struct {
 	CessationDate       flags.DateFlag
 }
 
+// MatchesInception returns true if the inception date flag matches the filter's inception date.
 func (f *SPRFilter) MatchesInception(fl flags.DateFlag) bool {
 
 	return f.InceptionDate.MatchesAny(fl)
 }
 
+// MatchesCessation returns true if the cessation date flag matches the filter's cessation date.
 func (f *SPRFilter) MatchesCessation(fl flags.DateFlag) bool {
 
 	return f.CessationDate.MatchesAny(fl)
 }
 
+// HasPlacetypes returns true if the placetype flag matches any of the filter's placetypes.
 func (f *SPRFilter) HasPlacetypes(fl flags.PlacetypeFlag) bool {
 
 	for _, p := range f.Placetypes {
@@ -69,6 +74,7 @@ func (f *SPRFilter) HasPlacetypes(fl flags.PlacetypeFlag) bool {
 	return false
 }
 
+// IsCurrent returns true if the flag matches any of the filter's "is current" flags.
 func (f *SPRFilter) IsCurrent(fl flags.ExistentialFlag) bool {
 
 	for _, e := range f.Current {
@@ -81,6 +87,7 @@ func (f *SPRFilter) IsCurrent(fl flags.ExistentialFlag) bool {
 	return false
 }
 
+// IsDeprecated returns true if the flag matches any of the filter's "is deprecated" flags.
 func (f *SPRFilter) IsDeprecated(fl flags.ExistentialFlag) bool {
 
 	for _, e := range f.Deprecated {
@@ -93,6 +100,7 @@ func (f *SPRFilter) IsDeprecated(fl flags.ExistentialFlag) bool {
 	return false
 }
 
+// IsCeased returns true if the flag matches any of the filter's "is ceased" flags.
 func (f *SPRFilter) IsCeased(fl flags.ExistentialFlag) bool {
 
 	for _, e := range f.Ceased {
@@ -105,6 +113,7 @@ func (f *SPRFilter) IsCeased(fl flags.ExistentialFlag) bool {
 	return false
 }
 
+// IsSuperseded returns true if the flag matches any of the filter's "is superseded" flags.
 func (f *SPRFilter) IsSuperseded(fl flags.ExistentialFlag) bool {
 
 	for _, e := range f.Superseded {
@@ -117,6 +126,7 @@ func (f *SPRFilter) IsSuperseded(fl flags.ExistentialFlag) bool {
 	return false
 }
 
+// IsSuperseding returns true if the flag matches any of the filter's "is superseding" flags.
 func (f *SPRFilter) IsSuperseding(fl flags.ExistentialFlag) bool {
 
 	for _, e := range f.Superseding {
@@ -129,11 +139,13 @@ func (f *SPRFilter) IsSuperseding(fl flags.ExistentialFlag) bool {
 	return false
 }
 
+// IsAlternateGeometry returns true if the flag matches the filter's AlternateGeometry flag.
 func (f *SPRFilter) IsAlternateGeometry(fl flags.AlternateGeometryFlag) bool {
 
 	return f.AlternateGeometry.MatchesAny(fl)
 }
 
+// HasAlternateGeometry returns true if the flag matches any of the filter's AlternateGeometries flags.
 func (f *SPRFilter) HasAlternateGeometry(fl flags.AlternateGeometryFlag) bool {
 
 	for _, a := range f.AlternateGeometries {
@@ -146,6 +158,7 @@ func (f *SPRFilter) HasAlternateGeometry(fl flags.AlternateGeometryFlag) bool {
 	return false
 }
 
+// NewSPRInputs returns a new SPRInputs with all fields empty.
 func NewSPRInputs() (*SPRInputs, error) {
 
 	i := SPRInputs{
@@ -164,6 +177,7 @@ func NewSPRInputs() (*SPRInputs, error) {
 	return &i, nil
 }
 
+// NewSPRFilter returns a new SPRFilter whose flags are all "null" flags and so match any value.
 func NewSPRFilter() (*SPRFilter, error) {
 
 	null_pt, _ := placetypes.NewNullFlag()
@@ -191,6 +205,8 @@ func NewSPRFilter() (*SPRFilter, error) {
 	return &f, nil
 }
 
+// NewSPRFilterFromInputs returns a new filter using the non-empty values in "inputs"; empty values match anything.
+// It returns an error if any value cannot be parsed in to a flag.
 func NewSPRFilterFromInputs(inputs *SPRInputs) (spatial.Filter, error) {
 
 	f, err := NewSPRFilter()

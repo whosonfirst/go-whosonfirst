@@ -9,6 +9,7 @@ import (
 
 // Command runs a wof subcommand with the supplied command-line arguments.
 type Command interface {
+	// Run runs the subcommand using 'args', the command-line arguments that follow the command name.
 	Run(context.Context, []string) error
 }
 
@@ -43,6 +44,7 @@ func Schemes() []string {
 	return registry.Schemes(context.Background())
 }
 
+// Commands returns the names of the registered commands, which are their schemes with any "://" removed.
 func Commands() []string {
 
 	schemes := Schemes()

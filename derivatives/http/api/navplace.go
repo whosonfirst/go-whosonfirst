@@ -14,13 +14,17 @@ import (
 	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
 )
 
+// NavPlaceHandlerOptions defines configuration options for NavPlaceHandler.
 type NavPlaceHandlerOptions struct {
-	Provider    derivatives.Provider
+	// Provider is used to retrieve Who's On First records.
+	Provider derivatives.Provider
+	// MaxFeatures is the maximum number of IDs that may be requested at once.
 	MaxFeatures int
 }
 
-// NavPlaceHandler will return a given record as a FeatureCollection for use by the IIIF navPlace extension,
-// specifically as navPlace "reference" objects.
+// NavPlaceHandler returns an http.Handler that serves one or more records, identified by a comma-separated list of
+// IDs in the "id" query parameter or the request path, as a GeoJSON FeatureCollection for use by the IIIF navPlace extension.
+// Requests for more than MaxFeatures IDs are rejected with a 400 response.
 func NavPlaceHandler(opts *NavPlaceHandlerOptions) (http.Handler, error) {
 
 	re_ids, err := regexp.Compile(`.*\/([\d,?]+)\/.*`)

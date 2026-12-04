@@ -8,6 +8,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
 )
 
+// SpatialQueryFromRequest decodes the JSON body of "req" in to a query.SpatialQuery. It returns an error if the
+// body can not be decoded or the query has no geometry.
 func SpatialQueryFromRequest(req *http.Request) (*query.SpatialQuery, error) {
 
 	var q *query.SpatialQuery

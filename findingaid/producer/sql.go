@@ -13,6 +13,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/uri"
 )
 
+// SQLProducer is a Producer that stores ID-to-repo mappings in the "catalog" and "sources" tables of a SQL database.
 type SQLProducer struct {
 	Producer
 	engine    string
@@ -24,6 +25,9 @@ func init() {
 	MustRegisterProducer(context.Background(), "sql", NewSQLProducer)
 }
 
+// NewSQLProducer returns a new SQLProducer for 'uri' in the form sql://{ENGINE}?dsn={DSN}. The optional ?path-repo
+// parameter is a path to the property in each record holding the repository name (instead of wof:repo).
+// It returns an error if the database can't be opened or initialized.
 func NewSQLProducer(ctx context.Context, uri string) (Producer, error) {
 
 	db, engine, err := sql.CreateDB(ctx, uri)
@@ -47,6 +51,8 @@ func NewSQLProducer(ctx context.Context, uri string) (Producer, error) {
 	return p, nil
 }
 
+// PopulateWithIterator iterates 'iterator_sources' with the iterator for 'iterator_uri', storing each record's ID and
+// repository in the database. Iteration stops (returning nil) at the first alternate geometry file encountered.
 func (p *SQLProducer) PopulateWithIterator(ctx context.Context, iterator_uri string, iterator_sources ...string) error {
 
 	iter, err := iterate.NewIterator(ctx, iterator_uri)
@@ -122,6 +128,7 @@ func (p *SQLProducer) PopulateWithIterator(ctx context.Context, iterator_uri str
 	return nil
 }
 
+// Close does nothing and returns nil; the database connection is not closed.
 func (p *SQLProducer) Close(ctx context.Context) error {
 	return nil
 }

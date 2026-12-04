@@ -19,6 +19,10 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// SaveHandler returns an http.Handler that accepts a POSTed GeoJSON record, validates it and, if it differs from the copy
+// in 'data_root', exports it and writes it using a writer created from 'writer_uri' to the source URI recorded in
+// 'uri_map' (keyed by file name). If 'writer_uri' is a GitHub API pull request writer, the branch, title, description and
+// repository are derived from the record. The updated record is also written back to 'data_root' and returned as JSON.
 func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.Handler {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

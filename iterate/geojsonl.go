@@ -158,12 +158,12 @@ func (it *GeoJSONLIterator) Iterate(ctx context.Context, uris ...string) iter.Se
 
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *GeoJSONLIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *GeoJSONLIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

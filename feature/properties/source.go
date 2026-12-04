@@ -5,6 +5,8 @@ import (
 	"github.com/tidwall/gjson"
 )
 
+// Source returns the first non-missing of "properties.src:alt_label" or "properties.src:geom" in 'body'.
+// It returns an error if neither is present or the value is empty.
 func Source(body []byte) (string, error) {
 
 	var source string

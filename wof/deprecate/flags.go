@@ -12,6 +12,7 @@ var superseded_by_id int64
 var superseded_by_reader_uri string
 var superseded_by_writer_uri string
 
+// DefaultFlagSet returns the flag.FlagSet for the "deprecate" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("deprecated")

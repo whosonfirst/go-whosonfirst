@@ -23,11 +23,13 @@ import (
 // please move all the BelongsToResult and BelongsToResultSet stuff
 // in to a proper re-usalbe package (20180814/thisisaaronland)
 
+// BelongsToResultSet is a collection of BelongsToResult records. AddResult is safe for concurrent use.
 type BelongsToResultSet struct {
 	results []*BelongsToResult
 	mu      *sync.RWMutex
 }
 
+// NewBelongsToResultSet returns a new, empty BelongsToResultSet. The returned error is always nil.
 func NewBelongsToResultSet() (*BelongsToResultSet, error) {
 
 	results := make([]*BelongsToResult, 0)
@@ -41,6 +43,7 @@ func NewBelongsToResultSet() (*BelongsToResultSet, error) {
 	return &rs, nil
 }
 
+// AddResult appends r to the result set. The returned error is always nil.
 func (rs *BelongsToResultSet) AddResult(r *BelongsToResult) error {
 
 	rs.mu.Lock()
@@ -50,11 +53,13 @@ func (rs *BelongsToResultSet) AddResult(r *BelongsToResult) error {
 	return nil
 }
 
+// Results returns the results in the set, in their current order. It does not acquire the set's lock.
 func (rs *BelongsToResultSet) Results() []*BelongsToResult {
 
 	return rs.results
 }
 
+// Sort orders the results in place by placetype and then by label.
 func (rs *BelongsToResultSet) Sort() {
 
 	sort.Slice(rs.results, func(i, j int) bool {
@@ -73,6 +78,7 @@ func (rs *BelongsToResultSet) Sort() {
 	})
 }
 
+// AsJSON writes the results to wr as a JSON array.
 func (rs *BelongsToResultSet) AsJSON(wr io.Writer) error {
 
 	b, err := json.Marshal(rs.Results())
@@ -91,6 +97,7 @@ func (rs *BelongsToResultSet) AsJSON(wr io.Writer) error {
 	return nil
 }
 
+// AsMarkdown writes the results to wr as a Markdown table, preceded by a header row.
 func (rs *BelongsToResultSet) AsMarkdown(wr io.Writer) error {
 
 	for i, r := range rs.Results() {
@@ -124,6 +131,7 @@ func (rs *BelongsToResultSet) AsMarkdown(wr io.Writer) error {
 	return nil
 }
 
+// AsCSV writes the results to wr as CSV, preceded by a header row if header is true.
 func (rs *BelongsToResultSet) AsCSV(wr io.Writer, header bool) error {
 
 	csv_wr := csv.NewWriter(wr)
@@ -154,6 +162,7 @@ func (rs *BelongsToResultSet) AsCSV(wr io.Writer, header bool) error {
 	return nil
 }
 
+// BelongsToResult is a single record found to belong to the record identified by BelongsToId.
 type BelongsToResult struct {
 	BelongsToId int64  `json:"belongs_to"`
 	Id          int64  `json:"id"`
@@ -162,6 +171,7 @@ type BelongsToResult struct {
 	Label       string `json:"label"`
 }
 
+// ToCSVHeader returns the column names matching the rows returned by ToCSVRow. The returned error is always nil.
 func (r *BelongsToResult) ToCSVHeader() ([]string, error) {
 
 	head := []string{
@@ -175,6 +185,7 @@ func (r *BelongsToResult) ToCSVHeader() ([]string, error) {
 	return head, nil
 }
 
+// ToCSVRow returns r as a row of CSV column values. The returned error is always nil.
 func (r *BelongsToResult) ToCSVRow() ([]string, error) {
 
 	out := []string{

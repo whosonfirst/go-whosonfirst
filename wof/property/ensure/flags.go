@@ -30,6 +30,7 @@ var geom_property multi.KeyValueStringFlag
 
 var if_missing bool
 
+// DefaultFlagSet returns the flag.FlagSet for the "ensure-property" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("ensure")

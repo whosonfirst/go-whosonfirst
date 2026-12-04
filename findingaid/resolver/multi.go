@@ -71,6 +71,7 @@ func (r *MultiResolver) GetRepo(ctx context.Context, id int64) (string, error) {
 	return "", fmt.Errorf("Not found")
 }
 
+// Close closes each child resolver in turn, returning the first error encountered.
 func (r *MultiResolver) Close() error {
 
 	for _, other_r := range r.resolvers {

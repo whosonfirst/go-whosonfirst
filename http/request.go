@@ -15,6 +15,7 @@ import (
 
 var re_path_id = regexp.MustCompile(`/id/(\d+)/.*$`)
 
+// URI describes the Who's On First record requested by an HTTP request or path.
 type URI struct {
 	Id          int64
 	URI         string
@@ -22,6 +23,9 @@ type URI struct {
 	IsAlternate bool
 }
 
+// ParseURIFromRequest derives a `URI` from 'req' using, in order, the "id" query parameter, the "resource" (webfinger) parameter,
+// the "id" path value and finally an "/id/{id}/..." URL path. It returns the URI, an error and an HTTP status code
+// (400 for invalid input, otherwise the status from ParseURIFromPath).
 func ParseURIFromRequest(req *go_http.Request) (*URI, error, int) {
 
 	ctx := req.Context()
@@ -70,6 +74,8 @@ func ParseURIFromRequest(req *go_http.Request) (*URI, error, int) {
 	return ParseURIFromPath(ctx, path)
 }
 
+// ParseURIFromPath parses 'path' as a Who's On First URI and returns a `URI`, an error and an HTTP status code.
+// The status is 404 if the path can't be parsed or has no valid ID, 500 if the filename can't be derived, and 0 on success.
 func ParseURIFromPath(ctx context.Context, path string) (*URI, error, int) {
 
 	wofid, uri_args, err := wof_uri.ParseURI(path)

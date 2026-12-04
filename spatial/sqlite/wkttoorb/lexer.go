@@ -12,46 +12,69 @@ type tokenType int
 
 const (
 	// Separator
+
+	// LeftParen is the "(" token.
 	LeftParen tokenType = iota
+	// RightParen is the ")" token.
 	RightParen
+	// Comma is the "," token.
 	Comma
 
 	// Keyword
+
+	// Empty is the "EMPTY" keyword token.
 	Empty
+	// Z is the "Z" dimension keyword token.
 	Z
+	// M is the "M" dimension keyword token.
 	M
+	// ZM is the "ZM" dimension keyword token.
 	ZM
 
 	// Geometry type
+
+	// Point is the "POINT" geometry type token.
 	Point
+	// Linestring is the "LINESTRING" geometry type token.
 	Linestring
+	// Polygon is the "POLYGON" geometry type token.
 	Polygon
+	// Multipoint is the "MULTIPOINT" geometry type token.
 	Multipoint
+	// MultilineString is the "MULTILINESTRING" geometry type token.
 	MultilineString
+	// MultiPolygon is the "MULTIPOLYGON" geometry type token.
 	MultiPolygon
 
 	// Values
+
+	// Float is a floating point number token.
 	Float
 
 	// Eof
+
+	// Eof is the end-of-input token.
 	Eof
 )
 
 // eof is used to simplify treatment of file end
 const eof = rune(0)
 
+// Token is a lexical token: its type, text and position in the input.
 type Token struct {
 	ttype  tokenType
 	lexeme string
 	pos    int
 }
 
+// Lexer splits WKT text in to Tokens.
 type Lexer struct {
 	reader *bufio.Reader
 
 	pos int
 }
 
+// NewLexer returns a new Lexer reading from reader.
 func NewLexer(reader io.Reader) *Lexer {
 	return &Lexer{
 		reader: bufio.NewReader(reader),

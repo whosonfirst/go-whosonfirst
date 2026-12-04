@@ -10,13 +10,17 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// GEOJSON_TABLE_NAME is the name of the geojson table.
 const GEOJSON_TABLE_NAME string = "geojson"
 
+// GeoJSONTableOptions configures a GeoJSONTable. IndexAltFiles enables indexing of alt geometry files and
+// AllowMissingSourceGeom permits records with no source property (stored as "unknown").
 type GeoJSONTableOptions struct {
 	IndexAltFiles          bool
 	AllowMissingSourceGeom bool
 }
 
+// DefaultGeoJSONTableOptions returns options that do not index alt files and allow missing source properties.
 func DefaultGeoJSONTableOptions() (*GeoJSONTableOptions, error) {
 
 	opts := GeoJSONTableOptions{
@@ -27,6 +31,7 @@ func DefaultGeoJSONTableOptions() (*GeoJSONTableOptions, error) {
 	return &opts, nil
 }
 
+// GeoJSONTable stores the complete GeoJSON body of Who's On First records.
 type GeoJSONTable struct {
 	database_sql.Table
 	FeatureTable
@@ -34,12 +39,14 @@ type GeoJSONTable struct {
 	options *GeoJSONTableOptions
 }
 
+// GeoJSONRow is a row in the geojson table.
 type GeoJSONRow struct {
 	Id           int64
 	Body         string
 	LastModified int64
 }
 
+// NewGeoJSONTableWithDatabase returns a new geojson table with default options and creates it in db if necessary.
 func NewGeoJSONTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	opts, err := DefaultGeoJSONTableOptions()
@@ -51,6 +58,7 @@ func NewGeoJSONTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.
 	return NewGeoJSONTableWithDatabaseAndOptions(ctx, db, opts)
 }
 
+// NewGeoJSONTableWithDatabaseAndOptions returns a new geojson table configured by opts and creates it in db if necessary.
 func NewGeoJSONTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, opts *GeoJSONTableOptions) (database_sql.Table, error) {
 
 	t, err := NewGeoJSONTableWithOptions(ctx, opts)
@@ -68,6 +76,7 @@ func NewGeoJSONTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, opts
 	return t, nil
 }
 
+// NewGeoJSONTable returns a new geojson table with default options without touching any database.
 func NewGeoJSONTable(ctx context.Context) (database_sql.Table, error) {
 
 	opts, err := DefaultGeoJSONTableOptions()
@@ -79,6 +88,7 @@ func NewGeoJSONTable(ctx context.Context) (database_sql.Table, error) {
 	return NewGeoJSONTableWithOptions(ctx, opts)
 }
 
+// NewGeoJSONTableWithOptions returns a new geojson table configured by opts without touching any database.
 func NewGeoJSONTableWithOptions(ctx context.Context, opts *GeoJSONTableOptions) (database_sql.Table, error) {
 
 	t := GeoJSONTable{
@@ -89,22 +99,27 @@ func NewGeoJSONTableWithOptions(ctx context.Context, opts *GeoJSONTableOptions) 
 	return &t, nil
 }
 
+// Name returns the name of the geojson table.
 func (t *GeoJSONTable) Name() string {
 	return t.name
 }
 
+// Schema returns the geojson table schema for the driver of db.
 func (t *GeoJSONTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, GEOJSON_TABLE_NAME)
 }
 
+// InitializeTable creates the geojson table in db if it does not already exist.
 func (t *GeoJSONTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *GeoJSONTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature inserts or replaces the row for the record f, keyed by ID and alt label. Alt files are skipped unless IndexAltFiles is set.
 func (t *GeoJSONTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	is_alt := alt.IsAlt(f)

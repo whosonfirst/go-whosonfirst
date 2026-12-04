@@ -44,15 +44,18 @@ func (s byInception) Less(i, j int) bool {
 	return is_before
 }
 
+// InceptionSorter implements the `Sorter` interface to sort results by inception date, earliest first, with results lacking an inception date last.
 type InceptionSorter struct {
 	Sorter
 }
 
+// NewInceptionSorter returns a new `InceptionSorter`. 'uri' is ignored.
 func NewInceptionSorter(ctx context.Context, uri string) (Sorter, error) {
 	s := &InceptionSorter{}
 	return s, nil
 }
 
+// Sort sorts 'results' by inception date and, if 'follow_on_sorters' are given, sorts results with the same inception value using them.
 func (s *InceptionSorter) Sort(ctx context.Context, results spr.StandardPlacesResults, follow_on_sorters ...Sorter) (spr.StandardPlacesResults, error) {
 
 	to_sort := results.Results()

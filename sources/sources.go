@@ -7,9 +7,12 @@ import (
 	"log"
 )
 
+// FS contains the embedded JSON source specification files.
+//
 //go:embed *.json
 var FS embed.FS
 
+// WOFSource describes an individual Who's On First data source.
 type WOFSource struct {
 	Id          int64  `json:"id"`
 	Fullname    string `json:"fullname"`
@@ -21,6 +24,7 @@ type WOFSource struct {
 	Description string `json:"description"`
 }
 
+// WOFSourceSpecification maps source keys to their `WOFSource` definitions.
 type WOFSourceSpecification map[string]WOFSource
 
 var specification *WOFSourceSpecification
@@ -44,11 +48,13 @@ func init() {
 
 }
 
+// Spec returns the source specification loaded from spec.json at package initialization. The error is always nil.
 func Spec() (*WOFSourceSpecification, error) {
 
 	return specification, nil
 }
 
+// IsValidSource returns true if 'source' matches the prefix or name of any known source.
 func IsValidSource(source string) bool {
 
 	for _, details := range *specification {
@@ -66,6 +72,7 @@ func IsValidSource(source string) bool {
 	return false
 }
 
+// IsValidSourceId returns true if 'source_id' is the ID of any known source.
 func IsValidSourceId(source_id int64) bool {
 
 	for _, details := range *specification {
@@ -78,6 +85,7 @@ func IsValidSourceId(source_id int64) bool {
 	return false
 }
 
+// GetSourceByPrefix returns the source whose prefix is 'source', or an error if there is none.
 func GetSourceByPrefix(source string) (*WOFSource, error) {
 
 	for _, details := range *specification {
@@ -90,6 +98,7 @@ func GetSourceByPrefix(source string) (*WOFSource, error) {
 	return nil, errors.New("Invalid source")
 }
 
+// GetSourceByName returns the source whose name is 'source', or an error if there is none.
 func GetSourceByName(source string) (*WOFSource, error) {
 
 	for _, details := range *specification {
@@ -102,6 +111,7 @@ func GetSourceByName(source string) (*WOFSource, error) {
 	return nil, errors.New("Invalid source")
 }
 
+// GetSourceById returns the source whose ID is 'source_id', or an error if there is none.
 func GetSourceById(source_id int64) (*WOFSource, error) {
 
 	for _, details := range *specification {

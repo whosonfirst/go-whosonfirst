@@ -17,9 +17,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
 )
 
-// SpatialApplication a bunch of different operations related to indexing and querying spatial
-// data in to a single "container" struct with pointers to underlying instances (like a SpatialDatabase)
-// as well as a handful of methods for automating common operations (like indexing records). To be
+// SpatialApplication bundles a SpatialDatabase, a properties reader and timing monitor in to a single
+// "container" struct, along with methods for automating common operations (like indexing records). To be
 // honest, I am kind of ambivalent about this but it is handy for creating spatial "applications"
 // (like point-in-polygon operations) when the underlying spatial database is an in-memory RTree and
 // everything needs to be indexed before the operation in question can occur. When you create a new
@@ -27,7 +26,8 @@ import (
 //   - A new `database.SpatialDatabase` instance is created and made available as a public 'SpatialDatabase' property .
 //   - A new `reader.Reader` instance is created and made available a public 'PropertiesReader' property. This reader
 //     is intended for use by methods like `PropertiesResponseResultsWithStandardPlacesResults` which is what appends
-//     custom  properties to SPR responses (for example, in a point-in-polygon result set).
+//     custom  properties to SPR responses (for example, in a point-in-polygon result set). If no properties reader
+//     URI is defined the SpatialDatabase is used as the reader.
 //   - If custom placetypes are defined these will be loaded an appended to the default `whosonfirst/go-whosonfirst-placetype`
 //     specification. This can be useful if you are working with non-standard Who's On First style records that define
 //     their own placetypes.
@@ -177,17 +177,19 @@ func NewSpatialApplication(ctx context.Context, opts *SpatialApplicationOptions)
 	return &sp, nil
 }
 
-// Close() will terminate an spatial database connections and stop any internal timing monitors.
+// Close disconnects the spatial database and stops the timing monitor. It always returns nil.
 func (p *SpatialApplication) Close(ctx context.Context) error {
 	p.SpatialDatabase.Disconnect(ctx)
 	p.Monitor.Stop(ctx)
 	return nil
 }
 
+// IndexDatabaseWithIterators indexes the application's spatial database using the iterator URIs and sources in "sources".
 func (p *SpatialApplication) IndexDatabaseWithIterators(ctx context.Context, sources map[string][]string) error {
 	return database.IndexDatabaseWithIterators(ctx, p.SpatialDatabase, sources)
 }
 
+// IsIndexing returns true if the application's internal indexing counter is greater than zero.
 func (p *SpatialApplication) IsIndexing() bool {
 
 	if atomic.LoadInt64(&p.indexing) > 0 {
@@ -197,6 +199,7 @@ func (p *SpatialApplication) IsIndexing() bool {
 	return false
 }
 
+// Indexed returns the application's internal count of indexed records.
 func (p *SpatialApplication) Indexed() int64 {
 	return atomic.LoadInt64(&p.indexed)
 }

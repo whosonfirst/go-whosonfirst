@@ -56,6 +56,8 @@ func DefaultWOFPlacetypeSpecification() (*WOFPlacetypeSpecification, error) {
 	return spec, nil
 }
 
+// NewWOFPlacetypeSpecificationWithReader returns a `WOFPlacetypeSpecification` decoded from the JSON in 'r'.
+// Relationship indexing is not performed here.
 func NewWOFPlacetypeSpecificationWithReader(r io.Reader) (*WOFPlacetypeSpecification, error) {
 
 	var catalog map[string]WOFPlacetype

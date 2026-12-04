@@ -21,11 +21,16 @@ const timingsPIPFeatureCollection string = "PIP handler feature collection"
 
 const timingsPIPProperties string = "PIP handler properties"
 
+// PointInPolygonHandlerOptions defines options for PointInPolygonHandler.
 type PointInPolygonHandlerOptions struct {
+	// EnableGeoJSON allows GeoJSON FeatureCollection responses when requested with an Accept header of GEOJSON.
 	EnableGeoJSON bool
-	LogTimings    bool
+	// LogTimings logs the application's timings at the end of each request.
+	LogTimings bool
 }
 
+// PointInPolygonHandler returns an http.Handler that performs a point-in-polygon query using the JSON-encoded
+// SpatialQuery POSTed to it. Other methods return 405 and requests made while the application is indexing return 503.
 func PointInPolygonHandler(app *spatial_app.SpatialApplication, opts *PointInPolygonHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

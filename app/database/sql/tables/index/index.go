@@ -19,13 +19,13 @@ import (
 
 const index_alt_all string = "*"
 
+// Run indexes records in to database tables using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
 }
 
-// To do: Add RunWithOptions...
-
+// RunWithFlagSet derives a RunOptions from fs and calls RunWithOptions.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(fs)
@@ -37,6 +37,8 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions opens the database in opts, initializes the requested tables and indexes records
+// from the configured iterator and sources in to them. It returns an error if no tables were selected.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {

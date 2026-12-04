@@ -11,6 +11,8 @@ import (
 	"github.com/aaronland/go-http/v5/slog"
 )
 
+// ListHandler returns an http.Handler that responds with a JSON array of the paths of the files in 'data_root'
+// (excluding those beginning with "."). The list is computed once, on the first request.
 func ListHandler(data_root *os.Root) http.Handler {
 
 	once := sync.OnceValues(func() ([]string, error) {

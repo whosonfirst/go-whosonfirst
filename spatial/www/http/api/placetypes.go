@@ -8,6 +8,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
 )
 
+// NewPlacetypesHandler returns an http.Handler that writes the list of known placetypes as JSON. It returns an
+// error if the list of placetypes can not be loaded.
 func NewPlacetypesHandler() (http.Handler, error) {
 
 	pt_list, err := placetypes.Placetypes()

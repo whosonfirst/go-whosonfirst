@@ -22,6 +22,7 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// EnsurePropertyCommand is the wof.Command that ensures records have specific property values (and optionally a geometry).
 type EnsurePropertyCommand struct {
 	wof.Command
 }
@@ -31,12 +32,15 @@ func init() {
 	wof.RegisterCommand(ctx, "ensure-property", NewEnsurePropertyCommand)
 }
 
+// NewEnsurePropertyCommand returns a new EnsurePropertyCommand; 'cmd' is ignored.
 func NewEnsurePropertyCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &EnsurePropertyCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and, for each non-alternate record yielded by the iterator, assigns the
+// configured string, integer, float and boolean properties (and geometry), writing the exported record only if it changed.
 func (c *EnsurePropertyCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

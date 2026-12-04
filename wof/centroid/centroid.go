@@ -14,6 +14,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
 )
 
+// CentroidCommand is the wof.Command that emits the centroid of records as CSV.
 type CentroidCommand struct {
 	wof.Command
 }
@@ -23,11 +24,13 @@ func init() {
 	wof.RegisterCommand(ctx, "centroid", NewCentroidCommand)
 }
 
+// NewCentroidCommand returns a new CentroidCommand; 'cmd' is ignored.
 func NewCentroidCommand(ctx context.Context, cmd string) (wof.Command, error) {
 	c := &CentroidCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and writes a CSV row (uri, source, latitude, longitude) to STDOUT for each record named by the remaining arguments.
 func (c *CentroidCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

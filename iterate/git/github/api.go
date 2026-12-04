@@ -46,7 +46,7 @@ type GitHubAPIIterator struct {
 	iterating *atomic.Bool
 }
 
-// NewGitHubAPIIterator() returns a new `GitHubAPIIterator` instance configured by 'uri' in the form of:
+// NewGitHubAPIIterator returns a new `GitHubAPIIterator` instance configured by 'uri' in the form of:
 //
 //	githubapi://{ORGANIZATION}/{REPO}/{BRANCH}?{PARAMETERS}
 //
@@ -204,12 +204,12 @@ func (it *GitHubAPIIterator) Iterate(ctx context.Context, uris ...string) iter.S
 
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *GitHubAPIIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *GitHubAPIIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

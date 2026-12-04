@@ -19,6 +19,7 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// DeprecateCommand is the wof.Command that deprecates records, optionally marking them as superseded by another record.
 type DeprecateCommand struct {
 	wof.Command
 }
@@ -28,12 +29,15 @@ func init() {
 	wof.RegisterCommand(ctx, "deprecate", NewDeprecateCommand)
 }
 
+// NewDeprecateCommand returns a new DeprecateCommand; 'cmd' is ignored.
 func NewDeprecateCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &DeprecateCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and, for each record named by the remaining arguments, sets edtf:deprecated to
+// today's date and mz:is_current to 0. If -superseded-by-id is set it also adds that ID to the record's wof:superseded_by and updates the superseding record's wof:supersedes.
 func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

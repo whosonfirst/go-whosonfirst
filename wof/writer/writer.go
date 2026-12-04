@@ -12,7 +12,10 @@ import (
 	wof_writer "github.com/whosonfirst/go-writer/v3"
 )
 
+// WRITER_SCHEME is the URI scheme under which `NewWriter` is registered with go-writer.
 const WRITER_SCHEME string = "wof-cli"
+
+// STDOUT is the URI that causes `Write` and `WriteReader` to write to standard output.
 const STDOUT string = "-"
 
 func init() {

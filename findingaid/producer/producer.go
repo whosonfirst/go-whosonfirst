@@ -8,8 +8,9 @@ import (
 
 // Producer provides an interfaces used to populate a finding aid where "populate" means updating a data store with information mapping a Who's On First ID to its corresponding repository name.
 type Producer interface {
-	// PopulateWithIterator will crawl one or more paths with a `whosonfirst/go-whosonfirst-iterate/v2` iterator instance and populate a finding aid with each record encountered.
+	// PopulateWithIterator will crawl one or more paths with a `whosonfirst/go-whosonfirst/v4/iterate.Iterator` instance and populate a finding aid with each record encountered.
 	PopulateWithIterator(context.Context, string, ...string) error
+	// Close releases any resources held by the producer and finalizes the finding aid where applicable.
 	Close(context.Context) error
 }
 

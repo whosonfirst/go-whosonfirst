@@ -10,6 +10,9 @@ import (
 	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// SupersedeRecord creates a new record from old_body, minus its wof:id, by exporting it with ex so that it is assigned a new ID,
+// and marks it as superseding the old record. It also marks the old record as no longer current and superseded by the new one.
+// It returns the updated old record followed by the new record, or an error if either wof:id can't be derived or an update fails.
 func SupersedeRecord(ctx context.Context, ex Exporter, old_body []byte) ([]byte, []byte, error) {
 
 	id_rsp := gjson.GetBytes(old_body, wof_properties.PATH_WOF_ID)
@@ -68,6 +71,10 @@ func SupersedeRecord(ctx context.Context, ex Exporter, old_body []byte) ([]byte,
 	return old_body, new_body, nil
 }
 
+// SupersedeRecordWithParent calls SupersedeRecord on to_supersede_f and then copies the parent_f wof:id (as wof:parent_id),
+// wof:hierarchy, edtf:inception and edtf:cessation to the new record, and its edtf:inception to the superseded record.
+// The new record's wof:label is set to "{wof:name} ({inception})". It returns the superseded and superseding records,
+// or an error if parent_f is missing any of those properties.
 func SupersedeRecordWithParent(ctx context.Context, ex Exporter, to_supersede_f []byte, parent_f []byte) ([]byte, []byte, error) {
 
 	id_rsp := gjson.GetBytes(parent_f, wof_properties.PATH_WOF_ID)

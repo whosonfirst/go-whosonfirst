@@ -12,18 +12,29 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/github/client"
 )
 
+// ListOptions defines the filters applied when listing the repositories in an organization.
 type ListOptions struct {
-	Prefix          []string
-	Exclude         []string
-	Forked          bool
-	NotForked       bool
+	// Prefix limits results to repositories whose names start with one of these prefixes.
+	Prefix []string
+	// Exclude omits repositories whose names start with one of these prefixes.
+	Exclude []string
+	// Forked limits results to forked repositories.
+	Forked bool
+	// NotForked omits forked repositories.
+	NotForked bool
+	// ExcludeArchived omits archived repositories.
 	ExcludeArchived bool
-	AccessToken     string
-	PushedSince     *time.Time
-	Debug           bool
-	EnsureCommits   bool
+	// AccessToken is an optional GitHub access token.
+	AccessToken string
+	// PushedSince omits repositories not pushed to since this time.
+	PushedSince *time.Time
+	// Debug enables additional logging.
+	Debug bool
+	// EnsureCommits omits repositories whose most recent commit (since PushedSince, if set) has no files.
+	EnsureCommits bool
 }
 
+// CreateOptions defines the properties of a repository to create with CreateRepo.
 type CreateOptions struct {
 	AccessToken string
 	Name        string
@@ -31,6 +42,7 @@ type CreateOptions struct {
 	Private     bool
 }
 
+// NewDefaultListOptions returns ListOptions with no filters applied.
 func NewDefaultListOptions() *ListOptions {
 
 	opts := ListOptions{
@@ -47,7 +59,7 @@ func NewDefaultListOptions() *ListOptions {
 	return &opts
 }
 
-// CreateRepo is a helper method for creating a new
+// CreateRepo creates a new repository in the GitHub organization 'org_name' as described by 'opts'.
 func CreateRepo(org_name string, opts *CreateOptions) error {
 
 	// https://docs.github.com/en/rest/reference/repos#create-an-organization-repository
@@ -77,6 +89,7 @@ func CreateRepo(org_name string, opts *CreateOptions) error {
 	return nil
 }
 
+// ListRepos returns the names of the repositories in the organization 'org' that match 'opts'.
 func ListRepos(org string, opts *ListOptions) ([]string, error) {
 
 	repos := make([]string, 0)
@@ -91,6 +104,8 @@ func ListRepos(org string, opts *ListOptions) ([]string, error) {
 	return repos, err
 }
 
+// ListReposWithCallback invokes 'cb' for each repository in the organization 'org' that matches 'opts'. It stops and
+// returns the first error encountered, including any returned by 'cb'.
 func ListReposWithCallback(org string, opts *ListOptions, cb func(repo *github.Repository) error) error {
 
 	ctx := context.Background()

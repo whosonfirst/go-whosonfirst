@@ -12,6 +12,7 @@ import (
 
 const dateFmt string = "2006-01-02"
 
+// EnsureEDTF calls EnsureInception and then EnsureCessation on feature.
 func EnsureEDTF(ctx context.Context, feature []byte) ([]byte, error) {
 
 	feature, err := EnsureInception(ctx, feature)
@@ -29,10 +30,14 @@ func EnsureEDTF(ctx context.Context, feature []byte) ([]byte, error) {
 	return feature, nil
 }
 
+// EnsureInception ensures feature has an edtf:inception property (defaulting to an empty string if absent) and updates the
+// corresponding date:inception_upper and date:inception_lower properties, removing them for unknown or open values.
 func EnsureInception(ctx context.Context, feature []byte) ([]byte, error) {
 	return updatePath(feature, wof_properties.PATH_EDTF_INCEPTION, wof_properties.PATH_DATE_INCEPTION_UPPER, wof_properties.PATH_DATE_INCEPTION_LOWER)
 }
 
+// EnsureCessation ensures feature has an edtf:cessation property (defaulting to an empty string if absent) and updates the
+// corresponding date:cessation_upper and date:cessation_lower properties, removing them for unknown or open values.
 func EnsureCessation(ctx context.Context, feature []byte) ([]byte, error) {
 	return updatePath(feature, wof_properties.PATH_EDTF_CESSATION, wof_properties.PATH_DATE_CESSATION_UPPER, wof_properties.PATH_DATE_CESSATION_LOWER)
 }

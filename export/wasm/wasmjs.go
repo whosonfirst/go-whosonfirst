@@ -11,6 +11,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"	
 )
 
+// PrepareWithoutTimestampsFunc returns a JavaScript function that takes a feature (string) and returns a Promise resolving to
+// that feature prepared (as an alternate geometry or regular feature as appropriate) without timestamps, or rejecting on error.
 func PrepareWithoutTimestampsFunc() js.Func {
 
         return js.FuncOf(func(this js.Value, args []js.Value) interface{} {

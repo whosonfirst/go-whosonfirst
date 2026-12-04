@@ -31,7 +31,7 @@ type ReaderIterator struct {
 	iterating *atomic.Bool
 }
 
-// NewReaderIterator() returns a new `GitIterator` instance configured by 'uri' in the form of:
+// NewReaderIterator returns a new `ReaderIterator` instance configured by 'uri' in the form of:
 //
 //	reader://?{PARAMETERS}
 //
@@ -152,12 +152,12 @@ func (it *ReaderIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *ReaderIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *ReaderIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

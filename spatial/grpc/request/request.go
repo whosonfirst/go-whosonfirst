@@ -9,6 +9,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
 )
 
+// PIPRequestFromSpatialRequest converts a gRPC PointInPolygonRequest in to a point geometry query.SpatialQuery.
+// Existential flags are converted to 0 (FALSE), 1 (TRUE) and -1 (anything else).
 func PIPRequestFromSpatialRequest(spatial_req *spatial.PointInPolygonRequest) *query.SpatialQuery {
 
 	asInt64 := func(fl []spatial.ExistentialFlag) []int64 {
@@ -57,6 +59,8 @@ func PIPRequestFromSpatialRequest(spatial_req *spatial.PointInPolygonRequest) *q
 
 // https://github.com/whosonfirst/go-whosonfirst-spatial-pip/blob/main/pip.go
 
+// NewPointInPolygonRequest converts a query.SpatialQuery in to a gRPC PointInPolygonRequest. It returns an error
+// if the query's geometry is not a Point.
 func NewPointInPolygonRequest(pip_q *query.SpatialQuery) (*spatial.PointInPolygonRequest, error) {
 
 	geom := pip_q.Geometry

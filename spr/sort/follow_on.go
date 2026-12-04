@@ -7,8 +7,13 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spr"
 )
 
+// ApplyFollowOnSortersKeyFunc returns the grouping key for a result, used to decide which results are sorted together by the follow-on sorters.
 type ApplyFollowOnSortersKeyFunc func(context.Context, spr.StandardPlacesResult) (string, error)
 
+// ApplyFollowOnSorters groups 'results' by the key returned by 'key_func' and sorts each group using the first of
+// 'follow_on_sorters' (passing the remaining sorters along to it), returning the concatenated results. It assumes
+// 'results' are already ordered so that results sharing a key are adjacent, and at least one sorter must be provided.
+// It returns an error if 'key_func' or a sorter fails.
 func ApplyFollowOnSorters(ctx context.Context, results []spr.StandardPlacesResult, key_func ApplyFollowOnSortersKeyFunc, follow_on_sorters ...Sorter) ([]spr.StandardPlacesResult, error) {
 
 	count_follow_on := len(follow_on_sorters)

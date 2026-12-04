@@ -11,6 +11,8 @@ import (
 	"github.com/paulmach/orb/geojson"
 )
 
+// Record is a Parquet row for a Who's On First feature. Geometry is WKB-encoded and Properties is the JSON-encoded
+// properties dictionary.
 type Record struct {
 	Id         int64  `parquet:"id"`
 	ParentId   int64  `parquet:"parent_id"`
@@ -20,6 +22,8 @@ type Record struct {
 	Properties []byte `parquet:"properties,json,zstd"`
 }
 
+// AsGeoJSON returns the record as a GeoJSON feature built from its geometry and properties.
+// It returns an error if either can't be unmarshaled.
 func (r *Record) AsGeoJSON() (*geojson.Feature, error) {
 
 	geom, err := wkb.Unmarshal(r.Geometry)
@@ -42,6 +46,7 @@ func (r *Record) AsGeoJSON() (*geojson.Feature, error) {
 	return f, nil
 }
 
+// AsGeoJSONBytes returns the JSON-encoded GeoJSON feature for the record (see AsGeoJSON).
 func (r *Record) AsGeoJSONBytes() ([]byte, error) {
 
 	f, err := r.AsGeoJSON()
@@ -53,6 +58,7 @@ func (r *Record) AsGeoJSONBytes() ([]byte, error) {
 	return json.Marshal(f)
 }
 
+// RecordFromGeoJSONReader reads all of 'r' and returns a Record for the GeoJSON feature it contains (see RecordFromGeoJSONBytes).
 func RecordFromGeoJSONReader(r io.Reader) (*Record, error) {
 
 	body, err := io.ReadAll(r)
@@ -64,6 +70,7 @@ func RecordFromGeoJSONReader(r io.Reader) (*Record, error) {
 	return RecordFromGeoJSONBytes(body)
 }
 
+// RecordFromGeoJSONBytes unmarshals 'body' as a GeoJSON feature and returns a Record for it (see RecordFromGeoJSONFeature).
 func RecordFromGeoJSONBytes(body []byte) (*Record, error) {
 
 	f, err := geojson.UnmarshalFeature(body)
@@ -75,6 +82,9 @@ func RecordFromGeoJSONBytes(body []byte) (*Record, error) {
 	return RecordFromGeoJSONFeature(f)
 }
 
+// RecordFromGeoJSONFeature returns a Record for 'f'. The geometry is WKB-encoded and the properties JSON-encoded.
+// It returns an error if the geometry can't be marshaled or "wof:id" is missing. A missing "wof:parent_id" becomes -1,
+// a missing "wof:placetype" becomes "custom" and a missing "wof:country" becomes "XX".
 func RecordFromGeoJSONFeature(f *geojson.Feature) (*Record, error) {
 
 	geom, err := wkb.Marshal(f.Geometry, wkb.DefaultByteOrder)

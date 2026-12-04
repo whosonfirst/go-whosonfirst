@@ -8,6 +8,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/uri"
 )
 
+// RunOptions defines options for the fetch application.
 type RunOptions struct {
 	ReaderURI  string
 	WriterURI  string
@@ -18,6 +19,8 @@ type RunOptions struct {
 	Verbose    bool
 }
 
+// DeriveRunOptionsFromFlagSet parses fs, applies OFFLINE-prefixed environment variables to its flags
+// and returns a RunOptions derived from the result.
 func DeriveRunOptionsFromFlagSet(fs *flag.FlagSet) (*RunOptions, error) {
 
 	flagset.Parse(fs)

@@ -13,6 +13,8 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// RunOptions defines options for the hierarchy update application. Writer, Exporter and SpatialDatabase,
+// if set, take precedence over their corresponding URI values.
 type RunOptions struct {
 	Writer                writer.Writer
 	WriterURI             string
@@ -29,6 +31,7 @@ type RunOptions struct {
 	Verbose               bool
 }
 
+// RunOptionsFromFlagSet parses fs and returns a RunOptions derived from its values.
 func RunOptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, error) {
 
 	flagset.Parse(fs)

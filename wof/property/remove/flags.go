@@ -16,6 +16,7 @@ var verbose bool
 
 var properties multi.MultiString
 
+// DefaultFlagSet returns the flag.FlagSet for the "remove-property" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("remove")

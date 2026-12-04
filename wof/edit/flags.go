@@ -23,6 +23,7 @@ var map_tile_uri string
 var protomaps_theme string
 var protomaps_max_data_zoom int
 
+// DefaultFlagSet returns the flag.FlagSet for the "edit" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("edit")

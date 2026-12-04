@@ -9,11 +9,13 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/findingaid/resolver"
 )
 
+// Run resolves IDs to repositories using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives a RunOptions from fs and calls RunWithOptions.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(fs)
@@ -25,6 +27,8 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions creates a resolver from opts.ResolverURI and prints a tab-separated "id, repo" line to STDOUT
+// for each ID in opts.Ids. It returns an error on the first ID that can't be resolved.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {

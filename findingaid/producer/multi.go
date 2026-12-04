@@ -6,6 +6,7 @@ import (
 	"net/url"
 )
 
+// MultiProducer is a Producer that fans out to multiple child producers.
 type MultiProducer struct {
 	Producer
 	producers []Producer
@@ -16,6 +17,8 @@ func init() {
 	RegisterProducer(ctx, "multi", NewMultiProducer)
 }
 
+// NewMultiProducer returns a new MultiProducer for 'uri', creating a child producer for each ?producer parameter.
+// It returns an error if there are no ?producer parameters or any child can't be created.
 func NewMultiProducer(ctx context.Context, uri string) (Producer, error) {
 
 	u, err := url.Parse(uri)
@@ -53,6 +56,8 @@ func NewMultiProducer(ctx context.Context, uri string) (Producer, error) {
 	return p, nil
 }
 
+// PopulateWithIterator calls PopulateWithIterator on every child producer concurrently, returning the first error
+// encountered or nil once all have completed.
 func (p *MultiProducer) PopulateWithIterator(ctx context.Context, iterator_uri string, iterator_sources ...string) error {
 
 	ctx, cancel := context.WithCancel(ctx)
@@ -92,6 +97,7 @@ func (p *MultiProducer) PopulateWithIterator(ctx context.Context, iterator_uri s
 	return nil
 }
 
+// Close calls Close on every child producer concurrently, returning the first error encountered or nil once all have completed.
 func (p *MultiProducer) Close(ctx context.Context) error {
 
 	ctx, cancel := context.WithCancel(ctx)

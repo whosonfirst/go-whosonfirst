@@ -15,6 +15,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
 )
 
+// Run performs a point-in-polygon query using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 
 	fs, err := DefaultFlagSet(ctx)
@@ -26,6 +27,7 @@ func Run(ctx context.Context) error {
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives a RunOptions from fs and calls RunWithOptions.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(ctx, fs)
@@ -37,6 +39,9 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions indexes a spatial database from opts.IteratorSources and, in "cli" mode, performs a point-in-polygon
+// query for opts.Latitude and opts.Longitude and prints the JSON-encoded results. In "lambda" mode it starts an AWS
+// Lambda handler instead. Any other mode is an error.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {

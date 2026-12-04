@@ -14,6 +14,7 @@ import (
 	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// EnsureSrcGeom sets the src:geom property of feature to "unknown" if it is not already present.
 func EnsureSrcGeom(ctx context.Context, feature []byte) ([]byte, error) {
 
 	rsp := gjson.GetBytes(feature, wof_properties.PATH_SRC_GEOM)
@@ -31,6 +32,8 @@ func EnsureSrcGeom(ctx context.Context, feature []byte) ([]byte, error) {
 	return feature, nil
 }
 
+// EnsureGeomHash sets the wof:geomhash property of feature to the MD5 hash of its JSON-encoded geometry.
+// It returns an error if feature has no geometry.
 func EnsureGeomHash(ctx context.Context, feature []byte) ([]byte, error) {
 
 	rsp := gjson.GetBytes(feature, wof_properties.PATH_GEOMETRY)
@@ -57,6 +60,8 @@ func EnsureGeomHash(ctx context.Context, feature []byte) ([]byte, error) {
 	return feature, nil
 }
 
+// EnsureGeomCoords sets the geom:latitude, geom:longitude, geom:area, geom:bbox and bbox properties of feature
+// from the planar centroid, area and bounds of its geometry.
 func EnsureGeomCoords(ctx context.Context, feature []byte) ([]byte, error) {
 
 	// https://github.com/paulmach/orb/blob/master/geojson/feature.go

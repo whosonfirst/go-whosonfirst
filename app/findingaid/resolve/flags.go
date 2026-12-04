@@ -13,6 +13,7 @@ var resolver_uri string
 var ids multi.MultiInt64
 var verbose bool
 
+// DefaultFlagSet returns a new flag set defining the flags used by the resolve application.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("resolve")

@@ -34,6 +34,7 @@ var sort_uris multi.MultiString
 var stdout bool
 var null bool
 
+// DefaultFlagSet returns a new flag set defining the flags used by the gRPC spatial client.
 func DefaultFlagSet() (*flag.FlagSet, error) {
 
 	fs := flagset.NewFlagSet("client")

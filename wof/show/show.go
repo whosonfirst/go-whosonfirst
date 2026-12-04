@@ -20,6 +20,7 @@ var style_json string
 //go:embed point_style.json
 var point_style_json string
 
+// ShowCommand is the wof.Command that displays records on a map.
 type ShowCommand struct {
 	wof.Command
 }
@@ -29,12 +30,15 @@ func init() {
 	wof.RegisterCommand(ctx, "show", NewShowCommand)
 }
 
+// NewShowCommand returns a new ShowCommand; 'cmd' is ignored.
 func NewShowCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &ShowCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using the go-geojson-show flag set (plus -featurecollection), reads the GeoJSON features named by the
+// remaining arguments and displays them on a map labelled with, at least, wof:id, wof:name, wof:placetype, mz:is_current and src:geom.
 func (c *ShowCommand) Run(ctx context.Context, args []string) error {
 
 	var is_featurecollection bool

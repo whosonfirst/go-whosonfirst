@@ -9,9 +9,15 @@ import (
 	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// Hierarchy maps placetype ID keys (for example "country_id") to the IDs of the ancestors they refer to.
 type Hierarchy map[string]int64
+
+// Hierarchies is a list of Hierarchy, as stored in the wof:hierarchy property.
 type Hierarchies []Hierarchy
 
+// EnsureHierarchy ensures each wof:hierarchy entry of feature (creating one if there are none) contains a
+// "{placetype}_id" key for the feature's own wof:id. For "custom" placetypes the wof:placetype_alt values are used too.
+// It returns an error if wof:placetype or wof:id is missing.
 func EnsureHierarchy(ctx context.Context, feature []byte) ([]byte, error) {
 
 	pt_rsp := gjson.GetBytes(feature, wof_properties.PATH_WOF_PLACETYPE)

@@ -15,6 +15,7 @@ import (
 
 const index_alt_all string = "*"
 
+// Run creates database tables using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
@@ -22,6 +23,8 @@ func Run(ctx context.Context) error {
 
 // To do: Add RunWithOptions...
 
+// RunWithFlagSet parses fs, opens the database identified by its database-uri flag and creates the requested tables.
+// It returns an error if the database can't be opened or table creation fails.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	flagset.Parse(fs)

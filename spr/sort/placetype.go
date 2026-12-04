@@ -40,15 +40,18 @@ func (s byPlacetype) Less(i, j int) bool {
 	return placetypes.IsDescendant(i_pt, j_pt)
 }
 
+// PlacetypeSorter implements the `Sorter` interface to sort results by placetype, ordering a descendant placetype before its ancestors.
 type PlacetypeSorter struct {
 	Sorter
 }
 
+// NewPlacetypeSorter returns a new `PlacetypeSorter`. 'uri' is ignored.
 func NewPlacetypeSorter(ctx context.Context, uri string) (Sorter, error) {
 	s := &PlacetypeSorter{}
 	return s, nil
 }
 
+// Sort sorts 'results' by placetype and, if 'follow_on_sorters' are given, sorts results with the same placetype using them.
 func (s *PlacetypeSorter) Sort(ctx context.Context, results spr.StandardPlacesResults, follow_on_sorters ...Sorter) (spr.StandardPlacesResults, error) {
 
 	to_sort := results.Results()

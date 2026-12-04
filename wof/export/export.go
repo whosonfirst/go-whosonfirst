@@ -12,12 +12,17 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/wof/writer"
 )
 
+// RunOptions defines options for RunWithOptions.
 type RunOptions struct {
-	URIs     []string
-	Stdout   bool
+	// URIs are the records to export.
+	URIs []string
+	// Stdout writes the exported records to STDOUT rather than back to their source URIs.
+	Stdout bool
+	// Exporter is used to export each record.
 	Exporter export.Exporter
 }
 
+// ExportCommand is the wof.Command that exports records using a Who's On First exporter.
 type ExportCommand struct {
 	wof.Command
 	exporter export.Exporter
@@ -28,6 +33,7 @@ func init() {
 	wof.RegisterCommand(ctx, "export", NewExportCommand)
 }
 
+// NewExportCommand returns a new ExportCommand using the "whosonfirst://" exporter; 'cmd' is ignored.
 func NewExportCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	ex, err := export.NewExporter(ctx, "whosonfirst://")
@@ -43,6 +49,7 @@ func NewExportCommand(ctx context.Context, cmd string) (wof.Command, error) {
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and then calls RunWithOptions with the remaining arguments as URIs.
 func (c *ExportCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()
@@ -59,6 +66,7 @@ func (c *ExportCommand) Run(ctx context.Context, args []string) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions exports each record in 'opts.URIs' using 'opts.Exporter' and writes the result back to its URI, or to STDOUT if 'opts.Stdout' is true.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	cb := func(ctx context.Context, uri string) error {

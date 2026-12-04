@@ -14,6 +14,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/database/sql/tables"
 )
 
+// Run prunes database tables using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
@@ -21,6 +22,8 @@ func Run(ctx context.Context) error {
 
 // To do: Add RunWithOptions...
 
+// RunWithFlagSet parses fs, opens the database identified by its database-uri flag and prunes the requested tables.
+// It returns an error if the database can't be opened or pruning fails.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	flagset.Parse(fs)

@@ -15,6 +15,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/uri"
 )
 
+// Read returns the cached feature for the Who's On First path. It returns spatial.ErrNotFound if the feature cache is not enabled.
 func (db *PMTilesSpatialDatabase) Read(ctx context.Context, path string) (io.ReadSeekCloser, error) {
 
 	if !db.enable_feature_cache {
@@ -52,6 +53,8 @@ func (db *PMTilesSpatialDatabase) Read(ctx context.Context, path string) (io.Rea
 	return rsc, nil
 }
 
+// Exists returns true if the feature for the Who's On First path is in the feature cache. It returns spatial.ErrNotFound if
+// the feature cache is not enabled.
 func (db *PMTilesSpatialDatabase) Exists(ctx context.Context, path string) (bool, error) {
 
 	if !db.enable_feature_cache {
@@ -81,6 +84,7 @@ func (db *PMTilesSpatialDatabase) Exists(ctx context.Context, path string) (bool
 	return true, nil
 }
 
+// ReaderURI returns path unchanged.
 func (db *PMTilesSpatialDatabase) ReaderURI(ctx context.Context, path string) string {
 	return path
 }

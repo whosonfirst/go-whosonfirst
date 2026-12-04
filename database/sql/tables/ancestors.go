@@ -11,14 +11,17 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// ANCESTORS_TABLE_NAME is the name of the ancestors table.
 const ANCESTORS_TABLE_NAME string = "ancestors"
 
+// AncestorsTable indexes the ancestors (from `wof:hierarchy`) of Who's On First records.
 type AncestorsTable struct {
 	database_sql.Table
 	FeatureTable
 	name string
 }
 
+// AncestorsRow is a row in the ancestors table.
 type AncestorsRow struct {
 	Id                int64
 	AncestorID        int64
@@ -26,6 +29,7 @@ type AncestorsRow struct {
 	LastModified      int64
 }
 
+// NewAncestorsTableWithDatabase returns a new ancestors table and creates it in db if necessary.
 func NewAncestorsTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	t, err := NewAncestorsTable(ctx)
@@ -43,6 +47,7 @@ func NewAncestorsTableWithDatabase(ctx context.Context, db *sql.DB) (database_sq
 	return t, nil
 }
 
+// NewAncestorsTable returns a new ancestors table without touching any database.
 func NewAncestorsTable(ctx context.Context) (database_sql.Table, error) {
 
 	t := AncestorsTable{
@@ -52,23 +57,28 @@ func NewAncestorsTable(ctx context.Context) (database_sql.Table, error) {
 	return &t, nil
 }
 
+// Name returns the name of the ancestors table.
 func (t *AncestorsTable) Name() string {
 	return t.name
 }
 
+// Schema returns the ancestors table schema for the driver of db.
 func (t *AncestorsTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, ANCESTORS_TABLE_NAME)
 
 }
 
+// InitializeTable creates the ancestors table in db if it does not already exist.
 func (t *AncestorsTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *AncestorsTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature replaces the rows for the record f with one row per ancestor in its `wof:hierarchy`. Alt files are ignored.
 func (t *AncestorsTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	if alt.IsAlt(f) {

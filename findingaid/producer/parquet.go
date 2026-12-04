@@ -11,11 +11,13 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
 )
 
+// ParquetRecord is a row in the Parquet finding aid, mapping a Who's On First ID to its repository name.
 type ParquetRecord struct {
 	Id   int64  `parquet:"id"`
 	Repo string `parquet:"repo"`
 }
 
+// ParquetProducer is a Producer that writes ParquetRecord rows to a Parquet file.
 type ParquetProducer struct {
 	Producer
 	writer *parquet.ParquetWriter[*ParquetRecord]
@@ -25,6 +27,8 @@ func init() {
 	MustRegisterProducer(context.Background(), "parquet", NewParquetProducer)
 }
 
+// NewParquetProducer returns a new ParquetProducer that writes to the path of 'uri'.
+// It returns an error if 'uri' can't be parsed or the Parquet writer can't be created.
 func NewParquetProducer(ctx context.Context, uri string) (Producer, error) {
 
 	u, err := url.Parse(uri)
@@ -46,6 +50,8 @@ func NewParquetProducer(ctx context.Context, uri string) (Producer, error) {
 	return p, nil
 }
 
+// PopulateWithIterator iterates 'iterator_sources' with the iterator for 'iterator_uri', skipping alternate geometry files,
+// and writes a row with each record's ID and wof:repo to the Parquet file.
 func (p *ParquetProducer) PopulateWithIterator(ctx context.Context, iterator_uri string, iterator_sources ...string) error {
 
 	iter, err := iterate.NewIterator(ctx, iterator_uri)
@@ -93,6 +99,7 @@ func (p *ParquetProducer) PopulateWithIterator(ctx context.Context, iterator_uri
 	return nil
 }
 
+// Close closes the underlying Parquet writer.
 func (p *ParquetProducer) Close(ctx context.Context) error {
 	return p.writer.Close()
 }

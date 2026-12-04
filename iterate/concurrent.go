@@ -53,8 +53,8 @@ type concurrentIterator struct {
 	stats_level slog.Level
 }
 
-// NewConcurrentIterator() returns a new `Iterator` instance derived from 'iterator_uri' and 'it'. The former is expected
-// to be a valid `whosonfirst/go-whosonfirst-iterate/v3.Iterator` URI defined by the following parameters:
+// NewConcurrentIterator returns a new `Iterator` instance derived from 'iterator_uri' and 'it'. The former is expected
+// to be a valid `iterate.Iterator` URI defined by the following parameters:
 //
 //   - `?_max_procs=` Explicitly set the number maximum processes to use for iterating documents simultaneously. (Default is the value of `runtime.NumCPU()`.)
 //   - `?_exclude=` A valid regular expresion used to test and exclude (if matching) the paths of documents as they are iterated through.
@@ -450,12 +450,12 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it concurrentIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it concurrentIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

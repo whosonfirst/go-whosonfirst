@@ -25,6 +25,7 @@ var ensure_commits bool
 
 var verbose bool
 
+// DefaultFlagSet returns the flag.FlagSet for the "repos" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("repos")

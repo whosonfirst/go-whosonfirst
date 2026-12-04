@@ -18,6 +18,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spr"
 )
 
+// PointInPolygon returns the records whose polygons contain coord and which pass all filters. Any error yielded by
+// PointInPolygonWithIterator is returned.
 func (db *RTreeSpatialDatabase) PointInPolygon(ctx context.Context, coord *orb.Point, filters ...spatial.Filter) (spr.StandardPlacesResults, error) {
 
 	results := make([]spr.StandardPlacesResult, 0)
@@ -38,6 +40,8 @@ func (db *RTreeSpatialDatabase) PointInPolygon(ctx context.Context, coord *orb.P
 	return spr_results, nil
 }
 
+// PointInPolygonWithIterator yields the records whose Polygon or MultiPolygon geometries contain coord and which pass all
+// filters, each feature at most once. Results are in no particular order; errors are yielded as the second value.
 func (db *RTreeSpatialDatabase) PointInPolygonWithIterator(ctx context.Context, coord *orb.Point, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {
@@ -60,6 +64,8 @@ func (db *RTreeSpatialDatabase) PointInPolygonWithIterator(ctx context.Context, 
 	}
 }
 
+// Intersects returns the records whose Polygon or MultiPolygon geometries intersect geom and which pass all filters.
+// Any error yielded by IntersectsWithIterator is returned.
 func (db *RTreeSpatialDatabase) Intersects(ctx context.Context, geom orb.Geometry, filters ...spatial.Filter) (spr.StandardPlacesResults, error) {
 
 	results := make([]spr.StandardPlacesResult, 0)
@@ -80,6 +86,8 @@ func (db *RTreeSpatialDatabase) Intersects(ctx context.Context, geom orb.Geometr
 	return spr_results, nil
 }
 
+// IntersectsWithIterator yields the records whose Polygon or MultiPolygon geometries intersect geom and which pass all
+// filters, with each ID yielded at most once. Errors are yielded as the second value.
 func (db *RTreeSpatialDatabase) IntersectsWithIterator(ctx context.Context, geom orb.Geometry, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {

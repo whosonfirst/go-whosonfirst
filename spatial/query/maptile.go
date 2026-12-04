@@ -8,12 +8,14 @@ import (
 
 // https://github.com/paulmach/orb/blob/v0.11.1/maptile/tile.go#L30
 
+// Tile defines the zoom level and X and Y coordinates of a map tile.
 type Tile struct {
 	Zoom uint32 `json:"zoom"`
 	X    uint32 `json:"x"`
 	Y    uint32 `json:"y"`
 }
 
+// MapTileSpatialQuery is a spatial query whose geometry is defined by a map tile.
 type MapTileSpatialQuery struct {
 	Tile                *Tile    `json:"tile,omitempty"`
 	Placetypes          []string `json:"placetypes,omitempty"`
@@ -30,6 +32,7 @@ type MapTileSpatialQuery struct {
 	Sort                []string `json:"sort,omitempty"`
 }
 
+// MapTile returns the maptile.Tile for the query. It returns an error if the tile is missing or its zoom, X or Y value is 0.
 func (q *MapTileSpatialQuery) MapTile() (*maptile.Tile, error) {
 
 	if q.Tile == nil {
@@ -54,6 +57,8 @@ func (q *MapTileSpatialQuery) MapTile() (*maptile.Tile, error) {
 	return &t, nil
 }
 
+// SpatialQuery returns a SpatialQuery with the filter, properties and sort values of the query. The Geometry of the
+// new query is not set and the IsSuperseding value is not copied.
 func (q *MapTileSpatialQuery) SpatialQuery() *SpatialQuery {
 
 	sp_q := &SpatialQuery{

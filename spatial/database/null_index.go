@@ -6,6 +6,7 @@ import (
 	"context"
 )
 
+// IndexFeature does nothing and returns nil.
 func (db *NullSpatialDatabase) IndexFeature(context.Context, []byte) error {
 	return nil
 }

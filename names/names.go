@@ -4,6 +4,9 @@ import (
 	"regexp"
 )
 
+// RE_LANGUAGETAG is the regular expression used to parse RFC 5646 language tags, using underscores
+// (rather than hyphens) as subtag separators, into named groups (language, extlang, script, region, etc.).
+// It is compiled in this package's init function.
 var RE_LANGUAGETAG *regexp.Regexp
 
 func init() {

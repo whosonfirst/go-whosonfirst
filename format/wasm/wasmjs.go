@@ -9,6 +9,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/format"
 )
 
+// FormatFunc returns a `js.Func` that takes a Who's On First GeoJSON string as its first argument and returns a Promise.
+// The Promise resolves with the formatted string, or rejects with an error if formatting fails.
 func FormatFunc() js.Func {
 
 	return js.FuncOf(func(this js.Value, args []js.Value) interface{} {

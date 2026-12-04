@@ -7,6 +7,8 @@ import (
 	"strings"
 )
 
+// URIs defines the URL paths for each derivative format. Each format has a primary path (which may contain an "{id}"
+// placeholder) and a list of alternate "Alt" paths.
 type URIs struct {
 	GeoJSON      string   `json:"geojson"`
 	GeoJSONAlt   []string `json:"geojson_alt"`
@@ -24,6 +26,8 @@ type URIs struct {
 	WKTAlt       []string `json:"wkt_alt"`
 }
 
+// ApplyPrefix joins 'prefix' to each non-empty string path in u, skipping paths that already start with 'prefix'.
+// The "Alt" slice fields are not modified.
 func (u *URIs) ApplyPrefix(prefix string) error {
 
 	val := reflect.ValueOf(*u)
@@ -53,6 +57,7 @@ func (u *URIs) ApplyPrefix(prefix string) error {
 	return nil
 }
 
+// DefaultURIs returns the default URIs, rooted at "/id/{id}/" with generic alternates such as "/geojson/".
 func DefaultURIs() *URIs {
 
 	// Note that the default path for ID-related URIs is "/id/{id}/foo"

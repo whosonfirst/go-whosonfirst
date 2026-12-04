@@ -12,6 +12,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/derivatives/http"
 )
 
+// RunOptions defines options for the derivatives server application.
 type RunOptions struct {
 	ServerURI           string     `json:"server_uri"`
 	ProviderURI         string     `json:"provider_uri"`
@@ -22,6 +23,7 @@ type RunOptions struct {
 	Verbose             bool       `json:"verbose"`
 }
 
+// Clone returns a deep copy of o, or an error if the copy fails.
 func (o *RunOptions) Clone() (*RunOptions, error) {
 
 	v, err := copystructure.Copy(o)
@@ -34,6 +36,8 @@ func (o *RunOptions) Clone() (*RunOptions, error) {
 	return new_opts, nil
 }
 
+// RunOptionsFromFlagSet parses fs, applies WHOSONFIRST-prefixed environment variables to its flags
+// and returns a RunOptions derived from the result.
 func RunOptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, error) {
 
 	flagset.Parse(fs)

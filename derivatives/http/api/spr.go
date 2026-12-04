@@ -11,10 +11,13 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spr"
 )
 
+// SPRHandlerOptions defines configuration options for SPRHandler.
 type SPRHandlerOptions struct {
+	// Provider is used to retrieve Who's On First records.
 	Provider derivatives.Provider
 }
 
+// SPRHandler returns an http.Handler that serves the standard places response (SPR) of the requested record as JSON.
 func SPRHandler(opts *SPRHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

@@ -17,6 +17,8 @@ var default_provider = sync.OnceValues(func() (id.Provider[int64], error) {
 	return id.NewInt64Provider(context.Background(), "brooklynintegers://")
 })
 
+// NewId returns a new unique identifier from the `Provider` returned by NewProvider for 'ctx'.
+// It returns an error if no provider is available or the provider fails.
 func NewId(ctx context.Context) (int64, error) {
 
 	pr, err := NewProvider(ctx)

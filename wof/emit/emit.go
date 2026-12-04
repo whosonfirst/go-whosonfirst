@@ -16,6 +16,7 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// EmitCommand is the wof.Command that emits Who's On First records.
 type EmitCommand struct {
 	wof.Command
 }
@@ -25,11 +26,13 @@ func init() {
 	wof.RegisterCommand(ctx, "emit", NewEmitCommand)
 }
 
+// NewEmitCommand returns a new EmitCommand; 'cmd' is ignored.
 func NewEmitCommand(ctx context.Context, cmd string) (wof.Command, error) {
 	c := &EmitCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and iterates the remaining arguments, optionally filtering and formatting records, writing them to the configured writer.
 func (c *EmitCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

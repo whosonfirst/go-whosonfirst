@@ -9,6 +9,9 @@ import (
 	"github.com/paulmach/orb/geojson"
 )
 
+// BoundingBoxToFeature converts a comma-separated bounding box string in to a GeoJSON Polygon feature with a "bbox"
+// property. The order is "minx,miny,maxx,maxy", or "miny,minx,maxy,maxx" if is_latlon is true. It returns an error
+// if the string does not contain four valid floats.
 func BoundingBoxToFeature(str_bbox string, is_latlon bool) (*geojson.Feature, error) {
 
 	str_bbox = strings.TrimSpace(str_bbox)

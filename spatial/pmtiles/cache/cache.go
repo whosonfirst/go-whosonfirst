@@ -11,6 +11,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// CacheFeatureCollection de-duplicates the features in "fc" (see UniqueFeatures) and caches each using "m",
+// returning their IDs.
 func CacheFeatureCollection(ctx context.Context, m CacheManager, fc *geojson.FeatureCollection) ([]string, error) {
 
 	features, err := UniqueFeatures(ctx, fc.Features)
@@ -22,6 +24,8 @@ func CacheFeatureCollection(ctx context.Context, m CacheManager, fc *geojson.Fea
 	return CacheFeatures(ctx, m, features)
 }
 
+// CacheFeatures caches each of the (JSON-encoded) features concurrently using "m" and returns their IDs in the same
+// order as "features". The first error encountered is returned.
 func CacheFeatures(ctx context.Context, m CacheManager, features [][]byte) ([]string, error) {
 
 	feature_ids := make([]string, len(features))
@@ -77,6 +81,7 @@ func CacheFeatures(ctx context.Context, m CacheManager, features [][]byte) ([]st
 	return feature_ids, nil
 }
 
+// UnmarshalFeatureCache decodes the body of "fc" in to a GeoJSON feature.
 func UnmarshalFeatureCache(ctx context.Context, fc *FeatureCache) (*geojson.Feature, error) {
 
 	var feature *geojson.Feature
@@ -93,6 +98,8 @@ func UnmarshalFeatureCache(ctx context.Context, fc *FeatureCache) (*geojson.Feat
 	return feature, nil
 }
 
+// UniqueFeatures returns the JSON-encoded bodies of "features", dropping those with a feature ID (see FeatureId)
+// already seen. The order of the results is not guaranteed.
 func UniqueFeatures(ctx context.Context, features []*geojson.Feature) ([][]byte, error) {
 
 	seen := make(map[string]bool)
@@ -169,6 +176,7 @@ func UniqueFeatures(ctx context.Context, features []*geojson.Feature) ([][]byte,
 	return unique_features, nil
 }
 
+// FeatureId returns the ID of "feature" as derived by FeatureIdFromBytes.
 func FeatureId(feature *geojson.Feature) (string, error) {
 
 	body, err := feature.MarshalJSON()
@@ -180,6 +188,8 @@ func FeatureId(feature *geojson.Feature) (string, error) {
 	return FeatureIdFromBytes(body)
 }
 
+// FeatureIdFromBytes returns the Who's On First ID of the feature as a string, suffixed with "-alt-{label}" for
+// alternate geometries.
 func FeatureIdFromBytes(body []byte) (string, error) {
 
 	id, err := properties.Id(body)

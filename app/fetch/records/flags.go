@@ -18,6 +18,7 @@ var max_clients int
 var belongs_to multi.MultiString
 var verbose bool
 
+// DefaultFlagSet returns a new flag set defining the flags used by the fetch application.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("fetch")

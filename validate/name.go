@@ -6,6 +6,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// ValidateName returns an error if wof:name can not be derived from 'body' or is empty.
 func ValidateName(body []byte) error {
 
 	name, err := properties.Name(body)

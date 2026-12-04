@@ -18,6 +18,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/uri"
 )
 
+// CSVProducer is a Producer that writes catalog and sources CSV files and bundles them in a gzipped tar archive.
 type CSVProducer struct {
 	Producer
 	archive_filename string
@@ -33,6 +34,9 @@ func init() {
 	RegisterProducer(ctx, "csv", NewCSVProducer)
 }
 
+// NewCSVProducer returns a new CSVProducer for 'uri'. The required ?archive parameter is the path of the .tar.gz file to create
+// and the optional ?path-repo parameter is a path to the property in each record holding the repository name (instead of wof:repo).
+// It returns an error if ?archive is missing or the temporary CSV files can't be created.
 func NewCSVProducer(ctx context.Context, uri string) (Producer, error) {
 
 	u, err := url.Parse(uri)
@@ -75,6 +79,9 @@ func NewCSVProducer(ctx context.Context, uri string) (Producer, error) {
 	return p, nil
 }
 
+// PopulateWithIterator iterates 'iterator_sources' with the iterator for 'iterator_uri', skipping alternate geometry files,
+// and writes ID-to-repo rows to temporary catalog and sources CSV files. Once iteration completes those files are closed and
+// written to the archive named in the producer's URI. It returns an error if any record can't be read or written.
 func (p *CSVProducer) PopulateWithIterator(ctx context.Context, iterator_uri string, iterator_sources ...string) error {
 
 	var catalog_csv_wr *csvdict.Writer
@@ -201,6 +208,7 @@ func (p *CSVProducer) PopulateWithIterator(ctx context.Context, iterator_uri str
 	return nil
 }
 
+// Close removes the temporary catalog and sources CSV files. The archive is left in place.
 func (p *CSVProducer) Close(ctx context.Context) error {
 
 	paths := []string{

@@ -24,6 +24,7 @@ var custom_placetypes string
 
 var iterator_uris iter_flags.MultiCSVIteratorURIFlag
 
+// DefaultFlagSet returns a new flag set defining the flags used by the gRPC spatial server.
 func DefaultFlagSet() (*flag.FlagSet, error) {
 
 	fs := flagset.NewFlagSet("server")

@@ -11,6 +11,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/uri"
 )
 
+// StdoutProducer is a Producer that prints "{id} {repo}" lines to STDOUT.
 type StdoutProducer struct {
 	Producer
 }
@@ -19,12 +20,15 @@ func init() {
 	MustRegisterProducer(context.Background(), "stdout", NewStdoutProducer)
 }
 
+// NewStdoutProducer returns a new StdoutProducer. 'uri' is ignored and the returned error is always nil.
 func NewStdoutProducer(ctx context.Context, uri string) (Producer, error) {
 
 	p := &StdoutProducer{}
 	return p, nil
 }
 
+// PopulateWithIterator iterates 'iterator_sources' with the iterator for 'iterator_uri' and prints an "{id} {repo}" line
+// for each record. Iteration stops (returning nil) at the first alternate geometry file encountered.
 func (p *StdoutProducer) PopulateWithIterator(ctx context.Context, iterator_uri string, iterator_sources ...string) error {
 
 	iter, err := iterate.NewIterator(ctx, iterator_uri)
@@ -84,6 +88,7 @@ func (p *StdoutProducer) PopulateWithIterator(ctx context.Context, iterator_uri 
 	return nil
 }
 
+// Close does nothing and returns nil.
 func (p *StdoutProducer) Close(ctx context.Context) error {
 	return nil
 }

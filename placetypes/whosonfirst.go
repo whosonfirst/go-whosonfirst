@@ -5,8 +5,10 @@ import (
 	"fmt"
 )
 
+// WHOSONFIRST_DEFINITION_SCHEME is the scheme used to register WhosOnFirstDefinition.
 const WHOSONFIRST_DEFINITION_SCHEME string = "whosonfirst"
 
+// WhosOnFirstDefinition is a `Definition` backed by the default Who's On First placetype specification.
 type WhosOnFirstDefinition struct {
 	Definition
 	spec *WOFPlacetypeSpecification
@@ -19,6 +21,8 @@ func init() {
 	RegisterDefinition(ctx, "whosonfirst", NewWhosOnFirstDefinition)
 }
 
+// NewWhosOnFirstDefinition returns a `Definition` using the default placetype specification and the "wof:placetype"
+// property. 'uri' is stored as-is. It returns an error if the default specification can not be created.
 func NewWhosOnFirstDefinition(ctx context.Context, uri string) (Definition, error) {
 
 	spec, err := DefaultWOFPlacetypeSpecification()
@@ -36,14 +40,17 @@ func NewWhosOnFirstDefinition(ctx context.Context, uri string) (Definition, erro
 	return s, nil
 }
 
+// Specification returns the placetype specification used by the definition.
 func (s *WhosOnFirstDefinition) Specification() *WOFPlacetypeSpecification {
 	return s.spec
 }
 
+// Property returns the property ("wof:placetype") that holds placetype values.
 func (s *WhosOnFirstDefinition) Property() string {
 	return s.prop
 }
 
+// URI returns the URI the definition was created with.
 func (s *WhosOnFirstDefinition) URI() string {
 	return s.uri
 }

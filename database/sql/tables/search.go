@@ -12,14 +12,17 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/names/tags"
 )
 
+// SEARCH_TABLE_NAME is the name of the search table.
 const SEARCH_TABLE_NAME string = "search"
 
+// SearchTable is a full-text search table of Who's On First record names, grouped as all, preferred, variant and colloquial names.
 type SearchTable struct {
 	database_sql.Table
 	FeatureTable
 	name string
 }
 
+// NewSearchTableWithDatabase returns a new search table and creates it in db if necessary.
 func NewSearchTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	t, err := NewSearchTable(ctx)
@@ -37,6 +40,7 @@ func NewSearchTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.T
 	return t, nil
 }
 
+// NewSearchTable returns a new search table without touching any database.
 func NewSearchTable(ctx context.Context) (database_sql.Table, error) {
 
 	t := SearchTable{
@@ -46,23 +50,29 @@ func NewSearchTable(ctx context.Context) (database_sql.Table, error) {
 	return &t, nil
 }
 
+// InitializeTable creates the search table in db if it does not already exist.
 func (t *SearchTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// Name returns the name of the search table.
 func (t *SearchTable) Name() string {
 	return t.name
 }
 
+// Schema returns the search table schema for the driver of db.
 func (t *SearchTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, SEARCH_TABLE_NAME)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *SearchTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature replaces the row for record f with its placetype, existential flags and names grouped as all, preferred, variant
+// and colloquial. Alt files are ignored.
 func (t *SearchTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	if alt.IsAlt(f) {

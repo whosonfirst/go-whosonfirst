@@ -20,6 +20,8 @@ func usage() {
 	os.Exit(0)
 }
 
+// Run executes the "wof" command named by the first command line argument, passing it the remaining arguments.
+// It prints usage and exits if no command, "-h" or an unknown command is given.
 func Run(ctx context.Context) error {
 
 	if len(os.Args) < 2 {

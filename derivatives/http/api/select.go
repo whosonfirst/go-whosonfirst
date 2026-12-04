@@ -13,11 +13,17 @@ import (
 	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
 )
 
+// SelectHandlerOptions defines configuration options for SelectHandler.
 type SelectHandlerOptions struct {
-	Pattern  *regexp.Regexp
+	// Pattern is a regular expression that the "select" query parameter must match.
+	Pattern *regexp.Regexp
+	// Provider is used to retrieve Who's On First records.
 	Provider derivatives.Provider
 }
 
+// SelectHandler returns an http.Handler that evaluates the "select" query parameter as a gjson path against the
+// requested record and serves the JSON-encoded result. Missing or non-matching paths yield a 400 response; a path with
+// no match yields an empty body.
 func SelectHandler(opts *SelectHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

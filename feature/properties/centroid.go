@@ -6,6 +6,9 @@ import (
 	"github.com/tidwall/gjson"
 )
 
+// Centroid returns the first point found in 'body' from the lbl, reversegeo, mps and geom latitude/longitude
+// properties (in that order), along with the prefix it came from. If none are found it returns 0,0 and "nullisland".
+// The error is always nil.
 func Centroid(body []byte) (*orb.Point, string, error) {
 
 	props := []string{

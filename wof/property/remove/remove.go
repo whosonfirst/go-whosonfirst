@@ -18,6 +18,7 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// RemovePropertyCommand is the wof.Command that removes properties from records.
 type RemovePropertyCommand struct {
 	wof.Command
 }
@@ -27,12 +28,16 @@ func init() {
 	wof.RegisterCommand(ctx, "remove-property", NewRemovePropertyCommand)
 }
 
+// NewRemovePropertyCommand returns a new RemovePropertyCommand; 'cmd' is ignored.
 func NewRemovePropertyCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &RemovePropertyCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and removes the configured properties from each non-alternate record yielded
+// by the iterator, writing the exported record only if it changed. A path containing a single ".#." removes the
+// trailing path from every element of the array before it.
 func (c *RemovePropertyCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

@@ -9,7 +9,10 @@ import (
 	wof_reader "github.com/whosonfirst/go-reader/v2"
 )
 
+// READER_SCHEME is the scheme under which this package's Reader is registered.
 const READER_SCHEME string = "wof-cli"
+
+// STDIN is the URI that refers to standard input.
 const STDIN string = "-"
 
 func init() {
@@ -21,6 +24,8 @@ func init() {
 	}
 }
 
+// ReadCloserFromURI returns an io.ReadCloser for 'uri', which is either STDIN or a local file path. The boolean
+// result is true if the reader is os.Stdin (and so should not be closed by the caller).
 func ReadCloserFromURI(ctx context.Context, uri string) (io.ReadCloser, bool, error) {
 
 	if uri == STDIN {
@@ -36,6 +41,7 @@ func ReadCloserFromURI(ctx context.Context, uri string) (io.ReadCloser, bool, er
 	return r, false, nil
 }
 
+// BytesFromURI returns the full contents of 'uri', which is either STDIN or a local file path.
 func BytesFromURI(ctx context.Context, uri string) ([]byte, error) {
 
 	r, is_stdin, err := ReadCloserFromURI(ctx, uri)
@@ -56,13 +62,14 @@ type Reader struct {
 	wof_reader.Reader
 }
 
+// NewReader returns a new Reader; 'uri' is ignored.
 func NewReader(ctx context.Context, uri string) (wof_reader.Reader, error) {
 
 	r := &Reader{}
 	return r, nil
 }
 
-// Read will open and return an empty `io.ReadSeekCloser` for any value of 'path'.
+// Read opens 'path' (a local file, or STDIN if 'path' is "-") and returns it as an `io.ReadSeekCloser`.
 func (r *Reader) Read(ctx context.Context, path string) (io.ReadSeekCloser, error) {
 
 	rdr, _, err := ReadCloserFromURI(ctx, path)

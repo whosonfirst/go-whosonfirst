@@ -155,6 +155,7 @@ func (db *SQLiteSpatialDatabase) PointInPolygon(ctx context.Context, coord *orb.
 	return spr_results, nil
 }
 
+// PointInPolygonWithIterator yields the records containing coord which pass all filters. Errors are yielded as the second value.
 func (db *SQLiteSpatialDatabase) PointInPolygonWithIterator(ctx context.Context, coord *orb.Point, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {
@@ -243,6 +244,7 @@ func (db *SQLiteSpatialDatabase) PointInPolygonWithIterator(ctx context.Context,
 	}
 }
 
+// Intersects returns the records intersecting geom which pass all filters. Any error yielded by IntersectsWithIterator is returned.
 func (db *SQLiteSpatialDatabase) Intersects(ctx context.Context, geom orb.Geometry, filters ...spatial.Filter) (spr.StandardPlacesResults, error) {
 
 	t1 := time.Now()
@@ -269,6 +271,7 @@ func (db *SQLiteSpatialDatabase) Intersects(ctx context.Context, geom orb.Geomet
 	return spr_results, nil
 }
 
+// IntersectsWithIterator yields the records intersecting geom which pass all filters. Errors are yielded as the second value.
 func (db *SQLiteSpatialDatabase) IntersectsWithIterator(ctx context.Context, geom orb.Geometry, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {

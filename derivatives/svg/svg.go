@@ -16,16 +16,21 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spr/util"
 )
 
+// StyleFunction returns SVG attributes to apply to the rendering of the Who's On First feature 'f'.
 type StyleFunction func(f []byte) (map[string]string, error)
 
+// Options defines options for rendering a feature as SVG.
 type Options struct {
-	Width         float64
-	Height        float64
-	Mercator      bool
+	Width  float64
+	Height float64
+	// Mercator indicates whether coordinates are projected using the Mercator projection.
+	Mercator bool
+	// Writer receives the SVG output.
 	Writer        io.Writer
 	StyleFunction StyleFunction
 }
 
+// NewDefaultOptions returns Options for a 1024x1024 non-Mercator SVG written to os.Stdout using the default style function.
 func NewDefaultOptions() *Options {
 
 	f := NewDefaultStyleFunction()
@@ -41,6 +46,7 @@ func NewDefaultOptions() *Options {
 	return &opts
 }
 
+// NewDefaultStyleFunction returns a StyleFunction that returns an empty set of attributes.
 func NewDefaultStyleFunction() StyleFunction {
 
 	style_func := func(boyd []byte) (map[string]string, error) {
@@ -51,6 +57,7 @@ func NewDefaultStyleFunction() StyleFunction {
 	return style_func
 }
 
+// NewDopplrStyleFunction returns a StyleFunction that fills a feature with a colour derived from an MD5 hash of its placetype.
 func NewDopplrStyleFunction() StyleFunction {
 
 	default_styles := NewDefaultStyleFunction()
@@ -82,6 +89,7 @@ func NewDopplrStyleFunction() StyleFunction {
 	return style_func
 }
 
+// NewFillStyleFunction returns a StyleFunction that fills every feature with 'colour' (a CSS colour value).
 func NewFillStyleFunction(colour string) StyleFunction {
 
 	default_styles := NewDefaultStyleFunction()
@@ -103,6 +111,9 @@ func NewFillStyleFunction(colour string) StyleFunction {
 	return style_func
 }
 
+// FeatureToSVG renders the geometry of the Who's On First feature 'f' as an SVG document written to opts.Writer. The
+// output is scaled to fit opts.Width and opts.Height while preserving the geometry's aspect ratio, and is annotated
+// with SPR properties, a "wof-{id}" id, a "wof-{placetype}" class and attributes from opts.StyleFunction.
 func FeatureToSVG(f []byte, opts *Options) error {
 
 	geom, err := geometry.Geometry(f)

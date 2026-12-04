@@ -21,8 +21,12 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
 )
 
+// PointInPolygonTileHandlerOptions defines options for PointInPolygonTileHandler. It currently has no properties.
 type PointInPolygonTileHandlerOptions struct{}
 
+// PointInPolygonTileHandler returns an http.Handler that accepts a POSTed JSON-encoded MapTileSpatialQuery and
+// returns a GeoJSON FeatureCollection of the candidate point-in-polygon features for the tile. Other methods return 405,
+// requests made while the application is indexing return 503 and invalid queries return 400.
 func PointInPolygonTileHandler(app *spatial_app.SpatialApplication, opts *PointInPolygonTileHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

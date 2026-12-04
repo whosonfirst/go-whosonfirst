@@ -60,78 +60,97 @@ type SQLiteStandardPlacesResult struct {
 	WOFLastModified              int64   `json:"wof:lastmodified"`
 }
 
+// Id returns the wof:id.
 func (spr *SQLiteStandardPlacesResult) Id() string {
 	return spr.WOFId
 }
 
+// ParentId returns the wof:parent_id.
 func (spr *SQLiteStandardPlacesResult) ParentId() string {
 	return spr.WOFParentId
 }
 
+// Name returns the wof:name.
 func (spr *SQLiteStandardPlacesResult) Name() string {
 	return spr.WOFName
 }
 
+// Placetype returns the wof:placetype.
 func (spr *SQLiteStandardPlacesResult) Placetype() string {
 	return spr.WOFPlacetype
 }
 
+// Country returns the wof:country.
 func (spr *SQLiteStandardPlacesResult) Country() string {
 	return spr.WOFCountry
 }
 
+// Repo returns the wof:repo.
 func (spr *SQLiteStandardPlacesResult) Repo() string {
 	return spr.WOFRepo
 }
 
+// Path returns the relative path of the record.
 func (spr *SQLiteStandardPlacesResult) Path() string {
 	return spr.WOFPath
 }
 
+// URI always returns an empty string.
 func (spr *SQLiteStandardPlacesResult) URI() string {
 	return ""
 }
 
+// Latitude returns the mz:latitude.
 func (spr *SQLiteStandardPlacesResult) Latitude() float64 {
 	return spr.MZLatitude
 }
 
+// Longitude returns the mz:longitude.
 func (spr *SQLiteStandardPlacesResult) Longitude() float64 {
 	return spr.MZLongitude
 }
 
+// MinLatitude returns the mz:min_latitude.
 func (spr *SQLiteStandardPlacesResult) MinLatitude() float64 {
 	return spr.MZMinLatitude
 }
 
+// MinLongitude returns the mz:min_longitude.
 func (spr *SQLiteStandardPlacesResult) MinLongitude() float64 {
 	return spr.MZMinLongitude
 }
 
+// MaxLatitude returns the mz:max_latitude.
 func (spr *SQLiteStandardPlacesResult) MaxLatitude() float64 {
 	return spr.MZMaxLatitude
 }
 
+// MaxLongitude returns the mz:max_longitude.
 func (spr *SQLiteStandardPlacesResult) MaxLongitude() float64 {
 	return spr.MZMaxLongitude
 }
 
+// IsCurrent returns the mz:is_current existential flag.
 func (spr *SQLiteStandardPlacesResult) IsCurrent() flags.ExistentialFlag {
 	return existentialFlag(spr.MZIsCurrent)
 }
 
+// IsCeased returns the mz:is_ceased existential flag.
 func (spr *SQLiteStandardPlacesResult) IsCeased() flags.ExistentialFlag {
 	return existentialFlag(spr.MZIsCeased)
 }
 
+// IsDeprecated returns the mz:is_deprecated existential flag.
 func (spr *SQLiteStandardPlacesResult) IsDeprecated() flags.ExistentialFlag {
 	return existentialFlag(spr.MZIsDeprecated)
 }
 
+// IsSuperseded returns the mz:is_superseded existential flag.
 func (spr *SQLiteStandardPlacesResult) IsSuperseded() flags.ExistentialFlag {
 	return existentialFlag(spr.MZIsSuperseded)
 }
 
+// Inception returns the parsed edtf:inception date, or nil if it can not be parsed.
 func (spr *SQLiteStandardPlacesResult) Inception() *edtf.EDTFDate {
 
 	d, err := parser.ParseString(spr.EDTFInception)
@@ -143,6 +162,7 @@ func (spr *SQLiteStandardPlacesResult) Inception() *edtf.EDTFDate {
 	return d
 }
 
+// Cessation returns the parsed edtf:cessation date, or nil if it can not be parsed.
 func (spr *SQLiteStandardPlacesResult) Cessation() *edtf.EDTFDate {
 
 	d, err := parser.ParseString(spr.EDTFCessation)
@@ -154,26 +174,33 @@ func (spr *SQLiteStandardPlacesResult) Cessation() *edtf.EDTFDate {
 	return d
 }
 
+// IsSuperseding returns the mz:is_superseding existential flag.
 func (spr *SQLiteStandardPlacesResult) IsSuperseding() flags.ExistentialFlag {
 	return existentialFlag(spr.MZIsSuperseding)
 }
 
+// SupersededBy returns the wof:superseded_by IDs.
 func (spr *SQLiteStandardPlacesResult) SupersededBy() []int64 {
 	return spr.WOFSupersededBy
 }
 
+// Supersedes returns the wof:supersedes IDs.
 func (spr *SQLiteStandardPlacesResult) Supersedes() []int64 {
 	return spr.WOFSupersedes
 }
 
+// BelongsTo returns the wof:belongsto IDs.
 func (spr *SQLiteStandardPlacesResult) BelongsTo() []int64 {
 	return spr.WOFBelongsTo
 }
 
+// LastModified returns the wof:lastmodified timestamp.
 func (spr *SQLiteStandardPlacesResult) LastModified() int64 {
 	return spr.WOFLastModified
 }
 
+// RetrieveSPR queries 'spr_table' for the record with ID 'id' and alt label 'alt_label' and returns it as a
+// `StandardPlacesResult`. It returns an error if the row is missing, can not be scanned or has invalid values.
 func RetrieveSPR(ctx context.Context, spr_db *sql.DB, spr_table database_sql.Table, id int64, alt_label string) (wof_spr.StandardPlacesResult, error) {
 
 	args := []any{
@@ -201,14 +228,12 @@ func RetrieveSPR(ctx context.Context, spr_db *sql.DB, spr_table database_sql.Tab
 	return RetrieveSPRWithRow(ctx, row)
 }
 
-// See notes below
-
+// RetrieveSPRWithRow scans 'row', which must contain the columns selected by RetrieveSPR in that order, into a `StandardPlacesResult`.
 func RetrieveSPRWithRow(ctx context.Context, row *sql.Row) (wof_spr.StandardPlacesResult, error) {
 	return retrieveSPRWithScanner(ctx, row)
 }
 
-// See notes below
-
+// RetrieveSPRWithRows scans the current row of 'rows', which must contain the columns selected by RetrieveSPR in that order, into a `StandardPlacesResult`.
 func RetrieveSPRWithRows(ctx context.Context, rows *sql.Rows) (wof_spr.StandardPlacesResult, error) {
 	return retrieveSPRWithScanner(ctx, rows)
 }

@@ -10,8 +10,12 @@ import (
 	wof_writer "github.com/whosonfirst/go-writer/v3"
 )
 
+// IterwriterCallback is a function that handles a single `iterate.Record` by writing it to the `wof_writer.Writer`.
 type IterwriterCallback func(context.Context, *iterate.Record, wof_writer.Writer) error
 
+// DefaultIterwriterCallback returns an IterwriterCallback that parses the record's path as a Who's On First URI,
+// rewrites it as a relative WOF path and writes the record body to the writer using that path. It returns an error
+// if the path can't be parsed or converted. Write errors are logged and returned unless 'forgiving' is true, in which case they are ignored.
 func DefaultIterwriterCallback(forgiving bool) IterwriterCallback {
 
 	return func(ctx context.Context, rec *iterate.Record, wr wof_writer.Writer) error {

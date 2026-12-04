@@ -10,6 +10,7 @@ import (
 
 var stdout bool
 
+// DefaultFlagSet returns the flag.FlagSet for the "fmt" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("format")

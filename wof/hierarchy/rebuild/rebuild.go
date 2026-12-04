@@ -20,6 +20,7 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// RebuildHierarchyCommand is the wof.Command that rebuilds the wof:hierarchy property of records from their parents.
 type RebuildHierarchyCommand struct {
 	wof.Command
 }
@@ -29,12 +30,15 @@ func init() {
 	wof.RegisterCommand(ctx, "rebuild-hierarchy", NewRebuildHierarchyCommand)
 }
 
+// NewRebuildHierarchyCommand returns a new RebuildHierarchyCommand; 'cmd' is ignored.
 func NewRebuildHierarchyCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &RebuildHierarchyCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and, for each non-alternate record yielded by the iterator, replaces
+// wof:hierarchy with the hierarchies of its parent (or of the parents given with -parent-id) and writes the exported result if it changed.
 func (c *RebuildHierarchyCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

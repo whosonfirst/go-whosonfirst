@@ -21,7 +21,7 @@ func init() {
 	iterate.MustRegisterIterator(context.Background(), "githuborg", NewOrganizationIterator)
 }
 
-// OrganizationIterator implements the `iterator.Iterator` interface for iterating multiple repositories in a GitHub organization.
+// OrganizationIterator implements the `iterate.Iterator` interface for iterating multiple repositories in a GitHub organization.
 type OrganizationIterator struct {
 	iterate.Iterator
 	target string
@@ -300,12 +300,12 @@ func (it *OrganizationIterator) Iterate(ctx context.Context, uris ...string) ite
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *OrganizationIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *OrganizationIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

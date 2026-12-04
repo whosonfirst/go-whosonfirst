@@ -10,14 +10,17 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// SUPERSEDES_TABLE_NAME is the name of the supersedes table.
 const SUPERSEDES_TABLE_NAME string = "supersedes"
 
+// SupersedesTable indexes the `wof:supersedes` and `wof:superseded_by` relationships of Who's On First records.
 type SupersedesTable struct {
 	database_sql.Table
 	FeatureTable
 	name string
 }
 
+// NewSupersedesTableWithDatabase returns a new supersedes table and creates it in db if necessary.
 func NewSupersedesTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	t, err := NewSupersedesTable(ctx)
@@ -35,6 +38,7 @@ func NewSupersedesTableWithDatabase(ctx context.Context, db *sql.DB) (database_s
 	return t, nil
 }
 
+// NewSupersedesTable returns a new supersedes table without touching any database.
 func NewSupersedesTable(ctx context.Context) (database_sql.Table, error) {
 
 	t := SupersedesTable{
@@ -44,22 +48,27 @@ func NewSupersedesTable(ctx context.Context) (database_sql.Table, error) {
 	return &t, nil
 }
 
+// Name returns the name of the supersedes table.
 func (t *SupersedesTable) Name() string {
 	return t.name
 }
 
+// Schema returns the supersedes table schema for the driver of db.
 func (t *SupersedesTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, SUPERSEDES_TABLE_NAME)
 }
 
+// InitializeTable creates the supersedes table in db if it does not already exist.
 func (t *SupersedesTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *SupersedesTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature records the supersedes and superseded-by IDs of record f. Alt files are ignored.
 func (t *SupersedesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	if alt.IsAlt(f) {

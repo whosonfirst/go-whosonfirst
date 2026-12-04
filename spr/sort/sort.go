@@ -18,6 +18,7 @@ func (r *SortedStandardPlacesResults) Results() []spr.StandardPlacesResult {
 	return r.Places
 }
 
+// NewSortedStandardPlacesResults returns a `spr.StandardPlacesResults` instance wrapping 'places'.
 func NewSortedStandardPlacesResults(places []spr.StandardPlacesResult) spr.StandardPlacesResults {
 	return &SortedStandardPlacesResults{
 		Places: places,

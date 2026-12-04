@@ -10,6 +10,8 @@ import (
 	"github.com/tidwall/sjson"
 )
 
+// AppendExistentialDetails assigns `mz:is_deprecated` and `mz:is_ceased` properties (1 or 0) to body, derived from whether
+// `edtf:deprecated` and `edtf:cessation` are present and not an unknown EDTF value.
 func AppendExistentialDetails(ctx context.Context, body []byte) ([]byte, error) {
 
 	root := gjson.ParseBytes(body)

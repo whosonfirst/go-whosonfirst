@@ -10,14 +10,17 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// CONCORDANCES_TABLE_NAME is the name of the concordances table.
 const CONCORDANCES_TABLE_NAME string = "concordances"
 
+// ConcordancesTable indexes the `wof:concordances` of Who's On First records.
 type ConcordancesTable struct {
 	database_sql.Table
 	FeatureTable
 	name string
 }
 
+// ConcordancesRow is a row in the concordances table.
 type ConcordancesRow struct {
 	Id           int64
 	OtherID      string
@@ -25,6 +28,7 @@ type ConcordancesRow struct {
 	LastModified int64
 }
 
+// NewConcordancesTableWithDatabase returns a new concordances table and creates it in db if necessary.
 func NewConcordancesTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	t, err := NewConcordancesTable(ctx)
@@ -42,6 +46,7 @@ func NewConcordancesTableWithDatabase(ctx context.Context, db *sql.DB) (database
 	return t, nil
 }
 
+// NewConcordancesTable returns a new concordances table without touching any database.
 func NewConcordancesTable(ctx context.Context) (database_sql.Table, error) {
 
 	t := ConcordancesTable{
@@ -51,22 +56,27 @@ func NewConcordancesTable(ctx context.Context) (database_sql.Table, error) {
 	return &t, nil
 }
 
+// Name returns the name of the concordances table.
 func (t *ConcordancesTable) Name() string {
 	return t.name
 }
 
+// Schema returns the concordances table schema for the driver of db.
 func (t *ConcordancesTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, CONCORDANCES_TABLE_NAME)
 }
 
+// InitializeTable creates the concordances table in db if it does not already exist.
 func (t *ConcordancesTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *ConcordancesTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature replaces the rows for the record f with one row per entry in its `wof:concordances`. Alt files are ignored.
 func (t *ConcordancesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	if alt.IsAlt(f) {

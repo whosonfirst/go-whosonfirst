@@ -11,12 +11,17 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
 )
 
+// RunOptions defines options for RunWithOptions.
 type RunOptions struct {
-	URIs            []string
-	Overwrite       bool
+	// URIs are the records to validate.
+	URIs []string
+	// Overwrite is not used by RunWithOptions.
+	Overwrite bool
+	// ValidateOptions determines which checks are performed.
 	ValidateOptions *validate.Options
 }
 
+// ValidateCommand is the wof.Command that validates Who's On First records.
 type ValidateCommand struct {
 	wof.Command
 }
@@ -26,12 +31,14 @@ func init() {
 	wof.RegisterCommand(ctx, "validate", NewValidateCommand)
 }
 
+// NewValidateCommand returns a new ValidateCommand; 'cmd' is ignored.
 func NewValidateCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &ValidateCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and calls RunWithOptions, with all validation checks enabled, on the remaining arguments as URIs.
 func (c *ValidateCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()
@@ -58,6 +65,7 @@ func (c *ValidateCommand) Run(ctx context.Context, args []string) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions validates each record in 'opts.URIs' using 'opts.ValidateOptions', stopping at the first invalid record.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	cb := func(ctx context.Context, uri string) error {

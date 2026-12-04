@@ -8,6 +8,7 @@ import (
 	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// EnsureSupersedes sets the wof:supersedes property of feature to an empty list if it is not already present.
 func EnsureSupersedes(ctx context.Context, feature []byte) ([]byte, error) {
 
 	supersedes := make([]int64, 0)
@@ -27,6 +28,7 @@ func EnsureSupersedes(ctx context.Context, feature []byte) ([]byte, error) {
 	return feature, nil
 }
 
+// EnsureSupersededBy sets the wof:superseded_by property of feature to an empty list if it is not already present.
 func EnsureSupersededBy(ctx context.Context, feature []byte) ([]byte, error) {
 
 	superseded_by := make([]int64, 0)

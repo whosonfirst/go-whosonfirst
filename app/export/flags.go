@@ -10,6 +10,7 @@ import (
 
 var exporter_uri string
 
+// DefaultFlagSet returns a new flag set defining the flags used by the export application.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("export")

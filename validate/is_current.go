@@ -6,6 +6,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// ValidateIsCurrent returns an error if mz:is_current can not be derived from 'body'.
 func ValidateIsCurrent(body []byte) error {
 
 	_, err := properties.IsCurrent(body)

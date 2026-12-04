@@ -17,6 +17,7 @@ func init() {
 	MustRegisterSpatialDatabase(context.Background(), "rtree", NewRTreeSpatialDatabase)
 }
 
+// RTreeCache is the cached representation of an indexed feature: its geometry and SPR.
 type RTreeCache struct {
 	Geometry *geojson.Geometry        `json:"geometry"`
 	SPR      spr.StandardPlacesResult `json:"properties"`
@@ -24,6 +25,7 @@ type RTreeCache struct {
 
 // PLEASE DISCUSS WHY patrickm/go-cache AND NOT whosonfirst/go-cache HERE
 
+// RTreeSpatialDatabase is an in-memory SpatialDatabase backed by an R-tree of bounding boxes and a cache of feature geometries and SPRs.
 type RTreeSpatialDatabase struct {
 	SpatialDatabase
 	index_alt_files bool
@@ -33,6 +35,7 @@ type RTreeSpatialDatabase struct {
 	strict          bool
 }
 
+// RTreeSpatialIndex is an entry in the R-tree: the bounding box of a single (part of a) feature geometry.
 type RTreeSpatialIndex struct {
 	Rect      *rtreego.Rect
 	Id        string
@@ -41,19 +44,25 @@ type RTreeSpatialIndex struct {
 	AltLabel  string
 }
 
+// Bounds returns the bounding box of the index entry (implementing rtreego.Spatial).
 func (i *RTreeSpatialIndex) Bounds() rtreego.Rect {
 	return *i.Rect
 }
 
+// RTreeResults is a StandardPlacesResults backed by a slice of results.
 type RTreeResults struct {
 	spr.StandardPlacesResults `json:",omitempty"`
 	Places                    []spr.StandardPlacesResult `json:"places"`
 }
 
+// Results returns the list of places.
 func (r *RTreeResults) Results() []spr.StandardPlacesResult {
 	return r.Places
 }
 
+// NewRTreeSpatialDatabase returns a new in-memory RTreeSpatialDatabase. The URI may contain the optional query parameters
+// "strict" (default true; "false" logs rather than returns bounding box errors when indexing), "default_expiration" and
+// "cleanup_interval" (integer seconds for the cache), and "index_alt_files" (boolean). Invalid values return an error.
 func NewRTreeSpatialDatabase(ctx context.Context, uri string) (SpatialDatabase, error) {
 
 	u, err := url.Parse(uri)

@@ -60,10 +60,12 @@ type RTreeSpatialIndex struct {
 	AltLabel string
 }
 
+// Bounds returns the bounding box of the index entry.
 func (sp RTreeSpatialIndex) Bounds() orb.Bound {
 	return sp.bounds
 }
 
+// Path returns the feature ID, suffixed with "-alt-{label}" if the entry is an alternate geometry.
 func (sp RTreeSpatialIndex) Path() string {
 
 	if sp.IsAlt {
@@ -86,10 +88,12 @@ func (r *SQLiteResults) Results() []spr.StandardPlacesResult {
 	return r.Places
 }
 
+// NewSQLiteSpatialDatabaseReader returns a new SQLiteSpatialDatabase as a reader.Reader.
 func NewSQLiteSpatialDatabaseReader(ctx context.Context, uri string) (reader.Reader, error) {
 	return NewSQLiteSpatialDatabase(ctx, uri)
 }
 
+// NewSQLiteSpatialDatabaseWriter returns a new SQLiteSpatialDatabase as a writer.Writer.
 func NewSQLiteSpatialDatabaseWriter(ctx context.Context, uri string) (writer.Writer, error) {
 	return NewSQLiteSpatialDatabase(ctx, uri)
 }

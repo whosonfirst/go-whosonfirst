@@ -13,6 +13,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/wof"
 )
 
+// ReposCommand is the wof.Command that lists the repositories in a GitHub organization.
 type ReposCommand struct {
 	wof.Command
 }
@@ -22,12 +23,15 @@ func init() {
 	wof.RegisterCommand(ctx, "repos", NewReposCommand)
 }
 
+// NewReposCommand returns a new ReposCommand; 'cmd' is ignored.
 func NewReposCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &ReposCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and prints the name of each repository in the organization that matches the
+// flag-derived filters. The -updated-since value may be a Unix timestamp or an ISO 8601 duration.
 func (c *ReposCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

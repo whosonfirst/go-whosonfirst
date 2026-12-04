@@ -8,6 +8,8 @@ import (
 	gosql "database/sql"
 )
 
+// CreateDB opens and pings the database described by 'uri' (sql://{ENGINE}?dsn={DSN}), applies performance PRAGMAs for
+// SQLite and creates the "sources" and "catalog" tables if they don't exist. It returns the database and the engine name.
 func CreateDB(ctx context.Context, uri string) (*gosql.DB, string, error) {
 
 	u, err := url.Parse(uri)
@@ -79,6 +81,7 @@ func CreateDB(ctx context.Context, uri string) (*gosql.DB, string, error) {
 	return db, engine, nil
 }
 
+// AddToCatalog inserts a row mapping 'id' to 'repo_id' in the catalog table, updating the repo ID if 'id' already exists.
 func AddToCatalog(ctx context.Context, db *gosql.DB, id int64, repo_id int64) error {
 
 	q := "INSERT INTO catalog (id, repo_id) VALUES(?, ?) ON CONFLICT(id) DO UPDATE SET repo_id=? WHERE id=?"
@@ -92,6 +95,7 @@ func AddToCatalog(ctx context.Context, db *gosql.DB, id int64, repo_id int64) er
 	return nil
 }
 
+// AddToSources inserts a row mapping 'repo_name' to 'repo_id' in the sources table, updating the ID if 'repo_name' already exists.
 func AddToSources(ctx context.Context, db *gosql.DB, repo_name string, repo_id int64) error {
 
 	q := "INSERT INTO sources (id, name) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET id=? WHERE name=?"

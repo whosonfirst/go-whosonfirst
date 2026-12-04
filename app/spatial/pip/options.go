@@ -9,6 +9,7 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// RunOptions defines options for the point-in-polygon application.
 type RunOptions struct {
 	Mode                   string              `json:"mode"`
 	Verbose                bool                `json:"verbose"`
@@ -34,6 +35,8 @@ type RunOptions struct {
 	Sort                   []string            `json:"sort,omitempty"`
 }
 
+// RunOptionsFromFlagSet parses fs, applies WHOSONFIRST-prefixed environment variables to its flags
+// and returns a RunOptions derived from the result.
 func RunOptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, error) {
 
 	flagset.Parse(fs)

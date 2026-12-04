@@ -25,16 +25,22 @@ func init() {
 	}
 }
 
+// DocstoreCacheManager is a CacheManager that stores features in a gocloud.dev/docstore collection and periodically prunes old records.
 type DocstoreCacheManager struct {
 	feature_collection *docstore.Collection
 	ticker             *time.Ticker
 }
 
+// DocstoreCacheManagerOptions defines options for creating a DocstoreCacheManager.
 type DocstoreCacheManagerOptions struct {
+	// FeatureCollection is the docstore collection used to store features.
 	FeatureCollection *docstore.Collection
-	CacheTTL          int
+	// CacheTTL is the age, in seconds, after which records are pruned; it is also the pruning interval.
+	CacheTTL int
 }
 
+// NewDocstoreCacheManager returns a new DocstoreCacheManager for a docstore collection URI. The optional "ttl"
+// query parameter (seconds, default 3600) sets the cache TTL.
 func NewDocstoreCacheManager(ctx context.Context, uri string) (CacheManager, error) {
 
 	u, err := url.Parse(uri)
@@ -72,6 +78,8 @@ func NewDocstoreCacheManager(ctx context.Context, uri string) (CacheManager, err
 	return NewDocstoreCacheManagerWithOptions(ctx, opts), nil
 }
 
+// NewDocstoreCacheManagerWithOptions returns a new DocstoreCacheManager. Expired records are pruned immediately and
+// then every CacheTTL seconds until the manager is closed.
 func NewDocstoreCacheManagerWithOptions(ctx context.Context, opts *DocstoreCacheManagerOptions) CacheManager {
 
 	m := &DocstoreCacheManager{
@@ -101,6 +109,7 @@ func NewDocstoreCacheManagerWithOptions(ctx context.Context, opts *DocstoreCache
 	return m
 }
 
+// CacheFeature stores the feature in the docstore collection and returns the resulting FeatureCache.
 func (m *DocstoreCacheManager) CacheFeature(ctx context.Context, body []byte) (*FeatureCache, error) {
 
 	if m.feature_collection == nil {
@@ -124,6 +133,7 @@ func (m *DocstoreCacheManager) CacheFeature(ctx context.Context, body []byte) (*
 	return fc, nil
 }
 
+// GetFeatureCache retrieves the FeatureCache with the given ID from the docstore collection, returning an error if it is not found.
 func (m *DocstoreCacheManager) GetFeatureCache(ctx context.Context, id string) (*FeatureCache, error) {
 
 	if m.feature_collection == nil {
@@ -189,6 +199,7 @@ func (m *DocstoreCacheManager) pruneFeatureCache(ctx context.Context, t time.Tim
 	return nil
 }
 
+// Close stops the pruning ticker and closes the docstore collection. It always returns nil.
 func (m *DocstoreCacheManager) Close() error {
 
 	m.ticker.Stop()

@@ -5,6 +5,7 @@ import (
 	"sync"
 )
 
+// WOFPlacetypeName is a (possibly localized) name for a placetype.
 type WOFPlacetypeName struct {
 	// Lang is the RFC 5646 (BCP-47) language tag for the placetype name
 	Lang string `json:"language"`
@@ -13,6 +14,7 @@ type WOFPlacetypeName struct {
 	Name string `json:"name"`
 }
 
+// WOFPlacetypeAltNames maps a placetype name to its list of alternate names.
 type WOFPlacetypeAltNames map[string][]string
 
 // WOFPlacetype defines an individual placetype encoded in a `WOFPlacetypeSpecification`

@@ -12,6 +12,7 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// Run updates the hierarchies of records using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 
 	fs, err := DefaultFlagSet(ctx)
@@ -23,6 +24,7 @@ func Run(ctx context.Context) error {
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives a RunOptions from fs and calls RunWithOptions.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(ctx, fs)
@@ -34,6 +36,9 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions assembles the exporter, writer, spatial database and point-in-polygon resolver described by opts
+// (creating each from its URI unless provided directly), indexes opts.SourceIteratorSources in to the spatial database
+// and updates the hierarchies of the records emitted by opts.TargetIteratorSources.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {

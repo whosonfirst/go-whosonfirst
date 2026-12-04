@@ -93,6 +93,7 @@ func (r *DocstoreResolver) GetRepo(ctx context.Context, id int64) (string, error
 	return repo, nil
 }
 
+// Close closes the underlying docstore collection.
 func (r *DocstoreResolver) Close() error {
 	return r.collection.Close()
 }

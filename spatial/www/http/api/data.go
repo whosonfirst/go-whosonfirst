@@ -11,6 +11,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/uri"
 )
 
+// NewDataHandler returns an http.Handler that reads the Who's On First record named by the request path from "r" and
+// writes it as JSON. Invalid paths and read failures return a 400 response. The error is always nil.
 func NewDataHandler(r reader.Reader) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

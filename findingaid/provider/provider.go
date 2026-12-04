@@ -6,8 +6,11 @@ import (
 	"github.com/aaronland/go-roster/v2"
 )
 
+// Provider defines an interface for deriving the list of sources (for example repository URIs) to be iterated when building a finding aid.
 type Provider interface {
+	// IteratorSources returns the list of iterator sources using the provider's default URI template.
 	IteratorSources(context.Context) ([]string, error)
+	// IteratorSourcesWithURITemplate returns the list of iterator sources, where each is the expansion of the URI template with a {repo} variable.
 	IteratorSourcesWithURITemplate(context.Context, string) ([]string, error)
 }
 

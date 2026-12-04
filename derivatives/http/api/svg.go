@@ -13,17 +13,22 @@ import (
 	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
 )
 
+// SVGSize defines a named maximum size for rendered SVG output.
 type SVGSize struct {
 	Label     string
 	MaxHeight int
 	MaxWidth  int
 }
 
+// SVGHandlerOptions defines configuration options for SVGHandler.
 type SVGHandlerOptions struct {
-	Sizes    map[string]SVGSize
+	// Sizes maps the values accepted by the "size" query parameter to output sizes.
+	Sizes map[string]SVGSize
+	// Provider is used to retrieve Who's On First records.
 	Provider derivatives.Provider
 }
 
+// DefaultSVGSizes returns the default sizes: "sm" (300x300), "med" (640x640) and "lg" (1024x1024).
 func DefaultSVGSizes() map[string]SVGSize {
 
 	sm := SVGSize{
@@ -53,6 +58,8 @@ func DefaultSVGSizes() map[string]SVGSize {
 	return sz
 }
 
+// SVGHandler returns an http.Handler that renders the requested record as an SVG image. The optional "size" query
+// parameter (default "lg") selects an entry in Sizes; unknown sizes yield a 400 response.
 func SVGHandler(opts *SVGHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

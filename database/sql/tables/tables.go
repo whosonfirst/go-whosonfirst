@@ -18,6 +18,8 @@ const index_alt_all string = "*"
 //go:embed *.schema
 var fs embed.FS
 
+// LoadSchema returns the embedded schema for table_name matching the driver of db (for example "spr.sqlite.schema"),
+// with the table name template variable applied. It returns an error if no such schema exists or it can not be processed.
 func LoadSchema(db *sql.DB, table_name string) (string, error) {
 
 	driver := database_sql.Driver(db)
@@ -56,6 +58,7 @@ func LoadSchema(db *sql.DB, table_name string) (string, error) {
 	return buf.String(), nil
 }
 
+// InitTablesOptions defines which tables InitTables should create.
 type InitTablesOptions struct {
 	// Initialize the rtree table
 	RTree bool
@@ -91,6 +94,10 @@ type InitTablesOptions struct {
 	StrictAltFiles bool
 }
 
+// InitTables creates (if necessary) the tables selected by opts in db and returns them. The SpatialTables and SpelunkerTables
+// options (which opts is modified to reflect) enable their constituent tables; with a Postgres driver SpatialTables uses
+// geometries in place of rtree. It returns an error if an unsupported table is requested for the driver, if a table can not
+// be created, or if no tables were selected.
 func InitTables(ctx context.Context, db *sql.DB, opts *InitTablesOptions) ([]database_sql.Table, error) {
 
 	if opts.SpatialTables {

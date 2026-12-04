@@ -10,6 +10,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spr/sort"
 )
 
+// SpatialQuery defines a geometry and the filtering, property and sorting options used to query a spatial database.
 type SpatialQuery struct {
 	Geometry            *geojson.Geometry `json:"geometry"`
 	Placetypes          []string          `json:"placetypes,omitempty"`
@@ -26,6 +27,8 @@ type SpatialQuery struct {
 	Sort                []string          `json:"sort,omitempty"`
 }
 
+// ExecuteQuery runs "fn" against "db" using the geometry and filters in "req" and then sorts the results using the
+// sorter URIs in req.Sort, the first being the principal sorter and the rest follow-on sorters.
 func ExecuteQuery(ctx context.Context, db database.SpatialDatabase, fn SpatialFunction, req *SpatialQuery) (spr.StandardPlacesResults, error) {
 
 	f, err := NewSPRFilterFromSpatialQuery(req)

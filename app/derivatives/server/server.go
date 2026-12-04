@@ -11,11 +11,13 @@ import (
 	"github.com/aaronland/go-http/v5/server"
 )
 
+// Run starts the derivatives server using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives a RunOptions from fs and calls RunWithOptions.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(ctx, fs)
@@ -27,6 +29,8 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions registers the derivatives HTTP handlers (GeoJSON, GeoJSON-LD, navPlace, select, SPR, SVG, WKT)
+// and listens for requests using the server URI in opts. It blocks until the server stops.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	// Derive run_options here...

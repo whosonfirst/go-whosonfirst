@@ -36,12 +36,14 @@ func init() {
 	}()
 }
 
+// PlacetypeFlag is a PlacetypeFlag for a placetype defined in a placetype definition (by default "whosonfirst://").
 type PlacetypeFlag struct {
 	flags.PlacetypeFlag
 	pt             *wof_placetypes.WOFPlacetype
 	definition_uri string
 }
 
+// NewPlacetypeFlagsArray returns a flag for each placetype in 'names' (see NewPlacetypeFlag), or the first error encountered.
 func NewPlacetypeFlagsArray(names ...string) ([]flags.PlacetypeFlag, error) {
 
 	pt_flags := make([]flags.PlacetypeFlag, 0)
@@ -60,6 +62,9 @@ func NewPlacetypeFlagsArray(names ...string) ([]flags.PlacetypeFlag, error) {
 	return pt_flags, nil
 }
 
+// NewPlacetypeFlag returns a flag for the placetype named 'placetype_fl'. The value may be suffixed with "#" and a
+// placetype definition URI (for example "country#whosonfirst://"); otherwise "whosonfirst://" is used.
+// It returns an error if the definition can't be loaded or the placetype is not defined.
 func NewPlacetypeFlag(placetype_fl string) (flags.PlacetypeFlag, error) {
 
 	logger := slog.Default()
@@ -114,6 +119,7 @@ func NewPlacetypeFlag(placetype_fl string) (flags.PlacetypeFlag, error) {
 	return &f, nil
 }
 
+// MatchesAny returns true if any of 'others' has the same placetype name.
 func (f *PlacetypeFlag) MatchesAny(others ...flags.PlacetypeFlag) bool {
 
 	logger := slog.Default()
@@ -134,6 +140,7 @@ func (f *PlacetypeFlag) MatchesAny(others ...flags.PlacetypeFlag) bool {
 	return false
 }
 
+// MatchesAll returns true if all of 'others' have the same placetype name (or there are none).
 func (f *PlacetypeFlag) MatchesAll(others ...flags.PlacetypeFlag) bool {
 
 	logger := slog.Default()
@@ -163,10 +170,12 @@ func (f *PlacetypeFlag) MatchesAll(others ...flags.PlacetypeFlag) bool {
 	return false
 }
 
+// Placetype returns the placetype name.
 func (f *PlacetypeFlag) Placetype() string {
 	return f.pt.Name
 }
 
+// String returns the placetype name.
 func (f *PlacetypeFlag) String() string {
 	return f.Placetype()
 }

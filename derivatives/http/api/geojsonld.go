@@ -9,10 +9,13 @@ import (
 	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
 )
 
+// GeoJSONLDHandlerOptions defines configuration options for GeoJSONLDHandler.
 type GeoJSONLDHandlerOptions struct {
+	// Provider is used to retrieve Who's On First records.
 	Provider derivatives.Provider
 }
 
+// GeoJSONLDHandler returns an http.Handler that serves the requested Who's On First record as GeoJSON-LD.
 func GeoJSONLDHandler(opts *GeoJSONLDHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

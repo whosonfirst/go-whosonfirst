@@ -29,15 +29,19 @@ func init() {
 	reader.RegisterReader(ctx, "pmtiles", NewPMTilesSpatialDatabaseReader)
 }
 
+// PMTilesResults is a StandardPlacesResults backed by a slice of results.
 type PMTilesResults struct {
 	spr.StandardPlacesResults `json:",omitempty"`
 	Places                    []spr.StandardPlacesResult `json:"places"`
 }
 
+// Results returns the list of places.
 func (r *PMTilesResults) Results() []spr.StandardPlacesResult {
 	return r.Places
 }
 
+// PMTilesSpatialDatabase is a read-only SpatialDatabase that answers queries by loading the PMTiles tiles
+// covering a geometry in to temporary, per-tile, spatial databases.
 type PMTilesSpatialDatabase struct {
 	database.SpatialDatabase
 	server                           *pmtiles.Server
@@ -60,10 +64,14 @@ type PMTilesSpatialDatabase struct {
 	count_pip int64
 }
 
+// NewPMTilesSpatialDatabaseReader returns a new PMTilesSpatialDatabase as a reader.Reader.
 func NewPMTilesSpatialDatabaseReader(ctx context.Context, uri string) (reader.Reader, error) {
 	return NewPMTilesSpatialDatabase(ctx, uri)
 }
 
+// NewPMTilesSpatialDatabase returns a new PMTilesSpatialDatabase. The URI is configured using the "tiles", "database",
+// "layer" (defaults to the database name), "zoom", "pmtiles-cache-size", "database-ttl" and "enable-cache" query
+// parameters. It returns an error if the URI or any of its parameters are invalid.
 func NewPMTilesSpatialDatabase(ctx context.Context, uri string) (database.SpatialDatabase, error) {
 
 	u, err := url.Parse(uri)

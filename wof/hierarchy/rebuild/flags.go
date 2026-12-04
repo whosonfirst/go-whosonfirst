@@ -17,6 +17,7 @@ var verbose bool
 
 var parent_ids multi.MultiInt64
 
+// DefaultFlagSet returns the flag.FlagSet for the "rebuild-hierarchy" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("remove")

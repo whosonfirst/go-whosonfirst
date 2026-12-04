@@ -8,6 +8,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
 )
 
+// IndexDatabaseWithIterators indexes the database using a map of iterator URIs to the sources each iterator should
+// process. Each record is passed to IndexDatabaseWithReader. It returns the first error encountered.
 func IndexDatabaseWithIterators(ctx context.Context, db SpatialDatabase, sources map[string][]string) error {
 
 	defer debug.FreeOSMemory()

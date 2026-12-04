@@ -28,6 +28,7 @@ var spelunker_tables bool
 
 var verbose bool
 
+// DefaultFlagSet returns a new flag set defining the flags used by the "prune" application.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("index")

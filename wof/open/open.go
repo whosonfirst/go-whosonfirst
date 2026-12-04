@@ -10,11 +10,15 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
 )
 
+// RunOptions defines options for RunWithOptions.
 type RunOptions struct {
-	URIs   []string
+	// URIs are the records to open.
+	URIs []string
+	// Editor is the shell command used to open each record.
 	Editor string
 }
 
+// OpenCommand is the wof.Command that opens records in an editor.
 type OpenCommand struct {
 	wof.Command
 }
@@ -24,12 +28,15 @@ func init() {
 	wof.RegisterCommand(ctx, "open", NewOpenCommand)
 }
 
+// NewOpenCommand returns a new OpenCommand; 'cmd' is ignored.
 func NewOpenCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &OpenCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and calls RunWithOptions with the remaining arguments as URIs. The editor
+// defaults to the EDITOR environment variable; it is an error if neither is set.
 func (c *OpenCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()
@@ -53,6 +60,7 @@ func (c *OpenCommand) Run(ctx context.Context, args []string) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions opens each record in 'opts.URIs' using the shell command 'opts.Editor'.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	cb := func(ctx context.Context, uri string) error {

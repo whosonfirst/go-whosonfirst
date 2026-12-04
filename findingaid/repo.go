@@ -25,6 +25,7 @@ func init() {
 	repo_mu = new(sync.RWMutex)
 }
 
+// GetRepoWithReader reads all of 'r' and returns the result of GetRepoWithBytes.
 func GetRepoWithReader(ctx context.Context, r io.ReadSeeker) (*FindingAidRepo, bool, error) {
 
 	body, err := io.ReadAll(r)
@@ -36,6 +37,7 @@ func GetRepoWithReader(ctx context.Context, r io.ReadSeeker) (*FindingAidRepo, b
 	return GetRepoWithBytes(ctx, body)
 }
 
+// GetRepoWithBytes derives the repository name from the wof:repo property of 'body' and returns the result of GetRepo.
 func GetRepoWithBytes(ctx context.Context, body []byte) (*FindingAidRepo, bool, error) {
 
 	repo_name, err := properties.Repo(body)
@@ -47,6 +49,8 @@ func GetRepoWithBytes(ctx context.Context, body []byte) (*FindingAidRepo, bool, 
 	return GetRepo(ctx, repo_name)
 }
 
+// GetRepoWithBytesForPath reads the repository name from the gjson 'path' in 'body' and returns the result of GetRepo.
+// It returns an error if 'path' does not exist.
 func GetRepoWithBytesForPath(ctx context.Context, body []byte, path string) (*FindingAidRepo, bool, error) {
 
 	rsp := gjson.GetBytes(body, path)
@@ -60,6 +64,8 @@ func GetRepoWithBytesForPath(ctx context.Context, body []byte, path string) (*Fi
 	return GetRepo(ctx, repo_name)
 }
 
+// GetRepo returns the process-wide FindingAidRepo for 'repo_name', creating it with a new unique ID the first time the name is seen.
+// The boolean value is true if the repo already existed.
 func GetRepo(ctx context.Context, repo_name string) (*FindingAidRepo, bool, error) {
 
 	repo_mu.Lock()

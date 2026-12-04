@@ -27,6 +27,7 @@ var is_deprecated multi.MultiInt64
 var is_superseded multi.MultiInt64
 var is_superseding multi.MultiInt64
 
+// DefaultFlagSet returns a new flag set defining the flags used by the hierarchy update application.
 func DefaultFlagSet(ctx context.Context) (*flag.FlagSet, error) {
 
 	fs := flagset.NewFlagSet("pip")

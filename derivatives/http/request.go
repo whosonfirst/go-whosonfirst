@@ -9,6 +9,7 @@ import (
 	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
 )
 
+// FeatureFromRequestURI reads the full body of the record identified by 'req_uri' from 'prv'.
 func FeatureFromRequestURI(ctx context.Context, prv derivatives.Provider, req_uri *wof_http.URI) ([]byte, error) {
 
 	wof_id := req_uri.Id

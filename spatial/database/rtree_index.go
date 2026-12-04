@@ -18,10 +18,14 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spr"
 )
 
+// Disconnect does nothing and returns nil.
 func (r *RTreeSpatialDatabase) Disconnect(ctx context.Context) error {
 	return nil
 }
 
+// IndexFeature caches the SPR and geometry of a Who's On First feature and adds the bounding box of each polygon ring
+// (or of the geometry, for other types) to the R-tree. Alternate geometries are skipped, returning nil, unless
+// "index_alt_files" is enabled, in which case an alt label is required. Bounding box errors are returned only in strict mode.
 func (r *RTreeSpatialDatabase) IndexFeature(ctx context.Context, body []byte) error {
 
 	is_alt := alt.IsAlt(body)
@@ -153,6 +157,7 @@ func defaultComparator(obj1, obj2 Spatial) bool {
 
 */
 
+// RemoveFeature removes entries from the R-tree whose spatial ID has id as a prefix, returning an error if none were removed.
 func (r *RTreeSpatialDatabase) RemoveFeature(ctx context.Context, id string) error {
 
 	obj := &RTreeSpatialIndex{

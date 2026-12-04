@@ -19,6 +19,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spr"
 )
 
+// PointInPolygonHierarchyResolverOptions defines options for creating a new PointInPolygonHierarchyResolver.
 type PointInPolygonHierarchyResolverOptions struct {
 	// Database is the `database.SpatialDatabase` instance used to perform point-in-polygon requests.
 	Database database.SpatialDatabase

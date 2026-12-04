@@ -34,7 +34,7 @@ type ParquetIterator struct {
 	filters filters.Filters
 }
 
-// NewParquetIterator() returns a new `ParquetIterator` instance configured by 'uri' in the form of:
+// NewParquetIterator returns a new `ParquetIterator` instance configured by 'uri' in the form of:
 //
 //	parquet://
 //
@@ -229,12 +229,12 @@ func (it *ParquetIterator) Iterate(ctx context.Context, uris ...string) iter.Seq
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *ParquetIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *ParquetIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

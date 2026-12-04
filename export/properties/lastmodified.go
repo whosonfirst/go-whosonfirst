@@ -9,6 +9,7 @@ import (
 	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 )
 
+// EnsureLastModified sets the wof:lastmodified property of feature to the current Unix time.
 func EnsureLastModified(ctx context.Context, feature []byte) ([]byte, error) {
 
 	now := int32(time.Now().Unix())
@@ -22,6 +23,7 @@ func EnsureLastModified(ctx context.Context, feature []byte) ([]byte, error) {
 	return feature, nil
 }
 
+// RemoveLastModified removes the wof:lastmodified property from feature.
 func RemoveLastModified(ctx context.Context, feature []byte) ([]byte, error) {
 
 	feature, err := sjson.DeleteBytes(feature, wof_properties.PATH_WOF_LASTMODIFIED)

@@ -20,6 +20,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/spatial/www/static/www"
 )
 
+// Run starts the spatial HTTP server using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 
 	fs, err := DefaultFlagSet()
@@ -31,6 +32,7 @@ func Run(ctx context.Context) error {
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives a RunOptions from fs and calls RunWithOptions.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(ctx, fs)
@@ -42,6 +44,8 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions creates a spatial application, indexes its database from opts.IteratorSources in the background
+// and serves its data, point-in-polygon and (optionally) web handlers using the server URI in opts. It blocks until the server stops.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	logger := slog.Default()

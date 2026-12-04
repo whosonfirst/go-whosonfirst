@@ -29,14 +29,21 @@ import (
 	gh_writer "github.com/whosonfirst/go-writer-github/v3"
 )
 
+// WOF_FINDINGAID_READER_URI is a special -reader-uri value that is replaced with a reader for data.whosonfirst.org using the finding aid.
 const WOF_FINDINGAID_READER_URI string = "wof-findingaid://"
+
+// WOF_PR_WRITER_URI is a special -writer-uri value that is replaced with a GitHub API pull request writer for the whosonfirst-data organization.
 const WOF_PR_WRITER_URI string = "wof-pr://"
 
+// RunOptions defines options for RunWithOptions.
 type RunOptions struct {
-	URIs    []string
+	// URIs are the records to edit.
+	URIs []string
+	// Verbose enables debug logging.
 	Verbose bool
 }
 
+// EditCommand is the wof.Command that serves a local web application for editing records.
 type EditCommand struct {
 	wof.Command
 }
@@ -46,11 +53,13 @@ func init() {
 	wof.RegisterCommand(ctx, "edit", NewEditCommand)
 }
 
+// NewEditCommand returns a new EditCommand; 'cmd' is ignored.
 func NewEditCommand(ctx context.Context, cmd string) (wof.Command, error) {
 	c := &EditCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and then calls RunWithOptions with the remaining arguments as URIs.
 func (c *EditCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()
@@ -66,6 +75,8 @@ func (c *EditCommand) Run(ctx context.Context, args []string) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions copies the records in 'opts.URIs' to a temporary directory and serves a local web application, opened
+// in a browser, for editing them. Saved edits are written to the configured writer and the temporary directory is removed on return.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {

@@ -26,7 +26,7 @@ type FileListIterator struct {
 	iterating *atomic.Bool
 }
 
-// NewFileListIterator() returns a new `FileListIterator` instance configured by 'uri' in the form of:
+// NewFileListIterator returns a new `FileListIterator` instance configured by 'uri' in the form of:
 //
 //	file://?{PARAMETERS}
 //
@@ -147,12 +147,12 @@ func (it *FileListIterator) Iterate(ctx context.Context, uris ...string) iter.Se
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *FileListIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *FileListIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

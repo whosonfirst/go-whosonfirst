@@ -36,7 +36,7 @@ func NewSQLiteResolver(ctx context.Context, uri string) (Resolver, error) {
 
 	dsn := q.Get("dsn")
 
-	db, err := sql.Open("sqlite3", dsn)
+	db, err := sql.Open("sqlite", dsn)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to open database, %w", err)

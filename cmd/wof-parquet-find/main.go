@@ -46,7 +46,7 @@ func main() {
 	err = enc.Encode(f)
 
 	if err != nil {
-		log.Fatalf("Failed to JSON-encode record, %w", err)
+		log.Fatalf("Failed to JSON-encode record, %v", err)
 	}
 
 }

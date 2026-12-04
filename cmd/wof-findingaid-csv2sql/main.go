@@ -12,7 +12,7 @@ import (
 	"os"
 	"strconv"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "github.com/whosonfirst/go-whosonfirst/v4/database/sql"
 
 	"github.com/sfomuseum/go-csvdict/v2"
 	"github.com/whosonfirst/go-whosonfirst/v4/findingaid/producer/sql"

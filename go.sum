@@ -61,12 +61,8 @@ github.com/ProtonMail/go-crypto v1.1.6 h1:ZcV+Ropw6Qn0AX9brlQLAUXfqLBc7Bl+f/DmNx
 github.com/ProtonMail/go-crypto v1.1.6/go.mod h1:rA3QumHc/FZ8pAHreoekgiAbzpNsfQAosU5td4SnOrE=
 github.com/RoaringBitmap/roaring v1.5.0 h1:V0VCSiHjroItEYCM3guC8T83ehi5QMt3oM9EefTTOms=
 github.com/RoaringBitmap/roaring v1.5.0/go.mod h1:plvDsJQpxOC5bw8LRteu/MLWHsHez/3y6cubLI4/1yE=
-github.com/aaronland/go-artisanal-integers v0.9.1 h1:VnTR0sTbgCKlFS3dDv3MEJ5KZn9K7llzAlTyJW3W07A=
-github.com/aaronland/go-artisanal-integers v0.9.1/go.mod h1:/KpdlAI8n4re3/aSkz5koLU+UxXDwPpP7Nxzmg89UMA=
 github.com/aaronland/go-aws/v3 v3.7.3 h1:4r+BkVHDti3rCveewG7S9pVGfDxRXQVdOuwFu0lrUSM=
 github.com/aaronland/go-aws/v3 v3.7.3/go.mod h1:eyNfJ0sPp09DtB2IcFa0mMjkspqVt/hMi0KA/EQQCko=
-github.com/aaronland/go-brooklynintegers-api v1.2.10 h1:1X6VOECYIEes1dKkBc/pq4R6/utUHM6JWhFzBlY8j7E=
-github.com/aaronland/go-brooklynintegers-api v1.2.10/go.mod h1:pDa3IIC5BUZ03ga8ER6IpiDSZpvfokyBXDtEv8NpJKQ=
 github.com/aaronland/go-brooklynintegers-api/v2 v2.0.0 h1:m50Ll8hDWdMG2M6p0xsPoRWGBHQelLO5uoYaHjHxrcI=
 github.com/aaronland/go-brooklynintegers-api/v2 v2.0.0/go.mod h1:xtkpq6UDb3OxG4/2t0K14zPs8D+Un/HQp1HfOfnlfb8=
 github.com/aaronland/go-http-maps/v2 v2.5.0 h1:RQpe6ykRAUA7ETBTV1tsCvW6a766SnT762v/CpG49dE=
@@ -336,8 +332,8 @@ github.com/mattn/go-isatty v0.0.24/go.mod h1:nMCL3Zebbrt45jsMDgnfIwz6ydEQApk5oEI
 github.com/mattn/go-runewidth v0.0.14/go.mod h1:Jdepj2loyihRzMpdS35Xk/zdY8IAYHsh153qUoGf23w=
 github.com/mattn/go-runewidth v0.0.20 h1:WcT52H91ZUAwy8+HUkdM3THM6gXqXuLJi9O3rjcQQaQ=
 github.com/mattn/go-runewidth v0.0.20/go.mod h1:XBkDxAl56ILZc9knddidhrOlY5R/pDhgLpndooCuJAs=
-github.com/mattn/go-sqlite3 v1.14.53 h1:mnTM0owzUMrKuLo+0w51NUiB0ir2Fo7kFXlPt/l3BGs=
-github.com/mattn/go-sqlite3 v1.14.53/go.mod h1:6JTjA44L93a0QCyJef5YvlPoKXntQPjzWv5gtm9sB6w=
+github.com/mattn/go-sqlite3 v1.14.32 h1:JD12Ag3oLy1zQA+BNn74xRgaBbdhbNIDYvQUEuuErjs=
+github.com/mattn/go-sqlite3 v1.14.32/go.mod h1:Uh1q+B4BYcTPb+yiD3kU8Ct7aC0hY9fxUwlHK0RXw+Y=
 github.com/minio/asm2plan9s v0.0.0-20200509001527-cdd76441f9d8 h1:AMFGa4R4MiIpspGNG7Z948v4n35fFGB3RR3G/ry4FWs=
 github.com/minio/asm2plan9s v0.0.0-20200509001527-cdd76441f9d8/go.mod h1:mC1jAcsrzbxHt8iiaC+zU4b1ylILSosueou12R++wfY=
 github.com/minio/c2goasm v0.0.0-20190812172519-36a3d3bbc4f3 h1:+n/aFZefKZp7spd8DFdX7uMikMLXX4oubIzJF4kv/wI=
@@ -428,7 +424,6 @@ github.com/sfomuseum/go-database v0.0.23 h1:UFw0SvjFFOIH+tT/SBHRQRf2dlOEHBqhCCmJ
 github.com/sfomuseum/go-database v0.0.23/go.mod h1:loJ952JViKQuctyVuOF7EyydH1lnufPFn2QLv5lgy1s=
 github.com/sfomuseum/go-edtf v1.3.0 h1:07oBf8NcWmpwIzUz/WMgTz1huQNVdiJ/IjFzkIRGj2Q=
 github.com/sfomuseum/go-edtf v1.3.0/go.mod h1:4RLvbBp7XhqRuDVhJjYUKY5napMKQvcZxQnIb/i1tyo=
-github.com/sfomuseum/go-flags v0.8.3/go.mod h1:VXOnnX1/yxQpX2yiwHaBV6aCmhtszQOL5bL1/nNo3co=
 github.com/sfomuseum/go-flags v0.12.1 h1:xvg3iEz510JPr9ItPxOOF2C12JnlplodT1V/1Ty7Pg8=
 github.com/sfomuseum/go-flags v0.12.1/go.mod h1:cUTByyudaM9d+iHwxsEpyYHemWVOGL/bqTRPIvydiC8=
 github.com/sfomuseum/go-geojson-show v0.3.1 h1:+y3weegtGF/mFXpnQpgYimoCzJVufmYFwtct/Fw5aWw=
@@ -524,8 +519,6 @@ github.com/whosonfirst/go-whosonfirst-findingaid/v2 v2.11.2 h1:L7OJRN2+MSjSONFV4
 github.com/whosonfirst/go-whosonfirst-findingaid/v2 v2.11.2/go.mod h1:1ptuyObPVUmwrZk474O8sGR59Z0sxAzZZKh2zmb9l00=
 github.com/whosonfirst/go-whosonfirst-flags v0.5.2 h1:vSx7fcM04HiSAEF+WOKfuyJawac99skN9HJAeqBXWpI=
 github.com/whosonfirst/go-whosonfirst-flags v0.5.2/go.mod h1:kozBozsyI8cKekUces1m10vJ301sH2EqLZtjX1xCSqQ=
-github.com/whosonfirst/go-whosonfirst-github v0.9.6 h1:VRPxRVtnvF/cRqCD4vMVpxWJ40k10ntAiMPdm68rxk8=
-github.com/whosonfirst/go-whosonfirst-github v0.9.6/go.mod h1:GXL1BmsBNQmI1kaq6aZMbXl4Qw2DadHZ55Zto4DeOVM=
 github.com/whosonfirst/go-whosonfirst-sources v0.1.0 h1:JuKLa6KWke22jBfJ1pM9WQHoz1/3pbDv2C+aR+THPPQ=
 github.com/whosonfirst/go-whosonfirst-sources v0.1.0/go.mod h1:EUMHyGzUmqPPxlMmOp+28BFeoBdxxE0HCKRd67lkqGM=
 github.com/whosonfirst/go-whosonfirst-spr/v2 v2.3.7 h1:1j4IMuVua4/NhqKm2ke16h2V5Z2XiLoOdXbjDrfZb0E=

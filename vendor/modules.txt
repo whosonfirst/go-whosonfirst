@@ -153,16 +153,10 @@ github.com/ProtonMail/go-crypto/openpgp/x448
 github.com/RoaringBitmap/roaring
 github.com/RoaringBitmap/roaring/internal
 github.com/RoaringBitmap/roaring/roaring64
-# github.com/aaronland/go-artisanal-integers v0.9.1
-## explicit; go 1.16
-github.com/aaronland/go-artisanal-integers/client
 # github.com/aaronland/go-aws/v3 v3.7.3
 ## explicit; go 1.26.5
 github.com/aaronland/go-aws/v3/auth
 github.com/aaronland/go-aws/v3/dynamodb
-# github.com/aaronland/go-brooklynintegers-api v1.2.10
-## explicit; go 1.22
-github.com/aaronland/go-brooklynintegers-api
 # github.com/aaronland/go-brooklynintegers-api/v2 v2.0.0
 ## explicit; go 1.27.4
 github.com/aaronland/go-brooklynintegers-api/v2
@@ -860,8 +854,8 @@ github.com/mattn/go-isatty
 # github.com/mattn/go-runewidth v0.0.20
 ## explicit; go 1.20
 github.com/mattn/go-runewidth
-# github.com/mattn/go-sqlite3 v1.14.53
-## explicit; go 1.21
+# github.com/mattn/go-sqlite3 v1.14.32
+## explicit; go 1.19
 github.com/mattn/go-sqlite3
 # github.com/minio/asm2plan9s v0.0.0-20200509001527-cdd76441f9d8
 ## explicit
@@ -1218,10 +1212,6 @@ github.com/whosonfirst/go-whosonfirst-findingaid/v2/resolver
 ## explicit; go 1.18
 github.com/whosonfirst/go-whosonfirst-flags
 github.com/whosonfirst/go-whosonfirst-flags/existential
-# github.com/whosonfirst/go-whosonfirst-github v0.9.6
-## explicit; go 1.26.5
-github.com/whosonfirst/go-whosonfirst-github/organizations
-github.com/whosonfirst/go-whosonfirst-github/util
 # github.com/whosonfirst/go-whosonfirst-sources v0.1.0
 ## explicit; go 1.12
 github.com/whosonfirst/go-whosonfirst-sources

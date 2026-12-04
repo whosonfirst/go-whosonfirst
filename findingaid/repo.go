@@ -6,11 +6,9 @@ import (
 	"io"
 	"sync"
 
-	_ "github.com/aaronland/go-brooklynintegers-api"
-
-	"github.com/aaronland/go-artisanal-integers/client"
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+ 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+ 	"github.com/whosonfirst/go-whosonfirst/v4/id"	
 )
 
 // FindingAidRepo is an internal representation of a WOF-style repository guaranteed to have a unique ID.
@@ -22,21 +20,9 @@ type FindingAidRepo struct {
 var repo_sources *sync.Map
 var repo_mu *sync.RWMutex
 
-var bi_client client.Client
-
 func init() {
-
 	repo_sources = new(sync.Map)
 	repo_mu = new(sync.RWMutex)
-
-	ctx := context.Background()
-	cl, err := client.NewClient(ctx, "brooklynintegers://")
-
-	if err != nil {
-		panic(err)
-	}
-
-	bi_client = cl
 }
 
 func GetRepoWithReader(ctx context.Context, r io.ReadSeeker) (*FindingAidRepo, bool, error) {
@@ -89,7 +75,7 @@ func GetRepo(ctx context.Context, repo_name string) (*FindingAidRepo, bool, erro
 		// But we do need something that will be reliably unique across
 		// disparate runs.
 
-		new_id, err := bi_client.NextInt(ctx)
+		new_id, err := id.NewId(ctx)
 
 		if err != nil {
 			return nil, false, fmt.Errorf("Failed to create ID for repo, %w", err)

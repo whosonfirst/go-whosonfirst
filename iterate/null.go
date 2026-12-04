@@ -33,8 +33,8 @@ func (it *NullIterator) Seen() int64 {
 	return int64(0)
 }
 
-// IsIterator reports whether the iterator is processing records. For a [NullIterator] it always returns false.
-func (it *NullIterator) IsIterator() bool {
+// IsIterating reports whether the iterator is processing records. For a [NullIterator] it always returns false.
+func (it *NullIterator) IsIterating() bool {
 	return false
 }
 

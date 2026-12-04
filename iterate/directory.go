@@ -53,7 +53,7 @@ func NewDirectoryIterator(ctx context.Context, uri string) (Iterator, error) {
 		iterating: new(atomic.Bool),
 	}
 
-	return it, nil
+	return NewConcurrentIterator(ctx, uri, it)
 }
 
 // Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in 'uris'.

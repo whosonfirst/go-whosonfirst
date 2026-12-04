@@ -244,6 +244,8 @@ func (it *GitIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*i
 					return nil
 				}
 
+				atomic.AddInt64(&it.seen, 1)
+
 				r, err := f.Reader()
 
 				if err != nil {

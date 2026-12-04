@@ -126,6 +126,8 @@ func (it *FeatureCollectionIterator) Iterate(ctx context.Context, uris ...string
 					continue
 				}
 
+				atomic.AddInt64(&it.seen, 1)
+
 				br := bytes.NewReader(feature)
 				rsc, err := ioutil.NewReadSeekCloser(br)
 

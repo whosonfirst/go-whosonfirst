@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	_ "github.com/whosonfirst/go-whosonfirst/v4/database/sql"
+	
 	gocache "github.com/patrickmn/go-cache"
 	"github.com/paulmach/orb"
 	database_sql "github.com/sfomuseum/go-database/sql"

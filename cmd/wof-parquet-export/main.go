@@ -14,7 +14,7 @@ import (
 
 	"github.com/sfomuseum/go-flags/flagset"
 	"github.com/sfomuseum/go-flags/multi"
-	"github.com/whosonfirst/go-whosonfirst-github/organizations"
+	"github.com/whosonfirst/go-whosonfirst/v4/github/organizations"
 	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
 	"github.com/whosonfirst/go-whosonfirst/v4/parquet"
 )

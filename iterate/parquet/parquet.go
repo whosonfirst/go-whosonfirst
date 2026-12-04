@@ -170,7 +170,7 @@ func (it *ParquetIterator) Iterate(ctx context.Context, uris ...string) iter.Seq
 					logger.Error("Failed to derive GeoJSON from record", "record", i, "error", err)
 					r.Close()
 
-					if !yield(nil, fmt.Errorf("Failed to derive geojson from record for %s, %w", path, i, err)) {
+					if !yield(nil, fmt.Errorf("Failed to derive geojson from record %d for %s, %w", i, path, err)) {
 						return
 					}
 
@@ -185,7 +185,7 @@ func (it *ParquetIterator) Iterate(ctx context.Context, uris ...string) iter.Seq
 					logger.Error("Failed to create ReadSeekCloser for record", "record", i, "error", err)
 					r.Close()
 
-					if !yield(nil, fmt.Errorf("Failed to create ReadSeekCloser for %s, %w", path, i, err)) {
+					if !yield(nil, fmt.Errorf("Failed to create ReadSeekCloser for record %d of %s, %w", i, path, err)) {
 						return
 					}
 

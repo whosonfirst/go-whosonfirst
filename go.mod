@@ -4,9 +4,7 @@ go 1.27.4
 
 require (
 	github.com/NYTimes/gziphandler v1.1.1
-	github.com/aaronland/go-artisanal-integers v0.9.1
 	github.com/aaronland/go-aws/v3 v3.7.3
-	github.com/aaronland/go-brooklynintegers-api v1.2.10
 	github.com/aaronland/go-brooklynintegers-api/v2 v2.0.0
 	github.com/aaronland/go-http/v5 v5.0.0
 	github.com/aaronland/go-json-query v0.3.1
@@ -30,7 +28,7 @@ require (
 	github.com/json-iterator/go v1.1.12
 	github.com/jtacoma/uritemplates v1.0.0
 	github.com/lib/pq v1.12.3
-	github.com/mattn/go-sqlite3 v1.14.53
+	github.com/mattn/go-sqlite3 v1.14.32
 	github.com/mitchellh/copystructure v1.2.0
 	github.com/mitchellh/go-wordwrap v1.0.1
 	github.com/natefinch/atomic v1.0.1
@@ -66,7 +64,6 @@ require (
 	github.com/whosonfirst/go-reader/v2 v2.1.1
 	github.com/whosonfirst/go-rfc-5646 v0.1.0
 	github.com/whosonfirst/go-sanitize v1.0.0
-	github.com/whosonfirst/go-whosonfirst-github v0.9.6
 	github.com/whosonfirst/go-writer-featurecollection/v3 v3.0.2
 	github.com/whosonfirst/go-writer-geoparquet/v3 v3.1.2
 	github.com/whosonfirst/go-writer-github/v3 v3.1.2

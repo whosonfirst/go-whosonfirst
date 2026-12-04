@@ -4,24 +4,23 @@ import (
 	"context"
 	"testing"
 
+	"github.com/tidwall/gjson"
 	"github.com/whosonfirst/go-whosonfirst/v4/id"
 )
 
-type testIdProvider struct {
-	id.Provider
-}
+type testIdProvider struct{}
 
-func (pr *testIdProvider) NewID(ctx context.Context) (int64, error) {
+func (pr *testIdProvider) NewId(ctx context.Context) (int64, error) {
 	return int64(999), nil
 }
 
-func newTestIdProvider() id.Provider {
-	return &testIdProvider{}
+func (pr *testIdProvider) Close() error {
+	return nil
 }
 
 func TestDefaultIdProvider(t *testing.T) {
 
-	_, err := idProvider(context.Background())
+	_, err := id.NewProvider(context.Background())
 
 	if err != nil {
 		t.Fatalf("Failed to derive default Id provider, %v", err)
@@ -30,24 +29,37 @@ func TestDefaultIdProvider(t *testing.T) {
 
 func TestCustomIdProvider(t *testing.T) {
 
-	ctx := context.Background()
+	ctx := id.ContextWithProvider(context.Background(), &testIdProvider{})
 
-	ctx = context.WithValue(ctx, ID_PROVIDER, newTestIdProvider())
-
-	pr, err := idProvider(ctx)
+	pr, err := id.NewProvider(ctx)
 
 	if err != nil {
-		t.Fatalf("Failed to derive default Id provider, %v", err)
+		t.Fatalf("Failed to derive custom Id provider, %v", err)
 	}
 
-	id, err := pr.NewID(ctx)
+	v, err := pr.NewId(ctx)
 
 	if err != nil {
 		t.Fatalf("Failed to derive new ID from custom provider, %v", err)
 	}
 
-	if id != 999 {
+	if v != 999 {
 		t.Fatalf("Unexpected ID")
+	}
+}
+
+func TestEnsureWOFIdWithCustomProvider(t *testing.T) {
+
+	ctx := id.ContextWithProvider(context.Background(), &testIdProvider{})
+
+	body, err := EnsureWOFId(ctx, []byte(`{}`))
+
+	if err != nil {
+		t.Fatalf("Failed to ensure ID, %v", err)
+	}
+
+	if gjson.GetBytes(body, "properties.wof:id").Int() != 999 {
+		t.Fatalf("Unexpected wof:id in %s", body)
 	}
 }
 

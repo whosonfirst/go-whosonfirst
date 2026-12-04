@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync/atomic"
 
+	_ "github.com/whosonfirst/go-whosonfirst/v4/database/sql"
+	
 	sfom_sql "github.com/sfomuseum/go-database/sql"
 	"github.com/whosonfirst/go-ioutil"
 	"github.com/whosonfirst/go-whosonfirst/v4/iterate"

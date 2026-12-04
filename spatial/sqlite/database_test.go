@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"testing"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "github.com/whosonfirst/go-whosonfirst/v4/database/sql"
 
 	"github.com/paulmach/orb/geojson"
 	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"

@@ -115,6 +115,8 @@ func (it *GeoJSONLIterator) Iterate(ctx context.Context, uris ...string) iter.Se
 					continue
 				}
 
+				atomic.AddInt64(&it.seen, 1)
+
 				br := bytes.NewReader(raw.Bytes())
 				rsc, err := ioutil.NewReadSeekCloser(br)
 

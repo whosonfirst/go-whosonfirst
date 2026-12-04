@@ -2,6 +2,7 @@ package wof
 
 import (
 	"context"
+	"strings"
 
 	"github.com/aaronland/go-roster/v2"
 )
@@ -40,4 +41,16 @@ func NewCommand(ctx context.Context, uri string) (Command, error) {
 // Schemes returns the list of registered command schemes.
 func Schemes() []string {
 	return registry.Schemes(context.Background())
+}
+
+func Commands() []string {
+
+	schemes := Schemes()
+	commands := make([]string, len(schemes))
+
+	for i, s := range schemes {
+		commands[i] = strings.Replace(s, "://", "", 1)
+	}
+
+	return commands
 }

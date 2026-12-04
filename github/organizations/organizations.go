@@ -59,11 +59,11 @@ func CreateRepo(org_name string, opts *CreateOptions) error {
 	cl, err := client.NewClient(ctx, opts.AccessToken)
 
 	if err != nil {
-		return fmt.Errorf("Failed to create new client, %w", err)
+		return fmt.Errorf("failed to create new client: %w", err)
 	}
 
-	r := &github.Repository{
-		Name:        &opts.Name,
+	r := github.CreateRepositoryRequest{
+		Name:        opts.Name,
 		Private:     &opts.Private,
 		Description: &opts.Description,
 	}

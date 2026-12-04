@@ -9,8 +9,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	RegisterSorter(ctx, "inception", NewInceptionSorter)
+	MustRegisterSorter(context.Background(), "inception", NewInceptionSorter)
 }
 
 type byInception []spr.StandardPlacesResult

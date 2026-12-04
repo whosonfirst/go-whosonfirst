@@ -17,19 +17,11 @@ func init() {
 
 	ctx := context.Background()
 
-	err := RegisterCacheManager(ctx, "awsdynamodb", NewDocstoreCacheManager)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterCacheManager(ctx, "awsdynamodb", NewDocstoreCacheManager)
 
 	for _, scheme := range docstore.DefaultURLMux().CollectionSchemes() {
 
-		err := RegisterCacheManager(ctx, scheme, NewDocstoreCacheManager)
-
-		if err != nil {
-			panic(err)
-		}
+		MustRegisterCacheManager(ctx, scheme, NewDocstoreCacheManager)
 	}
 }
 

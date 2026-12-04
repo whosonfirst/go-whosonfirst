@@ -12,12 +12,7 @@ type NullProvider struct {
 }
 
 func init() {
-
-	err := RegisterProvider(context.Background(), "null", NewNullProvider)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterProvider(context.Background(), "null", NewNullProvider)
 }
 
 func NewNullProvider(ctx context.Context, uri string) (Provider, error) {

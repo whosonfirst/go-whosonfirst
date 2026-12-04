@@ -16,8 +16,7 @@ type StdoutProducer struct {
 }
 
 func init() {
-	ctx := context.Background()
-	RegisterProducer(ctx, "stdout", NewStdoutProducer)
+	MustRegisterProducer(context.Background(), "stdout", NewStdoutProducer)
 }
 
 func NewStdoutProducer(ctx context.Context, uri string) (Producer, error) {

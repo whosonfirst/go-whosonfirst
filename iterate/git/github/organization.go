@@ -18,8 +18,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	iterate.RegisterIterator(ctx, "githuborg", NewOrganizationIterator)
+	iterate.MustRegisterIterator(context.Background(), "githuborg", NewOrganizationIterator)
 }
 
 // OrganizationIterator implements the `iterator.Iterator` interface for iterating multiple repositories in a GitHub organization.

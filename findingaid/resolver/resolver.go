@@ -2,12 +2,8 @@ package resolver
 
 import (
 	"context"
-	"fmt"
-	"net/url"
-	"sort"
-	"strings"
 
-	"github.com/aaronland/go-roster"
+	"github.com/aaronland/go-roster/v2"
 )
 
 // Resolver defines a storage-independent interface for retrieving a repository name given an ID.
@@ -18,74 +14,33 @@ type Resolver interface {
 	Close() error
 }
 
-// ResolverInitializeFunc defines an initialization function for a storage-specific implementation of the Resolver interface.
-type ResolverInitializeFunc func(ctx context.Context, uri string) (Resolver, error)
+// registry maps URI schemes to Resolver initialization functions.
+var registry = roster.NewRegistry[Resolver]()
 
-var resolvers roster.Roster
+// ResolverInitializationFunc is a function used to create a Resolver from a URI.
+type ResolverInitializationFunc = roster.Factory[Resolver]
 
-func ensureSpatialRoster() error {
+// MustRegisterResolver is like RegisterResolver but panics if registration fails.
+func MustRegisterResolver(ctx context.Context, scheme string, fn ResolverInitializationFunc) {
 
-	if resolvers == nil {
-
-		r, err := roster.NewDefaultRoster()
-
-		if err != nil {
-			return err
-		}
-
-		resolvers = r
-	}
-
-	return nil
-}
-
-func RegisterResolver(ctx context.Context, scheme string, f ResolverInitializeFunc) error {
-
-	err := ensureSpatialRoster()
+	err := RegisterResolver(ctx, scheme, fn)
 
 	if err != nil {
-		return err
+		panic(err)
 	}
-
-	return resolvers.Register(ctx, scheme, f)
 }
 
-func Schemes() []string {
-
-	ctx := context.Background()
-	schemes := []string{}
-
-	err := ensureSpatialRoster()
-
-	if err != nil {
-		return schemes
-	}
-
-	for _, dr := range resolvers.Drivers(ctx) {
-		scheme := fmt.Sprintf("%s://", strings.ToLower(dr))
-		schemes = append(schemes, scheme)
-	}
-
-	sort.Strings(schemes)
-	return schemes
+// RegisterResolver registers 'fn' as the function used to create Resolver instances for 'scheme'.
+func RegisterResolver(ctx context.Context, scheme string, fn ResolverInitializationFunc) error {
+	return registry.Register(ctx, scheme, fn)
 }
 
+// NewResolver returns a new Resolver for 'uri', using the initialization function registered for its scheme.
 func NewResolver(ctx context.Context, uri string) (Resolver, error) {
+	return registry.New(ctx, uri)
+}
 
-	u, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, err
-	}
-
-	scheme := u.Scheme
-
-	i, err := resolvers.Driver(ctx, scheme)
-
-	if err != nil {
-		return nil, err
-	}
-
-	f := i.(ResolverInitializeFunc)
-	return f(ctx, uri)
+// Schemes returns the list of registered resolver schemes.
+func Schemes() []string {
+	return registry.Schemes(context.Background())
 }

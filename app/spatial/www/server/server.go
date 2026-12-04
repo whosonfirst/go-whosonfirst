@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 
 	"github.com/NYTimes/gziphandler"
+	"github.com/aaronland/go-http/v5/auth"
 	"github.com/aaronland/go-http/v5/maps"
 	"github.com/aaronland/go-http/v5/response"
-	"github.com/aaronland/go-http/v5/auth"
 	"github.com/aaronland/go-http/v5/server"
 	"github.com/rs/cors"
 	app "github.com/whosonfirst/go-whosonfirst/v4/spatial/application"

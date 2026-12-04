@@ -6,13 +6,7 @@ import (
 )
 
 func init() {
-
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "null", NewNullIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "null", NewNullIterator)
 }
 
 // NullIterator implements the `Iterator` interface for appearing to crawl records but not doing anything.

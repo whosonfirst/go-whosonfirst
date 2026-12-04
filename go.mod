@@ -11,7 +11,7 @@ require (
 	github.com/aaronland/go-json-query v0.3.1
 	github.com/aaronland/go-pagination v0.4.0
 	github.com/aaronland/go-pagination-sql v0.2.0
-	github.com/aaronland/go-roster v1.0.0
+	github.com/aaronland/go-roster/v2 v2.0.0
 	github.com/aaronland/go-uid v0.5.0
 	github.com/aaronland/go-uid-proxy v0.4.1
 	github.com/aaronland/go-uid-whosonfirst v0.0.7
@@ -103,7 +103,7 @@ require (
 	github.com/RoaringBitmap/roaring v1.5.0 // indirect
 	github.com/aaronland/go-http-maps/v2 v2.5.0 // indirect
 	github.com/aaronland/go-pool/v2 v2.0.0 // indirect
-	github.com/aaronland/go-roster/v2 v2.0.0 // indirect
+	github.com/aaronland/go-roster v1.0.0 // indirect
 	github.com/aaronland/go-string v1.1.0 // indirect
 	github.com/aaronland/go-uid-artisanal v0.0.5 // indirect
 	github.com/akrylysov/algnhsa v1.1.0 // indirect

@@ -16,10 +16,10 @@ import (
 	export "github.com/whosonfirst/go-whosonfirst/v4/export"
 	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
 	uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
-	wof_writer "github.com/whosonfirst/go-whosonfirst/v4/writer"
-	"github.com/whosonfirst/go-writer/v3"
 	"github.com/whosonfirst/go-whosonfirst/v4/wof"
 	"github.com/whosonfirst/go-whosonfirst/v4/wof/internal/update"
+	wof_writer "github.com/whosonfirst/go-whosonfirst/v4/writer"
+	"github.com/whosonfirst/go-writer/v3"
 )
 
 type EnsurePropertyCommand struct {

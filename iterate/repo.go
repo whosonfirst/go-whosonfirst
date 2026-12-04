@@ -8,12 +8,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "repo", NewRepoIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "repo", NewRepoIterator)
 }
 
 // RepoIterator implements the `Iterator` interface for crawling records in a Who's On First style data directory.

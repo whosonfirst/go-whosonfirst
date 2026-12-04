@@ -8,12 +8,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "cwd", NewCwdIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "cwd", NewCwdIterator)
 }
 
 // CwdIterator implements the `Iterator` interface for crawling records in a Who's On First style data directory.

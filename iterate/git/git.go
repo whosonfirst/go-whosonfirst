@@ -22,8 +22,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	iterate.RegisterIterator(ctx, "git", NewGitIterator)
+	iterate.MustRegisterIterator(context.Background(), "git", NewGitIterator)
 }
 
 // GitIterator implements the `Iterator` interface for crawling records in a Git repository.

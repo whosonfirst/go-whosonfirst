@@ -19,8 +19,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	iterate.RegisterIterator(ctx, "parquet", NewParquetIterator)
+	iterate.MustRegisterIterator(context.Background(), "parquet", NewParquetIterator)
 }
 
 // ParquetIterator implements the `Iterator` interface for crawling records in Parquet files produced

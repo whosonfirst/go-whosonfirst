@@ -19,6 +19,7 @@ import (
 )
 
 // FS contains the embedded default placetype specification.
+//
 //go:embed placetypes.json
 var FS embed.FS
 

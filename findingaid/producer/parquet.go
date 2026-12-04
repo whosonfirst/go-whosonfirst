@@ -22,8 +22,7 @@ type ParquetProducer struct {
 }
 
 func init() {
-	ctx := context.Background()
-	RegisterProducer(ctx, "parquet", NewParquetProducer)
+	MustRegisterProducer(context.Background(), "parquet", NewParquetProducer)
 }
 
 func NewParquetProducer(ctx context.Context, uri string) (Producer, error) {

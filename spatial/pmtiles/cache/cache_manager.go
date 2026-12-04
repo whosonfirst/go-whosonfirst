@@ -2,12 +2,8 @@ package cache
 
 import (
 	"context"
-	"fmt"
-	"net/url"
-	"sort"
-	"strings"
 
-	"github.com/aaronland/go-roster"
+	"github.com/aaronland/go-roster/v2"
 )
 
 type CacheManager interface {
@@ -16,82 +12,33 @@ type CacheManager interface {
 	Close() error
 }
 
-var cache_manager_roster roster.Roster
+// registry maps URI schemes to CacheManager initialization functions.
+var registry = roster.NewRegistry[CacheManager]()
 
-// CacheManagerInitializationFunc is a function defined by individual cache_manager package and used to create
-// an instance of that cache_manager
-type CacheManagerInitializationFunc func(ctx context.Context, uri string) (CacheManager, error)
+// CacheManagerInitializationFunc is a function used to create a CacheManager from a URI.
+type CacheManagerInitializationFunc = roster.Factory[CacheManager]
 
-// RegisterCacheManager registers 'scheme' as a key pointing to 'init_func' in an internal lookup table
-// used to create new `CacheManager` instances by the `NewCacheManager` method.
-func RegisterCacheManager(ctx context.Context, scheme string, init_func CacheManagerInitializationFunc) error {
+// MustRegisterCacheManager is like RegisterCacheManager but panics if registration fails.
+func MustRegisterCacheManager(ctx context.Context, scheme string, fn CacheManagerInitializationFunc) {
 
-	err := ensureCacheManagerRoster()
+	err := RegisterCacheManager(ctx, scheme, fn)
 
 	if err != nil {
-		return err
+		panic(err)
 	}
-
-	return cache_manager_roster.Register(ctx, scheme, init_func)
 }
 
-func ensureCacheManagerRoster() error {
-
-	if cache_manager_roster == nil {
-
-		r, err := roster.NewDefaultRoster()
-
-		if err != nil {
-			return err
-		}
-
-		cache_manager_roster = r
-	}
-
-	return nil
+// RegisterCacheManager registers 'fn' as the function used to create CacheManager instances for 'scheme'.
+func RegisterCacheManager(ctx context.Context, scheme string, fn CacheManagerInitializationFunc) error {
+	return registry.Register(ctx, scheme, fn)
 }
 
-// NewCacheManager returns a new `CacheManager` instance configured by 'uri'. The value of 'uri' is parsed
-// as a `url.URL` and its scheme is used as the key for a corresponding `CacheManagerInitializationFunc`
-// function used to instantiate the new `CacheManager`. It is assumed that the scheme (and initialization
-// function) have been registered by the `RegisterCacheManager` method.
+// NewCacheManager returns a new CacheManager for 'uri', using the initialization function registered for its scheme.
 func NewCacheManager(ctx context.Context, uri string) (CacheManager, error) {
-
-	u, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, err
-	}
-
-	scheme := u.Scheme
-
-	i, err := cache_manager_roster.Driver(ctx, scheme)
-
-	if err != nil {
-		return nil, err
-	}
-
-	init_func := i.(CacheManagerInitializationFunc)
-	return init_func(ctx, uri)
+	return registry.New(ctx, uri)
 }
 
-// CacheManagerSchemes returns the list of schemes that have been registered.
-func CacheManagerSchemes() []string {
-
-	ctx := context.Background()
-	schemes := []string{}
-
-	err := ensureCacheManagerRoster()
-
-	if err != nil {
-		return schemes
-	}
-
-	for _, dr := range cache_manager_roster.Drivers(ctx) {
-		scheme := fmt.Sprintf("%s://", strings.ToLower(dr))
-		schemes = append(schemes, scheme)
-	}
-
-	sort.Strings(schemes)
-	return schemes
+// Schemes returns the list of registered cache_manager schemes.
+func Schemes() []string {
+	return registry.Schemes(context.Background())
 }

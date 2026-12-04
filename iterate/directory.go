@@ -15,12 +15,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "directory", NewDirectoryIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "directory", NewDirectoryIterator)
 }
 
 // DirectoryIterator implements the `Iterator` interface for crawling records in a directory.

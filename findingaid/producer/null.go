@@ -9,8 +9,7 @@ type NullProducer struct {
 }
 
 func init() {
-	ctx := context.Background()
-	RegisterProducer(ctx, "null", NewNullProducer)
+	MustRegisterProducer(context.Background(), "null", NewNullProducer)
 }
 
 func NewNullProducer(ctx context.Context, uri string) (Producer, error) {

@@ -14,12 +14,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "featurecollection", NewFeatureCollectionIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "featurecollection", NewFeatureCollectionIterator)
 }
 
 // FeatureCollectionIterator implements the `Iterator` interface for crawling features in a GeoJSON FeatureCollection record.

@@ -2,13 +2,9 @@ package iterate
 
 import (
 	"context"
-	"fmt"
 	"iter"
-	"net/url"
-	"sort"
-	"strings"
 
-	"github.com/aaronland/go-roster"
+	"github.com/aaronland/go-roster/v2"
 )
 
 // Iterator defines an interface for iterating through collections  of Who's On First documents.
@@ -23,107 +19,33 @@ type Iterator interface {
 	Close() error
 }
 
-// IteratorInitializationFunc is a function defined by individual iterator package and used to create
-// an instance of that iterator
-type IteratorInitializationFunc func(ctx context.Context, uri string) (Iterator, error)
+// registry maps URI schemes to Iterator initialization functions.
+var registry = roster.NewRegistry[Iterator]()
 
-// iterators is a `aaronland/go-roster.Roster` instance used to maintain a list of registered `IteratorInitializationFunc` initialization functions.
-var iterators roster.Roster
+// IteratorInitializationFunc is a function used to create a Iterator from a URI.
+type IteratorInitializationFunc = roster.Factory[Iterator]
 
-// RegisterIterator() associates 'scheme' with 'init_func' in an internal list of avilable `Iterator` implementations.
-func RegisterIterator(ctx context.Context, scheme string, f IteratorInitializationFunc) error {
+// MustRegisterIterator is like RegisterIterator but panics if registration fails.
+func MustRegisterIterator(ctx context.Context, scheme string, fn IteratorInitializationFunc) {
 
-	err := ensureRoster()
+	err := RegisterIterator(ctx, scheme, fn)
 
 	if err != nil {
-		return fmt.Errorf("Failed to register %s scheme, %w", scheme, err)
+		panic(err)
 	}
-
-	return iterators.Register(ctx, scheme, f)
 }
 
-// NewIterator() returns a new `Iterator` instance derived from 'uri'. The semantics of and requirements for
-// 'uri' as specific to the package implementing the interface.
+// RegisterIterator registers 'fn' as the function used to create Iterator instances for 'scheme'.
+func RegisterIterator(ctx context.Context, scheme string, fn IteratorInitializationFunc) error {
+	return registry.Register(ctx, scheme, fn)
+}
+
+// NewIterator returns a new Iterator for 'uri', using the initialization function registered for its scheme.
 func NewIterator(ctx context.Context, uri string) (Iterator, error) {
-
-	u, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, fmt.Errorf("Failed to parse URI, %w", err)
-	}
-
-	scheme := u.Scheme
-
-	if scheme == "" {
-		return nil, fmt.Errorf("Emittter URI is missing scheme '%s'", uri)
-	}
-
-	err = ensureRoster()
-
-	if err != nil {
-		return nil, fmt.Errorf("Failed to register %s scheme, %w", scheme, err)
-	}
-
-	i, err := iterators.Driver(ctx, scheme)
-
-	if err != nil {
-		return nil, fmt.Errorf("Failed to retrieve driver for '%s' scheme, %w", scheme, err)
-	}
-
-	fn := i.(IteratorInitializationFunc)
-
-	if fn == nil {
-		return nil, fmt.Errorf("Unregistered initialization function for '%s' scheme", scheme)
-	}
-
-	if fn == nil {
-		return nil, fmt.Errorf("Undefined initialization function")
-	}
-
-	it, err := fn(ctx, uri)
-
-	if err != nil {
-		return nil, err
-	}
-
-	return NewConcurrentIterator(ctx, uri, it)
+	return registry.New(ctx, uri)
 }
 
-// IteratorSchemes() returns the list of schemes that have been "registered".
+// IteratorSchemes returns the list of registered iterator schemes.
 func IteratorSchemes() []string {
-
-	ctx := context.Background()
-	schemes := []string{}
-
-	err := ensureRoster()
-
-	if err != nil {
-		return schemes
-	}
-
-	for _, dr := range iterators.Drivers(ctx) {
-		scheme := fmt.Sprintf("%s://", strings.ToLower(dr))
-		schemes = append(schemes, scheme)
-	}
-
-	sort.Strings(schemes)
-	return schemes
-}
-
-// ensureRoster() ensures that a `aaronland/go-roster.Roster` instance used to maintain a list of registered `IteratorInitializationFunc`
-// initialization functions is present
-func ensureRoster() error {
-
-	if iterators == nil {
-
-		r, err := roster.NewDefaultRoster()
-
-		if err != nil {
-			return fmt.Errorf("Failed to create new roster, %w", err)
-		}
-
-		iterators = r
-	}
-
-	return nil
+	return registry.Schemes(context.Background())
 }

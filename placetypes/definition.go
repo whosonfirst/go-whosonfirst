@@ -2,12 +2,8 @@ package placetypes
 
 import (
 	"context"
-	"fmt"
-	"net/url"
-	"sort"
-	"strings"
 
-	"github.com/aaronland/go-roster"
+	"github.com/aaronland/go-roster/v2"
 )
 
 // Definition provides an interface for working with "core" and custom placetype specifications
@@ -21,82 +17,33 @@ type Definition interface {
 	URI() string
 }
 
-var definition_roster roster.Roster
+// registry maps URI schemes to Definition initialization functions.
+var registry = roster.NewRegistry[Definition]()
 
-// DefinitionInitializationFunc is a function defined by individual definition package and used to create
-// an instance of that definition
-type DefinitionInitializationFunc func(ctx context.Context, uri string) (Definition, error)
+// DefinitionInitializationFunc is a function used to create a Definition from a URI.
+type DefinitionInitializationFunc = roster.Factory[Definition]
 
-// RegisterDefinition registers 'scheme' as a key pointing to 'init_func' in an internal lookup table
-// used to create new `Definition` instances by the `NewDefinition` method.
-func RegisterDefinition(ctx context.Context, scheme string, init_func DefinitionInitializationFunc) error {
+// MustRegisterDefinition is like RegisterDefinition but panics if registration fails.
+func MustRegisterDefinition(ctx context.Context, scheme string, fn DefinitionInitializationFunc) {
 
-	err := ensureDefinitionRoster()
+	err := RegisterDefinition(ctx, scheme, fn)
 
 	if err != nil {
-		return err
+		panic(err)
 	}
-
-	return definition_roster.Register(ctx, scheme, init_func)
 }
 
-func ensureDefinitionRoster() error {
-
-	if definition_roster == nil {
-
-		r, err := roster.NewDefaultRoster()
-
-		if err != nil {
-			return err
-		}
-
-		definition_roster = r
-	}
-
-	return nil
+// RegisterDefinition registers 'fn' as the function used to create Definition instances for 'scheme'.
+func RegisterDefinition(ctx context.Context, scheme string, fn DefinitionInitializationFunc) error {
+	return registry.Register(ctx, scheme, fn)
 }
 
-// NewDefinition returns a new `Definition` instance configured by 'uri'. The value of 'uri' is parsed
-// as a `url.URL` and its scheme is used as the key for a corresponding `DefinitionInitializationFunc`
-// function used to instantiate the new `Definition`. It is assumed that the scheme (and initialization
-// function) have been registered by the `RegisterDefinition` method.
+// NewDefinition returns a new Definition for 'uri', using the initialization function registered for its scheme.
 func NewDefinition(ctx context.Context, uri string) (Definition, error) {
-
-	u, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, err
-	}
-
-	scheme := u.Scheme
-
-	i, err := definition_roster.Driver(ctx, scheme)
-
-	if err != nil {
-		return nil, err
-	}
-
-	init_func := i.(DefinitionInitializationFunc)
-	return init_func(ctx, uri)
+	return registry.New(ctx, uri)
 }
 
-// Schemes returns the list of schemes that have been registered.
+// Schemes returns the list of registered definition schemes.
 func Schemes() []string {
-
-	ctx := context.Background()
-	schemes := []string{}
-
-	err := ensureDefinitionRoster()
-
-	if err != nil {
-		return schemes
-	}
-
-	for _, dr := range definition_roster.Drivers(ctx) {
-		scheme := fmt.Sprintf("%s://", strings.ToLower(dr))
-		schemes = append(schemes, scheme)
-	}
-
-	sort.Strings(schemes)
-	return schemes
+	return registry.Schemes(context.Background())
 }

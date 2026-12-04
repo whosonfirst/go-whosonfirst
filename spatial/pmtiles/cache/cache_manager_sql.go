@@ -13,13 +13,7 @@ import (
 )
 
 func init() {
-
-	ctx := context.Background()
-	err := RegisterCacheManager(ctx, "sql", NewSQLCacheManager)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterCacheManager(context.Background(), "sql", NewSQLCacheManager)
 }
 
 type SQLFeaturesTable struct {

@@ -2,12 +2,8 @@ package export
 
 import (
 	"context"
-	"fmt"
-	"net/url"
-	"sort"
-	"strings"
 
-	"github.com/aaronland/go-roster"
+	"github.com/aaronland/go-roster/v2"
 )
 
 // Exporter is the interface for customizing the export of Who's On First records.
@@ -16,77 +12,33 @@ type Exporter interface {
 	Export(context.Context, []byte) (bool, []byte, error)
 }
 
-var exporter_roster roster.Roster
+// registry maps URI schemes to Exporter initialization functions.
+var registry = roster.NewRegistry[Exporter]()
 
-// ExporterInitializationFunc constructs an [Exporter] from a configuration URI.
-type ExporterInitializationFunc func(ctx context.Context, uri string) (Exporter, error)
+// ExporterInitializationFunc is a function used to create a Exporter from a URI.
+type ExporterInitializationFunc = roster.Factory[Exporter]
 
-// RegisterExporter associates a URI scheme with a constructor used by [NewExporter].
-func RegisterExporter(ctx context.Context, scheme string, init_func ExporterInitializationFunc) error {
+// MustRegisterExporter is like RegisterExporter but panics if registration fails.
+func MustRegisterExporter(ctx context.Context, scheme string, fn ExporterInitializationFunc) {
 
-	err := ensureExporterRoster()
+	err := RegisterExporter(ctx, scheme, fn)
 
 	if err != nil {
-		return err
+		panic(err)
 	}
-
-	return exporter_roster.Register(ctx, scheme, init_func)
 }
 
-func ensureExporterRoster() error {
-
-	if exporter_roster == nil {
-
-		r, err := roster.NewDefaultRoster()
-
-		if err != nil {
-			return err
-		}
-
-		exporter_roster = r
-	}
-
-	return nil
+// RegisterExporter registers 'fn' as the function used to create Exporter instances for 'scheme'.
+func RegisterExporter(ctx context.Context, scheme string, fn ExporterInitializationFunc) error {
+	return registry.Register(ctx, scheme, fn)
 }
 
-// NewExporter returns a new `Exporter` instance derived from 'uri'.
+// NewExporter returns a new Exporter for 'uri', using the initialization function registered for its scheme.
 func NewExporter(ctx context.Context, uri string) (Exporter, error) {
-
-	u, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, err
-	}
-
-	scheme := u.Scheme
-
-	i, err := exporter_roster.Driver(ctx, scheme)
-
-	if err != nil {
-		return nil, err
-	}
-
-	init_func := i.(ExporterInitializationFunc)
-	return init_func(ctx, uri)
+	return registry.New(ctx, uri)
 }
 
-// ExporterSchemes returns list of registered `Exporter` schemes which have been registered.
+// ExporterSchemes returns the list of registered exporter schemes.
 func ExporterSchemes() []string {
-
-	ctx := context.Background()
-	schemes := []string{}
-
-	err := ensureExporterRoster()
-
-	if err != nil {
-		return schemes
-	}
-
-	for _, dr := range exporter_roster.Drivers(ctx) {
-		scheme := fmt.Sprintf("%s://", strings.ToLower(dr))
-		schemes = append(schemes, scheme)
-	}
-
-	sort.Strings(schemes)
-	return schemes
+	return registry.Schemes(context.Background())
 }

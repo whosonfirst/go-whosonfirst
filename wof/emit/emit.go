@@ -11,9 +11,9 @@ import (
 
 	"github.com/aaronland/go-json-query"
 	iterwriter_app "github.com/whosonfirst/go-whosonfirst/v4/app/iterate/writer"
-	"github.com/whosonfirst/go-writer/v3"
 	"github.com/whosonfirst/go-whosonfirst/v4/wof"
 	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
+	"github.com/whosonfirst/go-writer/v3"
 )
 
 type EmitCommand struct {

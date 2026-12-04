@@ -7,8 +7,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	RegisterSpatialDatabase(ctx, "null", NewNullSpatialDatabase)
+	MustRegisterSpatialDatabase(context.Background(), "null", NewNullSpatialDatabase)
 }
 
 type NullSpatialDatabase struct {

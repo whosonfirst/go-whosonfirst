@@ -15,12 +15,7 @@ type PointInPolygonSpatialFunction struct {
 }
 
 func init() {
-
-	err := RegisterSpatialFunction(context.Background(), "pip", NewPointInPolygonSpatialFunction)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterSpatialFunction(context.Background(), "pip", NewPointInPolygonSpatialFunction)
 }
 
 func NewPointInPolygonSpatialFunction(ctx context.Context, uri string) (SpatialFunction, error) {

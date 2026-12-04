@@ -18,12 +18,7 @@ type ReaderProvider struct {
 }
 
 func init() {
-
-	err := RegisterProvider(context.Background(), "reader", NewReaderProvider)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterProvider(context.Background(), "reader", NewReaderProvider)
 }
 
 func NewReaderProvider(ctx context.Context, uri string) (Provider, error) {

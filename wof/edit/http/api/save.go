@@ -8,8 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"uuid"
 	"sync"
+	"uuid"
 
 	"github.com/aaronland/go-http/v5/slog"
 	"github.com/whosonfirst/go-whosonfirst/v4/export"

@@ -10,12 +10,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "file", NewFileIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "file", NewFileIterator)
 }
 
 // FileIterator implements the `Iterator` interface for crawling individual file records.

@@ -21,8 +21,7 @@ type SQLProducer struct {
 }
 
 func init() {
-	ctx := context.Background()
-	RegisterProducer(ctx, "sql", NewSQLProducer)
+	MustRegisterProducer(context.Background(), "sql", NewSQLProducer)
 }
 
 func NewSQLProducer(ctx context.Context, uri string) (Producer, error) {

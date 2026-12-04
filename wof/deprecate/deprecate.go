@@ -11,12 +11,12 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v4/export"
 	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
 	wof_reader "github.com/whosonfirst/go-whosonfirst/v4/reader"
-	wof_writer "github.com/whosonfirst/go-whosonfirst/v4/writer"
-	"github.com/whosonfirst/go-writer/v3"
 	"github.com/whosonfirst/go-whosonfirst/v4/wof"
 	cli_reader "github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
 	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
 	cli_writer "github.com/whosonfirst/go-whosonfirst/v4/wof/writer"
+	wof_writer "github.com/whosonfirst/go-whosonfirst/v4/writer"
+	"github.com/whosonfirst/go-writer/v3"
 )
 
 type DeprecateCommand struct {

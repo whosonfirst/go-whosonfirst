@@ -15,12 +15,7 @@ type IntersectsSpatialFunction struct {
 }
 
 func init() {
-
-	err := RegisterSpatialFunction(context.Background(), "intersects", NewIntersectsSpatialFunction)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterSpatialFunction(context.Background(), "intersects", NewIntersectsSpatialFunction)
 }
 
 func NewIntersectsSpatialFunction(ctx context.Context, uri string) (SpatialFunction, error) {

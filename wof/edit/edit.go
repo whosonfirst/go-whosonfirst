@@ -19,7 +19,6 @@ import (
 	"github.com/sfomuseum/go-www-show/v2"
 	go_reader "github.com/whosonfirst/go-reader/v2"
 	wof_uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
-	gh_writer "github.com/whosonfirst/go-writer-github/v3"
 	"github.com/whosonfirst/go-whosonfirst/v4/wof"
 	"github.com/whosonfirst/go-whosonfirst/v4/wof/edit/http/api"
 	"github.com/whosonfirst/go-whosonfirst/v4/wof/edit/http/www"
@@ -27,6 +26,7 @@ import (
 	edit_reader "github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
 	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
 	edit_writer "github.com/whosonfirst/go-whosonfirst/v4/wof/writer"
+	gh_writer "github.com/whosonfirst/go-writer-github/v3"
 )
 
 const WOF_FINDINGAID_READER_URI string = "wof-findingaid://"

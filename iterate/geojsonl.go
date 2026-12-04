@@ -14,12 +14,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "geojsonl", NewGeoJSONLIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "geojsonl", NewGeoJSONLIterator)
 }
 
 // GeoJSONLIterator implements the `Iterator` interface for crawling features in a line-separated GeoJSON record.

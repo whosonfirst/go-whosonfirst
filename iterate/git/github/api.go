@@ -20,12 +20,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	err := iterate.RegisterIterator(ctx, "githubapi", NewGitHubAPIIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	iterate.MustRegisterIterator(context.Background(), "githubapi", NewGitHubAPIIterator)
 }
 
 // GitHubAPIIterator implements the `Iterator` interface for crawling records in a GitHub repository using the GitHub API.

@@ -20,8 +20,7 @@ type GitHubProvider struct {
 }
 
 func init() {
-	ctx := context.Background()
-	RegisterProvider(ctx, "github", NewGitHubProvider)
+	MustRegisterProvider(context.Background(), "github", NewGitHubProvider)
 }
 
 func NewGitHubProvider(ctx context.Context, uri string) (Provider, error) {

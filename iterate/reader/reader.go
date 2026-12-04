@@ -15,8 +15,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	iterate.RegisterIterator(ctx, "reader", NewReaderIterator)
+	iterate.MustRegisterIterator(context.Background(), "reader", NewReaderIterator)
 }
 
 // ReaderIterator implements [iterate.Iterator] by reading records through a reader.Reader.

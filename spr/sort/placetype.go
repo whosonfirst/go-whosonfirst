@@ -10,8 +10,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	RegisterSorter(ctx, "placetype", NewPlacetypeSorter)
+	MustRegisterSorter(context.Background(), "placetype", NewPlacetypeSorter)
 }
 
 type byPlacetype []spr.StandardPlacesResult

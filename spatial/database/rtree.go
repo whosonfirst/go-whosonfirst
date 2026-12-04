@@ -14,8 +14,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	RegisterSpatialDatabase(ctx, "rtree", NewRTreeSpatialDatabase)
+	MustRegisterSpatialDatabase(context.Background(), "rtree", NewRTreeSpatialDatabase)
 }
 
 type RTreeCache struct {

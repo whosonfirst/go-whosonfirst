@@ -33,15 +33,10 @@ func init() {
 
 	ctx := context.Background()
 
-	RegisterProducer(ctx, "awsdynamodb", NewDocstoreProducer)
+	MustRegisterProducer(ctx, "awsdynamodb", NewDocstoreProducer)
 
 	for _, scheme := range gc_docstore.DefaultURLMux().CollectionSchemes() {
-
-		err := RegisterProducer(ctx, scheme, NewDocstoreProducer)
-
-		if err != nil {
-			panic(err)
-		}
+		MustRegisterProducer(ctx, scheme, NewDocstoreProducer)
 	}
 }
 

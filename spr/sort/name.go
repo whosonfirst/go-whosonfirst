@@ -9,8 +9,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	RegisterSorter(ctx, "name", NewNameSorter)
+	MustRegisterSorter(context.Background(), "name", NewNameSorter)
 }
 
 type NameSorter struct {

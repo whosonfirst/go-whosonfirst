@@ -2,12 +2,8 @@ package database
 
 import (
 	"context"
-	"fmt"
-	"net/url"
-	"sort"
-	"strings"
 
-	"github.com/aaronland/go-roster"
+	"github.com/aaronland/go-roster/v2"
 	"github.com/whosonfirst/go-reader/v2"
 	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
 	"github.com/whosonfirst/go-writer/v3"
@@ -22,73 +18,33 @@ type SpatialDatabase interface {
 	spatial.SpatialIndex
 }
 
-type SpatialDatabaseInitializeFunc func(ctx context.Context, uri string) (SpatialDatabase, error)
+// registry maps URI schemes to SpatialDatabase initialization functions.
+var registry = roster.NewRegistry[SpatialDatabase]()
 
-var spatial_databases roster.Roster
+// SpatialDatabaseInitializationFunc is a function used to create a SpatialDatabase from a URI.
+type SpatialDatabaseInitializationFunc = roster.Factory[SpatialDatabase]
 
-func ensureSpatialRoster() error {
+// MustRegisterSpatialDatabase is like RegisterSpatialDatabase but panics if registration fails.
+func MustRegisterSpatialDatabase(ctx context.Context, scheme string, fn SpatialDatabaseInitializationFunc) {
 
-	if spatial_databases == nil {
-
-		r, err := roster.NewDefaultRoster()
-
-		if err != nil {
-			return err
-		}
-
-		spatial_databases = r
-	}
-
-	return nil
-}
-
-func RegisterSpatialDatabase(ctx context.Context, scheme string, f SpatialDatabaseInitializeFunc) error {
-
-	err := ensureSpatialRoster()
+	err := RegisterSpatialDatabase(ctx, scheme, fn)
 
 	if err != nil {
-		return err
+		panic(err)
 	}
-
-	return spatial_databases.Register(ctx, scheme, f)
 }
 
-func Schemes() []string {
-
-	ctx := context.Background()
-	schemes := []string{}
-
-	err := ensureSpatialRoster()
-
-	if err != nil {
-		return schemes
-	}
-
-	for _, dr := range spatial_databases.Drivers(ctx) {
-		scheme := fmt.Sprintf("%s://", strings.ToLower(dr))
-		schemes = append(schemes, scheme)
-	}
-
-	sort.Strings(schemes)
-	return schemes
+// RegisterSpatialDatabase registers 'fn' as the function used to create SpatialDatabase instances for 'scheme'.
+func RegisterSpatialDatabase(ctx context.Context, scheme string, fn SpatialDatabaseInitializationFunc) error {
+	return registry.Register(ctx, scheme, fn)
 }
 
+// NewSpatialDatabase returns a new SpatialDatabase for 'uri', using the initialization function registered for its scheme.
 func NewSpatialDatabase(ctx context.Context, uri string) (SpatialDatabase, error) {
+	return registry.New(ctx, uri)
+}
 
-	u, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, err
-	}
-
-	scheme := u.Scheme
-
-	i, err := spatial_databases.Driver(ctx, scheme)
-
-	if err != nil {
-		return nil, err
-	}
-
-	f := i.(SpatialDatabaseInitializeFunc)
-	return f(ctx, uri)
+// Schemes returns the list of registered spatial_database schemes.
+func Schemes() []string {
+	return registry.Schemes(context.Background())
 }

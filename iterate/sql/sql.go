@@ -18,12 +18,7 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	err := iterate.RegisterIterator(ctx, "sql", NewSQLIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	iterate.MustRegisterIterator(context.Background(), "sql", NewSQLIterator)
 }
 
 // SQLIterator implements the `Iterator` interface for crawling records in `database/sql` databases with a "geojson" table as defined by the `whosonfirst/go-whosonfirst-database` package.

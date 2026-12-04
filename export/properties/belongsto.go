@@ -71,8 +71,7 @@ func EnsureBelongsTo(ctx context.Context, feature []byte) ([]byte, error) {
 
 		// Remove all the IDs we no longer want in the list - in reverse,
 		// because Golang.
-		for i := len(belongsto) - 1; i >= 0; i-- {
-			id := belongsto[i]
+		for i, id := range slices.Backward(belongsto) {
 
 			if !slices.Contains(ids, id) {
 				belongsto = append(belongsto[:i], belongsto[i+1:]...)

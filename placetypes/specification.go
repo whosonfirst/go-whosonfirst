@@ -30,7 +30,7 @@ type WOFPlacetypeSpecification struct {
 	catalog                map[string]WOFPlacetype
 	mu                     *sync.RWMutex
 	relationships          *sync.Map
-	indexing_relationships int32
+	indexing_relationships atomic.Int32
 	indexing_channel       chan bool
 }
 
@@ -719,7 +719,7 @@ func (spec *WOFPlacetypeSpecification) ensureIndexingRelationshipsComplete() {
 
 func (spec *WOFPlacetypeSpecification) isIndexingRelationships() bool {
 
-	if atomic.LoadInt32(&spec.indexing_relationships) > 0 {
+	if spec.indexing_relationships.Load() > 0 {
 		return true
 	}
 
@@ -730,11 +730,11 @@ func (spec *WOFPlacetypeSpecification) indexRelationships() {
 
 	<-spec.indexing_channel
 
-	atomic.AddInt32(&spec.indexing_relationships, 1)
+	spec.indexing_relationships.Add(1)
 
 	defer func() {
 
-		atomic.AddInt32(&spec.indexing_relationships, -1)
+		spec.indexing_relationships.Add(-1)
 
 		go func() {
 			spec.indexing_channel <- true

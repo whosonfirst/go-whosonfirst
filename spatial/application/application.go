@@ -37,8 +37,8 @@ type SpatialApplication struct {
 	Timings          []*timings.SinceResponse
 	Monitor          timings.Monitor
 	mu               *sync.RWMutex
-	indexing         int64
-	indexed          int64
+	indexing         atomic.Int64
+	indexed          atomic.Int64
 }
 
 // SpatialApplicationOptions defines properties used to instantiate a new `SpatialApplication` instance.
@@ -192,7 +192,7 @@ func (p *SpatialApplication) IndexDatabaseWithIterators(ctx context.Context, sou
 // IsIndexing returns true if the application's internal indexing counter is greater than zero.
 func (p *SpatialApplication) IsIndexing() bool {
 
-	if atomic.LoadInt64(&p.indexing) > 0 {
+	if p.indexing.Load() > 0 {
 		return true
 	}
 
@@ -201,5 +201,5 @@ func (p *SpatialApplication) IsIndexing() bool {
 
 // Indexed returns the application's internal count of indexed records.
 func (p *SpatialApplication) Indexed() int64 {
-	return atomic.LoadInt64(&p.indexed)
+	return p.indexed.Load()
 }

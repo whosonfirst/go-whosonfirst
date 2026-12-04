@@ -117,7 +117,7 @@ func ListReposWithCallback(org string, opts *ListOptions, cb func(repo *github.R
 	}
 
 	gh_opts := &github.RepositoryListByOrgOptions{
-		ListOptions: github.ListOptions{PerPage: 100},
+		PerPage: 100,
 	}
 
 	for {

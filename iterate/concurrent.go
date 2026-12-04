@@ -315,7 +315,7 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 				logger := slog.Default()
 				t2 := time.Now()
 
-				var it_counter int64
+				var it_counter atomic.Int64
 				attempts := 0
 
 				defer func() {
@@ -350,7 +350,7 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 					// pass
 				}
 
-				atomic.StoreInt64(&it_counter, 0)
+				it_counter.Store(0)
 
 				do_iter := func(target_uri string) error {
 
@@ -361,27 +361,27 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 					}
 
 					// The number of records processed in this attempt
-					var local_counter int64
-					atomic.StoreInt64(&local_counter, 0)
+					var local_counter atomic.Int64
+					local_counter.Store(0)
 
-					logger.Debug("Iterate target", "target uri", logger_uri, "counter", atomic.LoadInt64(&it_counter), "local counter", atomic.LoadInt64(&local_counter))
+					logger.Debug("Iterate target", "target uri", logger_uri, "counter", it_counter.Load(), "local counter", local_counter.Load())
 
 					for rec, err := range it.iterator.Iterate(ctx, target_uri) {
 
 						if err != nil {
-							logger.Error("Iterator failed", "counter", atomic.LoadInt64(&it_counter), "local counter", atomic.LoadInt64(&local_counter), "error", err)
+							logger.Error("Iterator failed", "counter", it_counter.Load(), "local counter", local_counter.Load(), "error", err)
 							return err
 						}
 
-						if atomic.LoadInt64(&it_counter) > atomic.LoadInt64(&local_counter) {
-							logger.Debug("Iterator counter > local counter, skipping", "path", rec.Path, "counter", atomic.LoadInt64(&it_counter), "local counter", atomic.LoadInt64(&local_counter))
-							atomic.AddInt64(&local_counter, 1)
+						if it_counter.Load() > local_counter.Load() {
+							logger.Debug("Iterator counter > local counter, skipping", "path", rec.Path, "counter", it_counter.Load(), "local counter", local_counter.Load())
+							local_counter.Add(1)
 							rec.Body.Close()
 							continue
 						}
 
-						atomic.AddInt64(&local_counter, 1)
-						atomic.AddInt64(&it_counter, 1)
+						local_counter.Add(1)
+						it_counter.Add(1)
 						atomic.AddInt64(&it.seen, 1)
 
 						ok, err := it.shouldYieldRecord(ctx, rec)
@@ -405,13 +405,13 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 
 				for attempts < it.max_attempts {
 
-					logger.Debug("Do iter", "attempt", attempts, "max attempts", it.max_attempts, "counter", atomic.LoadInt64(&it_counter))
+					logger.Debug("Do iter", "attempt", attempts, "max attempts", it.max_attempts, "counter", it_counter.Load())
 
 					attempts += 1
 					err := do_iter(uri)
 
 					if err == nil {
-						logger.Debug("Iteration successful", "attempt", attempts, "max attempts", it.max_attempts, "counter", atomic.LoadInt64(&it_counter))
+						logger.Debug("Iteration successful", "attempt", attempts, "max attempts", it.max_attempts, "counter", it_counter.Load())
 						break
 					} else {
 

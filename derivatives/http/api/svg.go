@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/slog"
 	"github.com/tidwall/gjson"
 	"github.com/whosonfirst/go-sanitize"
 	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/slog"
 )
 
 func ListHandler(data_root *os.Root) http.Handler {

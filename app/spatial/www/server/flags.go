@@ -6,7 +6,7 @@ import (
 	"os"
 	"sort"
 
-	"github.com/aaronland/go-http-maps/v2"
+	"github.com/aaronland/go-http/v5/maps"
 	"github.com/sfomuseum/go-flags/flagset"
 	"github.com/sfomuseum/go-flags/multi"
 	"github.com/whosonfirst/go-reader/v2"

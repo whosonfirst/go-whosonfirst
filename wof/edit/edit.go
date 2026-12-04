@@ -14,7 +14,7 @@ import (
 	_ "github.com/whosonfirst/go-reader-findingaid/v2"
 	_ "github.com/whosonfirst/go-reader-github/v2"
 
-	"github.com/aaronland/go-http-maps/v2"
+	"github.com/aaronland/go-http/v5/maps"
 	"github.com/aaronland/gocloud/runtimevar"
 	"github.com/sfomuseum/go-www-show/v2"
 	go_reader "github.com/whosonfirst/go-reader/v2"

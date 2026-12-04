@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/aaronland/go-http/v4/sanitize"
+	"github.com/aaronland/go-http/v5/sanitize"
 	"github.com/whosonfirst/go-whosonfirst/v4/http/webfinger"
 	wof_uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
 )

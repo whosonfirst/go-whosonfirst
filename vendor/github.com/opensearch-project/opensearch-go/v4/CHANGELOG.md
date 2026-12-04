@@ -2,6 +2,24 @@
 
 Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
+## [4.8.3]
+
+### Fixed
+
+- Fix `NewBulkIndexer` panicking with `sync: negative WaitGroup counter` when `BulkIndexerConfig.Context` is already cancelled and `NumWorkers` is more than 1. The workers were started before they were added to the WaitGroup, so a worker that saw the cancelled context could call `Done` first ([#1392](https://github.com/opensearch-project/opensearch-go/issues/1392), [#1393](https://github.com/opensearch-project/opensearch-go/pull/1393))
+- Fix discovery fetching routing metadata for indexes the client never uses, on every cycle. Discovery requested `_cluster/state/metadata` for every index in `/_cat/shards` without cached routing metadata, but keeps the result only for indexes the client has sent a request to by name, so it fetched the rest again on the next cycle. A client that searches only wildcard patterns such as `logs-*` uses no concrete index by name, so on a cluster with thousands of indexes each cycle requested metadata for all of them and threw the results away. Discovery now fetches metadata only for those indexes ([#1395](https://github.com/opensearch-project/opensearch-go/pull/1395))
+
+## [4.8.2]
+
+### Fixed
+
+- Fix the router always choosing the same node among candidates that score the same, such as two idle replicas of a shard for `GET /{index}/_doc/{id}`, or nodes that host the shards of the same number of the keys in a comma-separated `?routing=` list. Candidates arrive in RTT-then-URL order and the router took the first of the lowest score, so the node whose URL sorted first took every such request, for every client. The router now chooses among tied candidates at random: for a `?routing=` list, each tied node's chance is proportional to how many of the keys' shards it hosts, and otherwise each has the same chance. A candidate that scores better still wins ([#1366](https://github.com/opensearch-project/opensearch-go/pull/1366))
+- Fix the default router sending every request with no index in its path, such as `POST /_bulk`, to the same node. The router chose the lowest-scoring connection and broke ties by URL, and a client sending one bulk at a time has nothing in flight anywhere, so every request went to the node whose URL sorted first in the nearest RTT tier, and every idle client in a fleet picked the same node. The router now draws two random nodes from the nearest tier and one random node from the farther tiers, and takes the lowest score: as the nearest tier's nodes get busy, traffic crosses into a farther tier by score, as the index path does. Each score is weighted by the node's write-coordination rate from `indexing_pressure`, which the node stats poll now requests, against the cluster mean, because coordinating a bulk runs outside the node's `write` thread pool and does not show in its congestion window, so a nearest tier that coordinates enough more than a farther one also sheds idle traffic to it. `NodeStats` gains an `IndexingPressure` field ([#1366](https://github.com/opensearch-project/opensearch-go/pull/1366))
+
+### Dependencies
+
+- Update the `toolchain` line from go1.26.9 to go1.26.11 in the root module and `cmd/osgen`, so builds in this repository use Go 1.26.11, which carries security fixes to cgo, the go command, the compiler, the linker and `net/http`. The go directive stays 1.26.0, so consumers are not affected ([#1361](https://github.com/opensearch-project/opensearch-go/pull/1361))
+
 ## [4.8.1]
 
 ### Dependencies
@@ -727,6 +745,8 @@ Inspired from [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - Bumps `github.com/stretchr/testify` from 1.8.0 to 1.8.1
 - Bumps `github.com/aws/aws-sdk-go` from 1.44.45 to 1.44.132
 
+[4.8.3]: https://github.com/opensearch-project/opensearch-go/compare/v4.8.2...v4.8.3
+[4.8.2]: https://github.com/opensearch-project/opensearch-go/compare/v4.8.1...v4.8.2
 [4.8.1]: https://github.com/opensearch-project/opensearch-go/compare/v4.8.0...v4.8.1
 [4.8.0]: https://github.com/opensearch-project/opensearch-go/compare/v4.7.3...v4.8.0
 [4.7.3]: https://github.com/opensearch-project/opensearch-go/compare/v4.7.2...v4.7.3

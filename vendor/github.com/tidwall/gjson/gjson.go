@@ -517,20 +517,12 @@ func Parse(json string) Result {
 			continue
 		}
 		switch json[i] {
-		case '+', '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-			'i', 'I', 'N':
+		case '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
 			value.Type = Number
 			value.Raw, value.Num = tonum(json[i:])
 		case 'n':
-			if i+1 < len(json) && json[i+1] != 'u' {
-				// nan
-				value.Type = Number
-				value.Raw, value.Num = tonum(json[i:])
-			} else {
-				// null
-				value.Type = Null
-				value.Raw = tolit(json[i:])
-			}
+			value.Type = Null
+			value.Raw = tolit(json[i:])
 		case 't':
 			value.Type = True
 			value.Raw = tolit(json[i:])
@@ -1306,7 +1298,6 @@ func parseObject(c *parseContext, i int, path string) (int, bool) {
 		}
 		hit = pmatch && !rp.more
 		for ; i < len(c.json); i++ {
-			var num bool
 			switch c.json[i] {
 			default:
 				continue
@@ -1354,13 +1345,7 @@ func parseObject(c *parseContext, i int, path string) (int, bool) {
 						return i, true
 					}
 				}
-			case 'n':
-				if i+1 < len(c.json) && c.json[i+1] != 'u' {
-					num = true
-					break
-				}
-				fallthrough
-			case 't', 'f':
+			case 'n', 't', 'f':
 				vc := c.json[i]
 				i, val = parseLiteral(c.json, i)
 				if hit {
@@ -1373,11 +1358,7 @@ func parseObject(c *parseContext, i int, path string) (int, bool) {
 					}
 					return i, true
 				}
-			case '+', '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-				'i', 'I', 'N':
-				num = true
-			}
-			if num {
+			case '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
 				i, val = parseNumber(c.json, i)
 				if hit {
 					c.value.Raw = val
@@ -1631,7 +1612,6 @@ func parseArray(c *parseContext, i int, path string) (int, bool) {
 			} else {
 				ch = c.json[i]
 			}
-			var num bool
 			switch ch {
 			default:
 				continue
@@ -1714,13 +1694,7 @@ func parseArray(c *parseContext, i int, path string) (int, bool) {
 						return i, true
 					}
 				}
-			case 'n':
-				if i+1 < len(c.json) && c.json[i+1] != 'u' {
-					num = true
-					break
-				}
-				fallthrough
-			case 't', 'f':
+			case 'n', 't', 'f':
 				vc := c.json[i]
 				i, val = parseLiteral(c.json, i)
 				if rp.query.on {
@@ -1748,9 +1722,25 @@ func parseArray(c *parseContext, i int, path string) (int, bool) {
 					}
 					return i, true
 				}
-			case '+', '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-				'i', 'I', 'N':
-				num = true
+			case '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
+				i, val = parseNumber(c.json, i)
+				if rp.query.on {
+					var qval Result
+					qval.Raw = val
+					qval.Type = Number
+					qval.Num, _ = strconv.ParseFloat(val, 64)
+					if procQuery(qval) {
+						return i, true
+					}
+				} else if hit {
+					if rp.alogok {
+						break
+					}
+					c.value.Raw = val
+					c.value.Type = Number
+					c.value.Num, _ = strconv.ParseFloat(val, 64)
+					return i, true
+				}
 			case ']':
 				if rp.arrch && rp.part == "#" {
 					if rp.alogok {
@@ -1823,26 +1813,6 @@ func parseArray(c *parseContext, i int, path string) (int, bool) {
 					}
 				}
 				return i + 1, false
-			}
-			if num {
-				i, val = parseNumber(c.json, i)
-				if rp.query.on {
-					var qval Result
-					qval.Raw = val
-					qval.Type = Number
-					qval.Num, _ = strconv.ParseFloat(val, 64)
-					if procQuery(qval) {
-						return i, true
-					}
-				} else if hit {
-					if rp.alogok {
-						break
-					}
-					c.value.Raw = val
-					c.value.Type = Number
-					c.value.Num, _ = strconv.ParseFloat(val, 64)
-					return i, true
-				}
 			}
 			break
 		}
@@ -2440,7 +2410,6 @@ func parseAny(json string, i int, hit bool) (int, Result, bool) {
 		if json[i] <= ' ' {
 			continue
 		}
-		var num bool
 		switch json[i] {
 		case '"':
 			i++
@@ -2460,13 +2429,7 @@ func parseAny(json string, i int, hit bool) (int, Result, bool) {
 				}
 			}
 			return i, res, true
-		case 'n':
-			if i+1 < len(json) && json[i+1] != 'u' {
-				num = true
-				break
-			}
-			fallthrough
-		case 't', 'f':
+		case 'n', 't', 'f':
 			vc := json[i]
 			i, val = parseLiteral(json, i)
 			if hit {
@@ -2479,11 +2442,7 @@ func parseAny(json string, i int, hit bool) (int, Result, bool) {
 				}
 				return i, res, true
 			}
-		case '+', '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-			'i', 'I', 'N':
-			num = true
-		}
-		if num {
+		case '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
 			i, val = parseNumber(json, i)
 			if hit {
 				res.Raw = val
@@ -2492,7 +2451,6 @@ func parseAny(json string, i int, hit bool) (int, Result, bool) {
 			}
 			return i, res, true
 		}
-
 	}
 	return i, res, false
 }
@@ -2816,7 +2774,14 @@ func ValidBytes(json []byte) bool {
 
 func parseUint(s string) (uint64, bool) {
 	var i int
-	if len(s) == 0 || len(s) >= 20 {
+	for len(s) == 0 || len(s) >= 20 {
+		if len(s) > 0 && s[0] == '0' {
+			if len(s) == 1 {
+				return 0, true
+			}
+			s = s[1:]
+			continue
+		}
 		if len(s) == 20 {
 			for j := range len(s) {
 				if s[j] < '0' || s[j] > '9' {
@@ -2829,27 +2794,16 @@ func parseUint(s string) (uint64, bool) {
 		} else {
 			return 0, false
 		}
+		break
 	}
 	var n uint64
 	for ; i < len(s); i++ {
 		if s[i] < '0' || s[i] > '9' {
 			return 0, false
 		}
-		next := n*10 + uint64(s[i]-'0')
-		if next < n {
-			goto overflow
-		}
-		n = next
+		n = n*10 + uint64(s[i]-'0')
 	}
 	return n, true
-overflow:
-	// check that the remaining characters are valid
-	for ; i < len(s); i++ {
-		if s[i] < '0' || s[i] > '9' {
-			return 0, false
-		}
-	}
-	return 18446744073709551615, true
 }
 
 func parseInt(s string) (int64, bool) {
@@ -2980,7 +2934,7 @@ func execModifier(json, path string) (pathOut, res string, ok bool) {
 func unwrap(json string) string {
 	json = trim(json)
 	if len(json) >= 2 && (json[0] == '[' || json[0] == '{') {
-		json = json[1 : len(json)-1]
+		json = trim(json[1 : len(json)-1])
 	}
 	return json
 }
@@ -3289,11 +3243,13 @@ func modJoin(json, arg string) string {
 			if !value.IsObject() {
 				return true
 			}
-			if idx > 0 {
-				out = append(out, ',')
+			if uw := unwrap(value.Raw); len(uw) > 0 {
+				if idx > 0 {
+					out = append(out, ',')
+				}
+				out = append(out, uw...)
+				idx++
 			}
-			out = append(out, unwrap(value.Raw)...)
-			idx++
 			return true
 		})
 	} else {

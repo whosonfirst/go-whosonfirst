@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/slog"
 	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
 	derivatives_http "github.com/whosonfirst/go-whosonfirst/v4/derivatives/http"
 	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"

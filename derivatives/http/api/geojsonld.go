@@ -3,7 +3,7 @@ package api
 import (
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/slog"
 	"github.com/sfomuseum/go-geojsonld"
 	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
 	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"

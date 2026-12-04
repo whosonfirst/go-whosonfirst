@@ -1,0 +1,54 @@
+package auth
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/aaronland/go-http/v5/response"
+)
+
+func init() {
+	ctx := context.Background()
+	RegisterAuthenticator(ctx, "null", NewNullAuthenticator)
+}
+
+// NullAuthenticator implements the Authenticator interface such that no authentication is performed.
+type NullAuthenticator struct {
+	Authenticator
+}
+
+// NewNullAuthenticator returns a new `NullAuthenticator` that performs no authentication. It is
+// configured by 'uri' which is expected to take the form of:
+//
+//	null://
+func NewNullAuthenticator(ctx context.Context, uri string) (Authenticator, error) {
+	a := &NullAuthenticator{}
+	return a, nil
+}
+
+// WrapHandler returns 'h' unchanged.
+func (a *NullAuthenticator) WrapHandler(h http.Handler) http.Handler {
+	return h
+}
+
+// GetAccountForRequest returns a stub `Account` instance.
+func (a *NullAuthenticator) GetAccountForRequest(req *http.Request) (Account, error) {
+
+	acct := NewAccount("null", "Null")
+	return acct, nil
+}
+
+// SigninHandler returns an `http.Handler` instance that returns an HTTP "501 Not implemented" error.
+func (a *NullAuthenticator) SigninHandler() http.Handler {
+	return response.NotImplementedHandler()
+}
+
+// SignoutHandler returns an `http.Handler` instance that returns an HTTP "501 Not implemented" error.
+func (a *NullAuthenticator) SignoutHandler() http.Handler {
+	return response.NotImplementedHandler()
+}
+
+// SignupHandler returns an `http.Handler` instance that returns an HTTP "501 Not implemented" error.
+func (a *NullAuthenticator) SignupHandler() http.Handler {
+	return response.NotImplementedHandler()
+}

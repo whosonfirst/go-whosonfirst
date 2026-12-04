@@ -10,10 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/go-github/v74/github"
+	"github.com/google/go-github/v93/github"
 	"github.com/whosonfirst/go-ioutil"
 	wof_reader "github.com/whosonfirst/go-reader/v2"
-	"golang.org/x/oauth2"
 )
 
 type GitHubAPIReader struct {
@@ -27,13 +26,7 @@ type GitHubAPIReader struct {
 }
 
 func init() {
-
-	ctx := context.Background()
-	err := wof_reader.RegisterReader(ctx, "githubapi", NewGitHubAPIReader)
-
-	if err != nil {
-		panic(err)
-	}
+	wof_reader.MustRegisterReader(context.Background(), "githubapi", NewGitHubAPIReader)
 }
 
 func NewGitHubAPIReader(ctx context.Context, uri string) (wof_reader.Reader, error) {
@@ -76,12 +69,11 @@ func NewGitHubAPIReader(ctx context.Context, uri string) (wof_reader.Reader, err
 		r.branch = branch
 	}
 
-	ts := oauth2.StaticTokenSource(
-		&oauth2.Token{AccessToken: token},
-	)
+	client, err := github.NewClient(github.WithAuthToken(token))
 
-	tc := oauth2.NewClient(ctx, ts)
-	client := github.NewClient(tc)
+	if err != nil {
+		return nil, err
+	}
 
 	r.client = client
 

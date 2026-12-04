@@ -13,15 +13,15 @@ import (
 	"sync"
 	"time"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/database/sql"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/database/sql"
 	
 	gocache "github.com/patrickmn/go-cache"
 	"github.com/paulmach/orb"
 	database_sql "github.com/sfomuseum/go-database/sql"
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/sql/tables"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-writer/v3"
 )
 

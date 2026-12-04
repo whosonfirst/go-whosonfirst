@@ -6,9 +6,9 @@ import (
 	_ "log/slog"
 	"path/filepath"
 
-	wof_uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
+	wof_uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
 )
 
 // URICommand is the wof.Command that prints the relative (nested) path for Who's On First IDs.

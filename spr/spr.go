@@ -2,7 +2,7 @@ package spr
 
 import (
 	"github.com/sfomuseum/go-edtf"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
 )
 
 // StandardPlacesResult is an interface which defines the minimum set of methods that a system working with a collection of Who's On First (WOF) must implement for any given record. Not all records are the same so the SPR interface is meant to serve as a baseline for common data that describes every record.

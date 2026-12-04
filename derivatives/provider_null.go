@@ -4,7 +4,7 @@ import (
 	"context"
 	"io"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // NullProvider is a Provider that never returns a record.

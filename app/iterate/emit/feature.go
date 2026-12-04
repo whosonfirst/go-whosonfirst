@@ -7,7 +7,7 @@ import (
 	// "sync"
 	"sync/atomic"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
 // FeatureEmitter implements the Emitter interface for (re)publishing GeoJSON Feature documents that are emitted by an `Iterator` instance.

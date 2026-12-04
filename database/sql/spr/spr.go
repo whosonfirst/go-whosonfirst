@@ -10,10 +10,10 @@ import (
 	database_sql "github.com/sfomuseum/go-database/sql"
 	"github.com/sfomuseum/go-edtf"
 	"github.com/sfomuseum/go-edtf/parser"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags/existential"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v4/spr"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags/existential"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // Results is a struct that implements the `whosonfirst/go-whosonfirst-spr.StandardPlacesResults`

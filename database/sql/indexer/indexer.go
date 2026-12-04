@@ -11,7 +11,7 @@ import (
 	"time"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
 // IndexerPostIndexFunc is a custom function to invoke after a record has been indexed.

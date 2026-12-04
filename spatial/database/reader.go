@@ -8,7 +8,7 @@ import (
 
 	"github.com/paulmach/orb/geojson"
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/geometry"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/geometry"
 )
 
 // IndexDatabaseWithReader will index the data contained in 'r' in 'db'.

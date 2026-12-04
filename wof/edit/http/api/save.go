@@ -12,9 +12,9 @@ import (
 	"uuid"
 
 	"github.com/aaronland/go-http/v5/slog"
-	"github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/validate"
+	"github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/validate"
 	gh_writer "github.com/whosonfirst/go-writer-github/v3"
 	"github.com/whosonfirst/go-writer/v3"
 )

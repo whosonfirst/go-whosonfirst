@@ -5,7 +5,7 @@ import (
 	"io"
 
 	"github.com/aaronland/go-roster/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // Provider defines an interface for retrieving Who's On First documents used to generate derivative formats.

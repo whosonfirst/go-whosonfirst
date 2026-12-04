@@ -8,10 +8,10 @@ import (
 	"strconv"
 
 	"github.com/sfomuseum/go-csvdict/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
 )
 
 // CentroidCommand is the wof.Command that emits the centroid of records as CSV.

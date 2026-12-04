@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
 // ANCESTORS_TABLE_NAME is the name of the ancestors table.

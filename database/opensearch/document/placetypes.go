@@ -8,7 +8,7 @@ import (
 
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 )
 
 // AppendPlacetypeDetails appends addition properties related to the `wof:placetype` and `wof:placetype_alt` properties in a Who's On First record.

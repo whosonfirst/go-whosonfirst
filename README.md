@@ -96,136 +96,136 @@ Build tags are still in flux.
 
 ### [whosonfirst/wof-cli](https://github.com/whosonfirst/wof-cli)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/cmd/wof` and `github.com/whosonfirst/go-whosonfirst/v4/app/wof`..
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/cmd/wof` and `github.com/whosonfirst/go-whosonfirst/v5/app/wof`..
 
 ### [whosonfirst/go-reader-findingaid](https://github.com/whosonfirst/go-reader-findingaid)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/findingaid/reader`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/findingaid/reader`.
 
 ### [whosonfirst/go-whosonfirst-concordances](https://github.com/whosonfirst/go-whosonfirst-concordances)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/concordances`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/concordances`.
 
 ### [whosonfirst/go-whosonfirst-database](https://github.com/whosonfirst/go-whosonfirst-database)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/database`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/database`.
 
 ### [whosonfirst/go-whosonfirst-edtf](https://github.com/whosonfirst/go-whosonfirst-edtf)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/edtf`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/edtf`.
 
 ### [whosonfirst/go-whosonfirst-export](https://github.com/whosonfirst/go-whosonfirst-export)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/export`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/export`.
 
 ### [whosonfirst/go-whosonfirst-feature](https://github.com/whosonfirst/go-whosonfirst-feature)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/feature`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/feature`.
 
 ### [whosonfirst/go-whosonfirst-findingaid](https://github.com/whosonfirst/go-whosonfirst-findingaid)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/findingaid`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/findingaid`.
 
 ### [whosonfirst/go-whosonfirst-flags](https://github.com/whosonfirst/go-whosonfirst-flags)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/flags`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/flags`.
 
 ### [whosonfirst/go-whosonfirst-format](https://github.com/whosonfirst/go-whosonfirst-format)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/format`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/format`.
 
 ### [whosonfirst/go-whosonfirst-id](https://github.com/whosonfirst/go-whosonfirst-id)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/id`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/id`.
 
 ### [whosonfirst/go-whosonfirst-image](https://github.com/whosonfirst/go-whosonfirst-image)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/derivatives/image`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/derivatives/image`.
 
 ### [whosonfirst/go-whosonfirst-iterate](https://github.com/whosonfirst/go-whosonfirst-iterate)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/iterate`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/iterate`.
 
 ### [whosonfirst/go-whosonfirst-iterate-bucket](https://github.com/whosonfirst/go-whosonfirst-iterate-bucket)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/iterate/bucket`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/iterate/bucket`.
 
 ### [whosonfirst/go-whosonfirst-iterate-git](https://github.com/whosonfirst/go-whosonfirst-iterate-git)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/iterate/git`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/iterate/git`.
 
 ### [whosonfirst/go-whosonfirst-iterate-reader](https://github.com/whosonfirst/go-whosonfirst-iterate-reader)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/iterate/reader`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/iterate/reader`.
 
 ### [whosonfirst/go-whosonfirst-iterwriter](https://github.com/whosonfirst/go-whosonfirst-iterwriter)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/iterate/writer`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/iterate/writer`.
 
 ### [whosonfirst/go-whosonfirst-names](https://github.com/whosonfirst/go-whosonfirst-names)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/names`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/names`.
 
 ### [whosonfirst/go-whosonfirst-placetypes](https://github.com/whosonfirst/go-whosonfirst-placetypes)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/placetypes`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/placetypes`.
 
 ### [whosonfirst/go-whosonfirst-properties](https://github.com/whosonfirst/go-whosonfirst-properties)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/properties`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/properties`.
 
 ### [whosonfirst/go-whosonfirst-reader](https://github.com/whosonfirst/go-whosonfirst-reader)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/reader`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/reader`.
 
 ### [whosonfirst/go-whosonfirst-sources](https://github.com/whosonfirst/go-whosonfirst-sources)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/sources`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/sources`.
 
 ### [whosonfirst/go-whosonfirst-spatial](https://github.com/whosonfirst/go-whosonfirst-spatial)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/spatial`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/spatial`.
 
 ### [whosonfirst/go-whosonfirst-spatial-grpc](https://github.com/whosonfirst/go-whosonfirst-spatial-grpc)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/spatial/grpc`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc`.
 
 ### [whosonfirst/go-whosonfirst-spatial-pmtiles](https://github.com/whosonfirst/go-whosonfirst-spatial-pmtiles)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/spatial/pmtiles`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/spatial/pmtiles`.
 
 ### [whosonfirst/go-whosonfirst-spatial-sqlite](https://github.com/whosonfirst/go-whosonfirst-spatial-sqlite)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/spatial/sqlite`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/spatial/sqlite`.
 
 ### [whosonfirst/go-whosonfirst-spatial-www](https://github.com/whosonfirst/go-whosonfirst-spatial-www)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/spatial/www`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/spatial/www`.
 
 ### [whosonfirst/go-whosonfirst-spr](https://github.com/whosonfirst/go-whosonfirst-spr)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/spr`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/spr`.
 
 ### [whosonfirst/go-whosonfirst-spr-geojson](https://github.com/whosonfirst/go-whosonfirst-spr-geojson)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/spr/geojson`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/spr/geojson`.
 
 ### [whosonfirst/go-whosonfirst-sqlite-spr](https://github.com/whosonfirst/go-whosonfirst-sqlite-spr)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/spr/sqlite`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite`.
 
 ### [whosonfirst/go-whosonfirst-travel](https://github.com/whosonfirst/go-whosonfirst-travel)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/travel`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/travel`.
 
 ### [whosonfirst/go-whosonfirst-uri](https://github.com/whosonfirst/go-whosonfirst-uri)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/uri`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/uri`.
 
 ### [whosonfirst/go-whosonfirst-validate](https://github.com/whosonfirst/go-whosonfirst-validate)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/validate`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/validate`.
 
 ### [whosonfirst/go-whosonfirst-writer](https://github.com/whosonfirst/go-whosonfirst-writer)
 
-Replace with `github.com/whosonfirst/go-whosonfirst/v4/writer`.
+Replace with `github.com/whosonfirst/go-whosonfirst/v5/writer`.

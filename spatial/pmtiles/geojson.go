@@ -3,5 +3,5 @@
 package pmtiles
 
 import (
-	_ "github.com/whosonfirst/go-whosonfirst/v4/geojson"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/geojson"
 )

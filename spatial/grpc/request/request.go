@@ -5,8 +5,8 @@ import (
 
 	"github.com/paulmach/orb"
 	"github.com/paulmach/orb/geojson"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/grpc/spatial"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
 )
 
 // PIPRequestFromSpatialRequest converts a gRPC PointInPolygonRequest in to a point geometry query.SpatialQuery.

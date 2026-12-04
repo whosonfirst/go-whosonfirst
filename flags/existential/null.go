@@ -3,7 +3,7 @@ package existential
 import (
 	"strconv"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
 )
 
 // NullFlag is an ExistentialFlag with an unknown (-1) value that matches everything.

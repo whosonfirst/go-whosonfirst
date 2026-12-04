@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/sfomuseum/go-flags/flagset"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // RunOptions defines options for the fetch application.

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	sql_index "github.com/whosonfirst/go-whosonfirst/v4/app/database/sql/tables/index"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
+	sql_index "github.com/whosonfirst/go-whosonfirst/v5/app/database/sql/tables/index"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
 )
 
 // IndexCommand is the wof.Command that indexes records in a database.

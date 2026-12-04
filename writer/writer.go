@@ -6,10 +6,10 @@ import (
 	"fmt"
 
 	"github.com/paulmach/orb/geojson"
-	"github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 	go_writer "github.com/whosonfirst/go-writer/v3"
 )
 

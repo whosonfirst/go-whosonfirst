@@ -18,7 +18,7 @@ import (
 
 	"github.com/sfomuseum/go-edtf"
 	"github.com/sfomuseum/go-edtf/parser"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
 )
 
 // CONTAINS is a matching mode where the flag's range must contain the other range.

@@ -25,14 +25,14 @@ import (
 	"io"
 
 	"github.com/tidwall/sjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/filter"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/hierarchy"
-	hierarchy_filter "github.com/whosonfirst/go-whosonfirst/v4/spatial/hierarchy/filter"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/writer"
+	"github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy"
+	hierarchy_filter "github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
 )
 
 // RunOptions defines options for RunWithOptions.

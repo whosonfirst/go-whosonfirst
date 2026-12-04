@@ -8,13 +8,13 @@ import (
 	"runtime"
 	"slices"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/database/sql"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/database/sql"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
 	_ "github.com/sfomuseum/go-flags/flagset"
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/sql/indexer"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/sql/tables"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/indexer"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
 )
 
 const index_alt_all string = "*"

@@ -7,8 +7,8 @@ import (
 	"os"
 
 	"github.com/sfomuseum/go-flags/flagset"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/parquet"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/parquet"
 )
 
 func main() {

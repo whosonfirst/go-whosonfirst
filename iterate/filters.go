@@ -4,7 +4,7 @@ import (
 	"context"
 	"io"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate/filters"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
 )
 
 // ApplyFilters is a convenience methods to test whether 'r' matches all the filters defined

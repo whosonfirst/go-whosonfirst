@@ -8,7 +8,7 @@ import (
 	"os"
 
 	"github.com/sfomuseum/go-flags/flagset"
-	"github.com/whosonfirst/go-whosonfirst/v4/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/export"
 )
 
 // Run exports records using the default flag set, parsed from the command line.

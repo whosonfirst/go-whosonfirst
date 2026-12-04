@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 	wof_writer "github.com/whosonfirst/go-writer/v3"
 )
 

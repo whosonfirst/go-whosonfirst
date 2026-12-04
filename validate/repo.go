@@ -3,7 +3,7 @@ package validate
 import (
 	"fmt"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
 // ValidateRepo returns an error if wof:repo can not be derived from 'body' or is empty.

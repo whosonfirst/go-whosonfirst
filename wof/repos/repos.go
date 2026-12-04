@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/sfomuseum/iso8601duration"
-	"github.com/whosonfirst/go-whosonfirst/v4/github/organizations"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/github/organizations"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
 )
 
 // ReposCommand is the wof.Command that lists the repositories in a GitHub organization.

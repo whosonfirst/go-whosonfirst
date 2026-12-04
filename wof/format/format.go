@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/format"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/writer"
+	"github.com/whosonfirst/go-whosonfirst/v5/format"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
 )
 
 // RunOptions defines options for RunWithOptions.

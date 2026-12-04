@@ -9,10 +9,10 @@ import (
 	"strings"
 
 	aa_docstore "github.com/aaronland/gocloud/docstore"
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid"
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid/producer/docstore"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/producer/docstore"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 	gc_docstore "gocloud.dev/docstore"
 )
 

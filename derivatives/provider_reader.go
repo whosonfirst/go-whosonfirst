@@ -6,10 +6,10 @@ import (
 	"net/url"
 
 	_ "github.com/whosonfirst/go-reader-github/v2"
-	_ "github.com/whosonfirst/go-whosonfirst/v4/findingaid/reader"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/findingaid/reader"
 
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // ReaderProvider is a Provider that retrieves records using a go-reader Reader.

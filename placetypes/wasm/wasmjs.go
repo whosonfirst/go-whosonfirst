@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 )
 
 // PlacetypesFunc returns a JavaScript function that returns a Promise resolving to the JSON-encoded list of all

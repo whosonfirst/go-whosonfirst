@@ -12,7 +12,7 @@ import (
 
 	"github.com/paulmach/orb/geojson"
 	"github.com/whosonfirst/go-ioutil"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // Read returns the cached GeoJSON feature (geometry and SPR properties) for the Who's On First ID in str_uri.

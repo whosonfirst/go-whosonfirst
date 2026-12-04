@@ -10,13 +10,13 @@ import (
 	"github.com/paulmach/orb/geojson"
 	"github.com/tidwall/gjson"
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/filter"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/geo"
-	hierarchy_filter "github.com/whosonfirst/go-whosonfirst/v4/spatial/hierarchy/filter"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/geo"
+	hierarchy_filter "github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // PointInPolygonHierarchyResolverOptions defines options for creating a new PointInPolygonHierarchyResolver.

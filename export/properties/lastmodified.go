@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/tidwall/sjson"
-	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
 // EnsureLastModified sets the wof:lastmodified property of feature to the current Unix time.

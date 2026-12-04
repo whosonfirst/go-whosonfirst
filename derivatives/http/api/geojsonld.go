@@ -5,8 +5,8 @@ import (
 
 	"github.com/aaronland/go-http/v5/slog"
 	"github.com/sfomuseum/go-geojsonld"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
-	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
+	wof_http "github.com/whosonfirst/go-whosonfirst/v5/http"
 )
 
 // GeoJSONLDHandlerOptions defines configuration options for GeoJSONLDHandler.

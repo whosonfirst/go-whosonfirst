@@ -4,10 +4,10 @@ import (
 	"context"
 	"log"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/iterate/git"
-	_ "github.com/whosonfirst/go-whosonfirst/v4/iterate/parquet"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/git"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/parquet"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/app/iterate/emit"
+	"github.com/whosonfirst/go-whosonfirst/v5/app/iterate/emit"
 )
 
 func main() {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // ApplyFollowOnSortersKeyFunc returns the grouping key for a result, used to decide which results are sorted together by the follow-on sorters.

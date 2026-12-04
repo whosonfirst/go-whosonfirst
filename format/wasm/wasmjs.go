@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"syscall/js"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/format"
+	"github.com/whosonfirst/go-whosonfirst/v5/format"
 )
 
 // FormatFunc returns a `js.Func` that takes a Who's On First GeoJSON string as its first argument and returns a Promise.

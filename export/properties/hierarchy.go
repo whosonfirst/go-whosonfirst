@@ -6,7 +6,7 @@ import (
 
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
-	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
 // Hierarchy maps placetype ID keys (for example "country_id") to the IDs of the ancestors they refer to.

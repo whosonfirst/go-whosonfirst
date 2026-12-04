@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/properties"
 )
 
 // CatalogPropertiesOptions is a struct containing configuration data for the `CatalogProperties` method.

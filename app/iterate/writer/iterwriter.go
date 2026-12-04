@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/aaronland/gocloud/runtimevar"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 	wof_writer "github.com/whosonfirst/go-writer/v3"
 )
 

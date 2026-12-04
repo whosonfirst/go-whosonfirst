@@ -9,7 +9,7 @@ import (
 
 	"github.com/mitchellh/copystructure"
 	"github.com/sfomuseum/go-flags/flagset"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives/http"
 )
 
 // RunOptions defines options for the derivatives server application.

@@ -3,7 +3,7 @@ package properties
 import (
 	"context"
 
-	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
 // EnsureRepo returns an error if feature has no valid wof:repo property. It does not modify feature.

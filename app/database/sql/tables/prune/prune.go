@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"log/slog"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/database/sql"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/database/sql"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
 	"github.com/sfomuseum/go-flags/flagset"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/sql/prune"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/sql/tables"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/prune"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
 )
 
 // Run prunes database tables using the default flag set, parsed from the command line.

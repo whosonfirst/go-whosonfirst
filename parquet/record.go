@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/geojson"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/geojson"
 
 	"github.com/paulmach/orb/encoding/wkb"
 	"github.com/paulmach/orb/geojson"

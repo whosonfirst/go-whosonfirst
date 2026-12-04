@@ -3,7 +3,7 @@ package database
 import (
 	"context"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 func init() {

@@ -14,7 +14,7 @@ import (
 
 	orb_geojson "github.com/paulmach/orb/geojson"
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-writer/v3"
 )
 

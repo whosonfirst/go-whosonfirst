@@ -7,9 +7,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
 )
 
 var re_wofid = regexp.MustCompile(`^\d+(?:\-alt\-.*)?$`)

@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	wof_reader "github.com/whosonfirst/go-whosonfirst/v4/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	wof_reader "github.com/whosonfirst/go-whosonfirst/v5/reader"
 )
 
 // TravelFunc is a callback function to be invoked for each `geojson.Feature` encountered during a travel session.

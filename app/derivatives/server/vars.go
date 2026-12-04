@@ -4,8 +4,8 @@ import (
 	"sync"
 
 	"github.com/rs/cors"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives/http"
 )
 
 var run_options *RunOptions

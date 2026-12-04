@@ -15,9 +15,9 @@ import (
 
 	"github.com/opensearch-project/opensearch-go/v4/opensearchapi"
 	"github.com/opensearch-project/opensearch-go/v4/opensearchutil"
-	wof_client "github.com/whosonfirst/go-whosonfirst/v4/database/opensearch/client"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/opensearch/document"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	wof_client "github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/client"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/document"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	wof_writer "github.com/whosonfirst/go-writer/v3"
 )
 

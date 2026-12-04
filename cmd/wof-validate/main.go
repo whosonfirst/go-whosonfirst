@@ -8,9 +8,9 @@ import (
 	"log"
 	"os"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
-	"github.com/whosonfirst/go-whosonfirst/v4/validate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/validate"
 )
 
 func main() {

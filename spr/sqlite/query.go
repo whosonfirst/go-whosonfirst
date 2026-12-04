@@ -7,7 +7,7 @@ import (
 
 	"github.com/aaronland/go-pagination"
 	sql_pagination "github.com/aaronland/go-pagination-sql"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // QueryPaginated will iterate over all the rows for 'q' in batches determined by 'pg_opts' and return a `spr.StandardPlacesResults` and `pagination.Results`

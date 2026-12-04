@@ -15,8 +15,8 @@ import (
 
 	"github.com/paulmach/orb"
 	"github.com/paulmach/orb/geojson"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
 )
 
 func TestDatabase(t *testing.T) {

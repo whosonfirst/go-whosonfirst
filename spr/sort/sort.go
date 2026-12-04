@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/aaronland/go-roster/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // SortedStandardPlacesResults implements the `spr.StandardPlacesResults` interface for sorted results.

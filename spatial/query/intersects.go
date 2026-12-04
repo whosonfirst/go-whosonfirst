@@ -5,9 +5,9 @@ import (
 	"fmt"
 
 	"github.com/paulmach/orb"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // IntersectsSpatialFunction is a SpatialFunction that performs an intersects query.

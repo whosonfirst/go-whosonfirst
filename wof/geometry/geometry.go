@@ -9,11 +9,11 @@ import (
 
 	"github.com/paulmach/orb/geojson"
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/writer"
+	"github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
 )
 
 // GeometryCommand is the wof.Command that displays or updates the geometry of records.

@@ -10,13 +10,13 @@ import (
 	"path/filepath"
 	"sort"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/iterate/git"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/git"
 
 	"github.com/sfomuseum/go-flags/flagset"
 	"github.com/sfomuseum/go-flags/multi"
-	"github.com/whosonfirst/go-whosonfirst/v4/github/organizations"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/parquet"
+	"github.com/whosonfirst/go-whosonfirst/v5/github/organizations"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/parquet"
 )
 
 func main() {

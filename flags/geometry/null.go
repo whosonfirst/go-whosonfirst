@@ -1,7 +1,7 @@
 package geometry
 
 import (
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
 )
 
 // NullAlternateGeometryFlag is an AlternateGeometryFlag that matches everything and is not an alternate geometry.

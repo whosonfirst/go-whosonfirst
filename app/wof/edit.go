@@ -3,5 +3,5 @@
 package wof
 
 import (
-	_ "github.com/whosonfirst/go-whosonfirst/v4/wof/edit"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/wof/edit"
 )

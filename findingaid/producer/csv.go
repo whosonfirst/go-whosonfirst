@@ -13,9 +13,9 @@ import (
 	"strings"
 
 	"github.com/sfomuseum/go-csvdict/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // CSVProducer is a Producer that writes catalog and sources CSV files and bundles them in a gzipped tar archive.

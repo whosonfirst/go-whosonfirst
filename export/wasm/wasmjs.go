@@ -7,8 +7,8 @@ import (
         "fmt"
         "syscall/js"
 
-        "github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"	
+        "github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"	
 )
 
 // PrepareWithoutTimestampsFunc returns a JavaScript function that takes a feature (string) and returns a Promise resolving to

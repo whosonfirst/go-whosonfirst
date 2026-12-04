@@ -10,8 +10,8 @@ import (
 
 	"github.com/jtacoma/uritemplates"
 	wof_reader "github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid/resolver"
-	wof_uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/resolver"
+	wof_uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // WHOSONFIRST_DATA_TEMPLATE is a URL template for the root `data` directory in Who's On First data repositories.

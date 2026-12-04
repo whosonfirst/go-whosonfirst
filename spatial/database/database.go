@@ -5,7 +5,7 @@ import (
 
 	"github.com/aaronland/go-roster/v2"
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
 	"github.com/whosonfirst/go-writer/v3"
 )
 

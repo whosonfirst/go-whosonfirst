@@ -8,9 +8,9 @@ import (
 	"os"
 	"strings"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/iterate/git/github"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/git/github"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/concordances"
+	"github.com/whosonfirst/go-whosonfirst/v5/concordances"
 )
 
 func main() {

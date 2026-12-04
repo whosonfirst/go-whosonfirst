@@ -6,9 +6,9 @@ import (
 	"net/url"
 
 	"github.com/sfomuseum/go-parquet"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
 // ParquetRecord is a row in the Parquet finding aid, mapping a Who's On First ID to its repository name.

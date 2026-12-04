@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"regexp"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives/http/api"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives/http/api"
 )
 
 func geoJSONHandlerFunc(ctx context.Context) (http.Handler, error) {

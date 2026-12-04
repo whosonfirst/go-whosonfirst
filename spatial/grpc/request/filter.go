@@ -1,9 +1,9 @@
 package request
 
 import (
-	wof_spatial "github.com/whosonfirst/go-whosonfirst/v4/spatial"
-	wof_filter "github.com/whosonfirst/go-whosonfirst/v4/spatial/filter"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/grpc/spatial"
+	wof_spatial "github.com/whosonfirst/go-whosonfirst/v5/spatial"
+	wof_filter "github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc/spatial"
 )
 
 // SPRFilterFromPointInPolygonRequest creates a spatial.Filter from the placetype, existential flag, geometry and date

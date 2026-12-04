@@ -9,9 +9,9 @@ import (
 	"os"
 
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/edtf"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	wof_writer "github.com/whosonfirst/go-whosonfirst/v4/writer"
+	"github.com/whosonfirst/go-whosonfirst/v5/edtf"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/writer"
 	"github.com/whosonfirst/go-writer/v3"
 )
 

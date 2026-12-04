@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 
 	"github.com/whosonfirst/go-ioutil"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate/filters"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
 )
 
 func init() {

@@ -7,11 +7,11 @@ import (
 	"log"
 	"os"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/spatial/pmtiles"
-	_ "github.com/whosonfirst/go-whosonfirst/v4/spatial/sqlite"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/spatial/pmtiles"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/spatial/sqlite"
 
 	"github.com/paulmach/orb/geojson"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/geo"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/geo"
 )
 
 func main() {

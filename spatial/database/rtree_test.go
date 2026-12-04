@@ -10,10 +10,10 @@ import (
 	"testing"
 
 	"github.com/paulmach/orb/geojson"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/filter"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/fixtures"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/fixtures/microhoods"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/geo"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/fixtures"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/fixtures/microhoods"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/geo"
 )
 
 type PointInPolygonCriteria struct {

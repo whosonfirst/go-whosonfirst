@@ -6,12 +6,12 @@ import (
 
 	"github.com/sfomuseum/go-edtf"
 	"github.com/sfomuseum/go-edtf/parser"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/geometry"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags/existential"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/geometry"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags/existential"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // It would be nice to be able to omit zero-length arrays (wof:belongsto, etc)

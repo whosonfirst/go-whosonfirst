@@ -6,9 +6,9 @@ import (
 	"strconv"
 
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	wof_reader "github.com/whosonfirst/go-whosonfirst/v4/reader"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	wof_reader "github.com/whosonfirst/go-whosonfirst/v5/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // PointInPolygonHierarchyResolverUpdateCallback is a function definition for a custom callback to convert 'spr' in to a dictionary of properties

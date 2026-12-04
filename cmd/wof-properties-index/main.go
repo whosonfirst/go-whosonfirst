@@ -14,13 +14,13 @@ import (
 	"os"
 	"path/filepath"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/iterate/git"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/git"
 
 	"github.com/sfomuseum/go-flags/multi"
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/properties/index"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/properties/index"
 	"log"
 	"sync"
 )

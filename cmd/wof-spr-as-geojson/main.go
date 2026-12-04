@@ -23,7 +23,7 @@ import (
 	"os"
 
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr/geojson"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr/geojson"
 )
 
 func main() {

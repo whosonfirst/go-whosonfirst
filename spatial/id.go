@@ -3,7 +3,7 @@ package spatial
 import (
 	"fmt"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
 // SpatialIdWithFeature derives a unique identifier from the feature data in body.

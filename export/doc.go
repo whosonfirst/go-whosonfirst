@@ -10,7 +10,7 @@
 //		"log"
 //		"os"
 //
-//		"github.com/whosonfirst/go-whosonfirst/v4/export"
+//		"github.com/whosonfirst/go-whosonfirst/v5/export"
 //	)
 //
 //	func main() {

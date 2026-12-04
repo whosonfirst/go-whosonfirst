@@ -6,12 +6,12 @@ import (
 	"strings"
 
 	"github.com/whosonfirst/go-sanitize"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags/date"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags/existential"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags/geometry"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags/placetypes"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags/date"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags/existential"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags/geometry"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
 )
 
 var sanitizeOpts *sanitize.Options

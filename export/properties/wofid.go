@@ -5,8 +5,8 @@ import (
 
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
-	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/id"
+	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/id"
 )
 
 // EnsureWOFIdAlt returns an error if the (alternate geometry) feature has no wof:id property. It does not modify feature.

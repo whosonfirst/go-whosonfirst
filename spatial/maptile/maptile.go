@@ -11,10 +11,10 @@ import (
 	"github.com/paulmach/orb/clip"
 	"github.com/paulmach/orb/geojson"
 	orb_maptile "github.com/paulmach/orb/maptile"
-	wof_reader "github.com/whosonfirst/go-whosonfirst/v4/reader"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
+	wof_reader "github.com/whosonfirst/go-whosonfirst/v5/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
 )
 
 // PointInPolygonCandidateFeaturesFromTile will derive the bounds of map tile 't' and use that geometry

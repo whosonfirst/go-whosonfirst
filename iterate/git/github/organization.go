@@ -10,11 +10,11 @@ import (
 	"sync"
 	"sync/atomic"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/iterate/git"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/git"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/github/organizations"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	wof_uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/github/organizations"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	wof_uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 func init() {

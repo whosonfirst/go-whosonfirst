@@ -7,7 +7,7 @@ import (
 	"os"
 
 	"github.com/sfomuseum/go-flags/multi"
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 )
 
 func main() {

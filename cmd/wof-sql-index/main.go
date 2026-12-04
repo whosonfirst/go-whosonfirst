@@ -6,7 +6,7 @@ import (
 	"context"
 	"log"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/app/database/sql/tables/index"
+	"github.com/whosonfirst/go-whosonfirst/v5/app/database/sql/tables/index"
 )
 
 func main() {

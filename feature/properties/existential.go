@@ -3,8 +3,8 @@ package properties
 import (
 	"github.com/sfomuseum/go-edtf"
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags/existential"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags/existential"
 )
 
 // IsCurrent returns an existential flag for whether 'body' is current. It uses "properties.mz:is_current" if it is 0 or 1;

@@ -17,7 +17,7 @@ import (
 	aa_docstore "github.com/aaronland/gocloud/docstore"
 	"github.com/sfomuseum/go-csvdict/v2"
 	"github.com/sfomuseum/go-timings"
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid/producer/docstore"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/producer/docstore"
 	gc_docstore "gocloud.dev/docstore"
 )
 

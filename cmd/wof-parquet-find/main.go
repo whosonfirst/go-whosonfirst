@@ -10,7 +10,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/parquet"
+	"github.com/whosonfirst/go-whosonfirst/v5/parquet"
 )
 
 func main() {

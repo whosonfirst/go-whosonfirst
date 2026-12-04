@@ -11,10 +11,10 @@ import (
 	database_sql "github.com/sfomuseum/go-database/sql"
 	"github.com/tidwall/gjson"
 	"github.com/whosonfirst/go-reader/v2"
-	wof_tables "github.com/whosonfirst/go-whosonfirst/v4/database/sql/tables"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/geometry"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	wof_tables "github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/geometry"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // LoadRecordFuncOptions is a struct to define options when loading Who's On First feature records.

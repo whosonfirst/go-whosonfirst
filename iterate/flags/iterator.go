@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
 // SEP_FRAGMENT separates the iterator URI from the list of iterator sources in an IteratorURIFlag value.

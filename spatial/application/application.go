@@ -13,8 +13,8 @@ import (
 
 	"github.com/sfomuseum/go-timings"
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 )
 
 // SpatialApplication bundles a SpatialDatabase, a properties reader and timing monitor in to a single

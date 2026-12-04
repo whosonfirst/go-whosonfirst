@@ -7,11 +7,11 @@ import (
 
 	"github.com/parquet-go/parquet-go"
 	sfom_parquet "github.com/sfomuseum/go-parquet"
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid/producer"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/producer"
 )
 
 // ParquetResolver implements [Resolver] for a finding aid stored in Parquet.
-// produced by `github.com/whosonfirst/go-whosonfirst/v4/findingaid/producer.ParquetProducer`
+// produced by `github.com/whosonfirst/go-whosonfirst/v5/findingaid/producer.ParquetProducer`
 type ParquetResolver struct {
 	Resolver
 	reader       sfom_parquet.ReadCloserAt

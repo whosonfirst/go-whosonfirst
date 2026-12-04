@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 )
 
 // NewPlacetypesHandler returns an http.Handler that writes the list of known placetypes as JSON. It returns an

@@ -7,16 +7,16 @@ import (
 	"log/slog"
 	"sync"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/iterate/reader"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/reader"
 
 	"github.com/whosonfirst/go-reader/v2"
-	export "github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	wof_reader "github.com/whosonfirst/go-whosonfirst/v4/reader"
-	uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	wof_writer "github.com/whosonfirst/go-whosonfirst/v4/writer"
+	export "github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	wof_reader "github.com/whosonfirst/go-whosonfirst/v5/reader"
+	uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/writer"
 	"github.com/whosonfirst/go-writer/v3"
 )
 

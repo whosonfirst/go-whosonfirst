@@ -28,8 +28,8 @@ import (
 	"github.com/aaronland/go-http/v5/response"
 	"github.com/aaronland/go-http/v5/server"
 	"github.com/sfomuseum/go-flags/flagset"
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid/resolver"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/resolver"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 func repo_handler(r resolver.Resolver) (http.Handler, error) {

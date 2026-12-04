@@ -5,11 +5,11 @@ import (
 	"log"
 	"syscall/js"
 
-	placetypes "github.com/whosonfirst/go-whosonfirst/v4/placetypes/wasm"
-	format "github.com/whosonfirst/go-whosonfirst/v4/format/wasm"
-	"github.com/whosonfirst/go-whosonfirst/v4/validate"			
-	validate_wasm "github.com/whosonfirst/go-whosonfirst/v4/validate/wasm"
-	export_wasm "github.com/whosonfirst/go-whosonfirst/v4/export/wasm"			
+	placetypes "github.com/whosonfirst/go-whosonfirst/v5/placetypes/wasm"
+	format "github.com/whosonfirst/go-whosonfirst/v5/format/wasm"
+	"github.com/whosonfirst/go-whosonfirst/v5/validate"			
+	validate_wasm "github.com/whosonfirst/go-whosonfirst/v5/validate/wasm"
+	export_wasm "github.com/whosonfirst/go-whosonfirst/v5/export/wasm"			
 )
 
 func main() {

@@ -10,9 +10,9 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 	"github.com/sfomuseum/go-flags/multi"
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	iter_flags "github.com/whosonfirst/go-whosonfirst/v4/iterate/flags"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	iter_flags "github.com/whosonfirst/go-whosonfirst/v5/iterate/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 )
 
 // The root URL for all API handlers

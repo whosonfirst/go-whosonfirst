@@ -7,10 +7,10 @@ import (
 	"github.com/aaronland/go-http/v5/slog"
 	"github.com/tidwall/gjson"
 	"github.com/whosonfirst/go-sanitize"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
-	derivatives_http "github.com/whosonfirst/go-whosonfirst/v4/derivatives/http"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives/svg"
-	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
+	derivatives_http "github.com/whosonfirst/go-whosonfirst/v5/derivatives/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives/svg"
+	wof_http "github.com/whosonfirst/go-whosonfirst/v5/http"
 )
 
 // SVGSize defines a named maximum size for rendered SVG output.

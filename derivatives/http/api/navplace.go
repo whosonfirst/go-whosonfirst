@@ -9,9 +9,9 @@ import (
 	"strings"
 
 	"github.com/aaronland/go-http/v5/slog"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
-	derivatives_http "github.com/whosonfirst/go-whosonfirst/v4/derivatives/http"
-	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
+	derivatives_http "github.com/whosonfirst/go-whosonfirst/v5/derivatives/http"
+	wof_http "github.com/whosonfirst/go-whosonfirst/v5/http"
 )
 
 // NavPlaceHandlerOptions defines configuration options for NavPlaceHandler.

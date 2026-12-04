@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"syscall/js"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/validate"
+	"github.com/whosonfirst/go-whosonfirst/v5/validate"
 )
 
 // ValidateFunc returns a JavaScript function that takes a GeoJSON string and returns a Promise. The Promise

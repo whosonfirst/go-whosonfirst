@@ -12,7 +12,7 @@ import (
 	"strconv"
 
 	"github.com/sfomuseum/go-csvdict/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/properties"
 )
 
 func main() {

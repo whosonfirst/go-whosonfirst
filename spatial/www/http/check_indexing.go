@@ -3,7 +3,7 @@ package http
 import (
 	gohttp "net/http"
 
-	app "github.com/whosonfirst/go-whosonfirst/v4/spatial/application"
+	app "github.com/whosonfirst/go-whosonfirst/v5/spatial/application"
 )
 
 // CheckIndexingHandler() returns a `http.Handler` that will check with 'app.Iterator' is currently

@@ -12,15 +12,15 @@ import (
 	"time"
 
 	_ "github.com/aaronland/gocloud/blob/s3"
-	_ "github.com/whosonfirst/go-whosonfirst/v4/spatial/sqlite"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/spatial/sqlite"
 	_ "gocloud.dev/blob/fileblob"
 	_ "gocloud.dev/docstore/memdocstore"
 
 	"github.com/protomaps/go-pmtiles/pmtiles"
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/pmtiles/cache"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/pmtiles/cache"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 func init() {

@@ -5,11 +5,11 @@ import (
 	"log/slog"
 	"runtime"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/flags/date"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags/geometry"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags/placetypes"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags/date"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags/geometry"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // FilterSPR returns nil if the SPR "s" passes every test in "filters" (placetype, inception, cessation, is current,

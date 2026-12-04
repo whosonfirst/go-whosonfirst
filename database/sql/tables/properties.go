@@ -7,8 +7,8 @@ import (
 
 	database_sql "github.com/sfomuseum/go-database/sql"
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
 // PROPERTIES_TABLE_NAME is the name of the properties table.

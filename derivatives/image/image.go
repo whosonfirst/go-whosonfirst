@@ -9,7 +9,7 @@ import (
 
 	"github.com/srwiley/oksvg"
 	"github.com/srwiley/rasterx"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives/svg"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives/svg"
 )
 
 // Options defines options for rendering a feature as an image.

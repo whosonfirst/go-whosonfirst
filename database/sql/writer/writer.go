@@ -20,7 +20,7 @@ import (
 	"strconv"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
-	wof_tables "github.com/whosonfirst/go-whosonfirst/v4/database/sql/tables"
+	wof_tables "github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
 	wof_writer "github.com/whosonfirst/go-writer/v3"
 )
 

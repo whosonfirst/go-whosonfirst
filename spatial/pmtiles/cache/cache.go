@@ -8,7 +8,7 @@ import (
 	"sync"
 
 	"github.com/paulmach/orb/geojson"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
 // CacheFeatureCollection de-duplicates the features in "fc" (see UniqueFeatures) and caches each using "m",

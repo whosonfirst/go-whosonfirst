@@ -7,14 +7,14 @@ import (
 	"log/slog"
 	"strings"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/iterate/reader"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/reader"
 
 	"github.com/tidwall/gjson"
-	export "github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	wof_writer "github.com/whosonfirst/go-whosonfirst/v4/writer"
+	export "github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/writer"
 	"github.com/whosonfirst/go-writer/v3"
 )
 

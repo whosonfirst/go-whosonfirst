@@ -5,7 +5,7 @@ import (
 	"log"
 	"syscall/js"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes/wasm"	
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes/wasm"	
 )
 
 func main() {

@@ -12,10 +12,10 @@ import (
 	"os"
 	"strconv"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/database/sql"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/database/sql"
 
 	"github.com/sfomuseum/go-csvdict/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid/producer/sql"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/producer/sql"
 )
 
 func main() {

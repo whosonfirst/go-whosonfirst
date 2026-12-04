@@ -6,8 +6,8 @@ import (
 	"os"
 	"os/exec"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
 )
 
 // RunOptions defines options for RunWithOptions.

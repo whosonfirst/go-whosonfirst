@@ -10,10 +10,10 @@ import (
 	"strings"
 
 	geojson_svg "github.com/whosonfirst/go-geojson-svg"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/geometry"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr/util"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/geometry"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr/util"
 )
 
 // StyleFunction returns SVG attributes to apply to the rendering of the Who's On First feature 'f'.

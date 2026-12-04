@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
 )
 
 // KnownUnknownFlag is an ExistentialFlag with a value of 1 (true), 0 (false) or -1 (unknown).
 type KnownUnknownFlag struct {
 	flags.ExistentialFlag
-	flag       int64 // https://github.com/whosonfirst/go-whosonfirst/v4-flags/issues/2
+	flag       int64 // https://github.com/whosonfirst/go-whosonfirst/v5-flags/issues/2
 	status     bool
 	confidence bool
 }

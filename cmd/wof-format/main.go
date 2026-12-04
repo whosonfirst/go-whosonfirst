@@ -9,7 +9,7 @@ import (
 	"log"
 	"os"
 
-	format "github.com/whosonfirst/go-whosonfirst/v4/format"
+	format "github.com/whosonfirst/go-whosonfirst/v5/format"
 )
 
 func main() {

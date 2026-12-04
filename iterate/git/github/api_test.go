@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
 var tests_access_token = flag.String("tests-access-token", "", "A valid GitHub API access token.")

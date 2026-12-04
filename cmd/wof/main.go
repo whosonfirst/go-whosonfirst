@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/app/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/app/wof"
 )
 
 func main() {

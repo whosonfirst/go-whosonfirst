@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/sfomuseum/go-flags/flagset"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
 // Run will execute a command line application to count records with a `go-whosonfirst/v4/iterate.Iterator`

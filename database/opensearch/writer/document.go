@@ -3,7 +3,7 @@ package writer
 import (
 	"context"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/database/opensearch/document"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/document"
 )
 
 // DocumentWriter is an interface to provide methods not offered by the `whosonfirst/go-writer.Writer` interface.

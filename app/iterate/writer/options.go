@@ -7,7 +7,7 @@ import (
 	"os"
 
 	"github.com/sfomuseum/go-flags/flagset"
-	iterwriter "github.com/whosonfirst/go-whosonfirst/v4/iterate/writer"
+	iterwriter "github.com/whosonfirst/go-whosonfirst/v5/iterate/writer"
 	"github.com/whosonfirst/go-writer/v3"
 )
 

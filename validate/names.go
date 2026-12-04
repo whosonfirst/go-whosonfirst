@@ -3,8 +3,8 @@ package validate
 import (
 	"fmt"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/names/tags"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/names/tags"
 )
 
 // ValidateNames returns an error if any name:* property key in 'body' has a language tag that can not be parsed.

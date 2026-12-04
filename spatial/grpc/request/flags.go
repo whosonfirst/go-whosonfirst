@@ -1,7 +1,7 @@
 package request
 
 import (
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/grpc/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc/spatial"
 )
 
 func existentialIntFlagsToProtobufExistentialFlags(int_flags []int64) []spatial.ExistentialFlag {

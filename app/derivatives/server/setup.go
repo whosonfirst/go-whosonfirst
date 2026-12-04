@@ -6,7 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/rs/cors"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
 )
 
 func setupCommon() {

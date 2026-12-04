@@ -8,7 +8,7 @@ import (
 	"os"
 
 	"github.com/paulmach/orb/geojson"
-	"github.com/whosonfirst/go-whosonfirst/v4/geo"
+	"github.com/whosonfirst/go-whosonfirst/v5/geo"
 )
 
 func main() {

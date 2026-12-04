@@ -8,7 +8,7 @@ import (
 	"github.com/mitchellh/go-wordwrap"
 	"github.com/sfomuseum/go-flags/flagset"
 	"github.com/sfomuseum/go-flags/multi"
-	"github.com/whosonfirst/go-whosonfirst/v4/fetch"
+	"github.com/whosonfirst/go-whosonfirst/v5/fetch"
 )
 
 var reader_uri string

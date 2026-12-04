@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
-	wof_placetypes "github.com/whosonfirst/go-whosonfirst/v4/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
+	wof_placetypes "github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 )
 
 // placetype_definitions is a local cache of go-whosonfirst-placetypes.Definition instances.

@@ -1,7 +1,7 @@
 package spatial
 
 import (
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
 )
 
 // Filter defines methods for testing the properties of a record. Each method returns true if the value matches the filter.

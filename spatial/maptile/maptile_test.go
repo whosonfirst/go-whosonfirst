@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/paulmach/orb/maptile"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
 )
 
 func TestPointInPolygonCandidateFeaturessFromTile(t *testing.T) {

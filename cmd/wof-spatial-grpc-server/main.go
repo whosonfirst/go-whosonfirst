@@ -4,10 +4,10 @@ import (
 	"context"
 	"log"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/spatial/pmtiles"
-	_ "github.com/whosonfirst/go-whosonfirst/v4/spatial/sqlite"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/spatial/pmtiles"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/spatial/sqlite"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/app/spatial/grpc/server"
+	"github.com/whosonfirst/go-whosonfirst/v5/app/spatial/grpc/server"
 )
 
 func main() {

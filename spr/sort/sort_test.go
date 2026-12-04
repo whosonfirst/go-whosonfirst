@@ -1,7 +1,7 @@
 package sort
 
 import (
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 type testableStandardPlacesResults struct {

@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/google/go-github/v93/github"
-	"github.com/whosonfirst/go-whosonfirst/v4/github/util"
+	"github.com/whosonfirst/go-whosonfirst/v5/github/util"
 )
 
 // ListCommitFileCallback is invoked for each file in a commit.

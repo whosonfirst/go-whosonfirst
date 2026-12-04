@@ -10,14 +10,14 @@ import (
 	"path/filepath"
 	"strings"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/iterate/parquet"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/parquet"
 	_ "gocloud.dev/docstore/awsdynamodb/v2"
 	_ "gocloud.dev/docstore/memdocstore"
 	_ "modernc.org/sqlite"
 
 	"github.com/jtacoma/uritemplates"
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid/producer"
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid/provider"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/producer"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/provider"
 )
 
 func main() {

@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/dustin/go-humanize"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // concurrentIterator implements the `Iterator` interface wrapping an exiting

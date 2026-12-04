@@ -6,10 +6,10 @@ import (
 	"strings"
 
 	"github.com/sfomuseum/go-edtf"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/geometry"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/geometry"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // WOFAltStandardPlacesResult is a struct that implements the `StandardPlacesResult` for

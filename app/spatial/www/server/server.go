@@ -14,10 +14,10 @@ import (
 	"github.com/aaronland/go-http/v5/response"
 	"github.com/aaronland/go-http/v5/server"
 	"github.com/rs/cors"
-	app "github.com/whosonfirst/go-whosonfirst/v4/spatial/application"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/www/http"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/www/http/api"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/www/static/www"
+	app "github.com/whosonfirst/go-whosonfirst/v5/spatial/application"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/www/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/www/http/api"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/www/static/www"
 )
 
 // Run starts the spatial HTTP server using the default flag set, parsed from the command line.

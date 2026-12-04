@@ -1,7 +1,7 @@
 package custom
 
 import (
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
 )
 
 // CustomStringFlag is a CustomFlag whose value is a string; flags match if their strings are equal.

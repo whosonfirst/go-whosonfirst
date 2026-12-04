@@ -1,7 +1,7 @@
 package placetypes
 
 import (
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
 )
 
 // NullFlag is a PlacetypeFlag that matches everything and has no placetype.

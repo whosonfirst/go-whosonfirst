@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid/resolver"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/resolver"
 )
 
 // Run resolves IDs to repositories using the default flag set, parsed from the command line.

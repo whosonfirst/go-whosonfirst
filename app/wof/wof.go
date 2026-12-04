@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
 )
 
 func usage() {

@@ -7,7 +7,7 @@ import (
 	"log/slog"
 
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/fetch"
+	"github.com/whosonfirst/go-whosonfirst/v5/fetch"
 	"github.com/whosonfirst/go-writer/v3"
 )
 

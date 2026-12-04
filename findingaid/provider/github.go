@@ -10,7 +10,7 @@ import (
 
 	"github.com/jtacoma/uritemplates"
 	"github.com/sfomuseum/iso8601duration"
-	"github.com/whosonfirst/go-whosonfirst/v4/github/organizations"
+	"github.com/whosonfirst/go-whosonfirst/v5/github/organizations"
 )
 
 // GitHubProvider is a Provider that derives sources from the repositories of a GitHub organization.

@@ -7,8 +7,8 @@ import (
 	"iter"
 
 	"github.com/paulmach/orb"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // PointInPolygon performs a point-in-polygon operation to retrieve matching records from the index.

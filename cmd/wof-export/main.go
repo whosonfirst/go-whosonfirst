@@ -4,7 +4,7 @@ import (
 	"context"
 	"log"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/app/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/app/export"
 )
 
 func main() {

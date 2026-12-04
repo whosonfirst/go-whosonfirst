@@ -17,7 +17,7 @@ import (
 	"os"
 
 	"github.com/whosonfirst/go-reader/v2"
-	fa_reader "github.com/whosonfirst/go-whosonfirst/v4/findingaid/reader"
+	fa_reader "github.com/whosonfirst/go-whosonfirst/v5/findingaid/reader"
 )
 
 func main() {

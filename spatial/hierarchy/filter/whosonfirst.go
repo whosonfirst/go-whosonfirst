@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // WhosOnFirstSPRResultsFunc is a placeholder for choosing a result from "possible" for a record. It is not implemented

@@ -7,8 +7,8 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
 // ListKeys() returns the list of unique keys for all the concordances found in 'iterator_sources'.

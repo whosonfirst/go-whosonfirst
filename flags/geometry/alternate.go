@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // DUMMY_ID is the ID used in the placeholder URIs created for flags.

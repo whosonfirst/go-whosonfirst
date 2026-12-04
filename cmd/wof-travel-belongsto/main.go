@@ -16,8 +16,8 @@ import (
 	"sync"
 
 	"github.com/sfomuseum/go-flags/multi"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/travel/traveler"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/travel/traveler"
 )
 
 // please move all the BelongsToResult and BelongsToResultSet stuff

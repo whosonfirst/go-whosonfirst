@@ -7,8 +7,8 @@ import (
 	"net/url"
 
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // SPRPathResolver returns the path of the record for a standard places result.

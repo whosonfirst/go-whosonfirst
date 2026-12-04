@@ -12,10 +12,10 @@ import (
 	"github.com/dhconnelly/rtreego"
 	"github.com/paulmach/orb"
 	"github.com/paulmach/orb/planar"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/filter"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/geo"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/geo"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // PointInPolygon returns the records whose polygons contain coord and which pass all filters. Any error yielded by

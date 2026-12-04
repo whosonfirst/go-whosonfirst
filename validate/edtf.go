@@ -5,7 +5,7 @@ import (
 
 	"github.com/sfomuseum/go-edtf"
 	"github.com/sfomuseum/go-edtf/parser"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
 // ValidateEDTF returns an error if the inception or cessation date, or the deprecated date when present, is not a valid EDTF string. The unknown value ("..") is accepted.

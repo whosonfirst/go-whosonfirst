@@ -7,7 +7,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid/provider"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/provider"
 )
 
 func main() {

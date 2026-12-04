@@ -1,7 +1,7 @@
 package date
 
 import (
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
 )
 
 // NullDateFlag is a DateFlag with no date range that matches everything.

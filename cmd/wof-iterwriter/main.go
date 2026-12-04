@@ -4,7 +4,7 @@ import (
 	"context"
 	"log"
 
-	iterwriter "github.com/whosonfirst/go-whosonfirst/v4/app/iterate/writer"
+	iterwriter "github.com/whosonfirst/go-whosonfirst/v5/app/iterate/writer"
 )
 
 func main() {

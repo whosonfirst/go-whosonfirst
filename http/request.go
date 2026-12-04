@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"github.com/aaronland/go-http/v5/sanitize"
-	"github.com/whosonfirst/go-whosonfirst/v4/http/webfinger"
-	wof_uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/http/webfinger"
+	wof_uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 var re_path_id = regexp.MustCompile(`/id/(\d+)/.*$`)

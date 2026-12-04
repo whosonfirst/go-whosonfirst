@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/whosonfirst/go-rfc-5646"
-	"github.com/whosonfirst/go-whosonfirst/v4/names"
+	"github.com/whosonfirst/go-whosonfirst/v5/names"
 )
 
 // LangTag is an RFC 5646 language tag parsed into its component subtags.

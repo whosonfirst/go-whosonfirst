@@ -14,7 +14,7 @@ import (
 	"strings"
 
 	"github.com/goccy/go-graphviz"
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 )
 
 // DrawPlacetypesGraphToFile will derive a Graphviz "dot" representation of 'spec' and render it as an image

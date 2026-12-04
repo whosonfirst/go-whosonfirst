@@ -7,10 +7,10 @@ import (
 
 	"github.com/aaronland/go-http/v5/sanitize"
 	"github.com/sfomuseum/go-timings"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
-	spatial_app "github.com/whosonfirst/go-whosonfirst/v4/spatial/application"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr/geojson"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
+	spatial_app "github.com/whosonfirst/go-whosonfirst/v5/spatial/application"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr/geojson"
 )
 
 const timingsIntersectsHandler string = "PIP handler"

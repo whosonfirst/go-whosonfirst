@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
 )
 
 // NewSPRFilterFromQuery will instantiate new `spatial.Filter` instance derived from parameters

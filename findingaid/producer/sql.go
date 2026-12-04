@@ -7,10 +7,10 @@ import (
 	"io"
 	"net/url"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid"
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid/producer/sql"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/producer/sql"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // SQLProducer is a Producer that stores ID-to-repo mappings in the "catalog" and "sources" tables of a SQL database.

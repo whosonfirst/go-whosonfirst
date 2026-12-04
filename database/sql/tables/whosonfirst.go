@@ -9,8 +9,8 @@ import (
 	"github.com/paulmach/orb/encoding/wkt"
 	database_sql "github.com/sfomuseum/go-database/sql"
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/geometry"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/geometry"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
 // WHOSONFIRST_TABLE_NAME is the name of the whosonfirst table.

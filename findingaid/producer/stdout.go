@@ -6,9 +6,9 @@ import (
 	"io"
 	"os"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/findingaid"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/findingaid"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // StdoutProducer is a Producer that prints "{id} {repo}" lines to STDOUT.

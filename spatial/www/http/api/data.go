@@ -8,7 +8,7 @@ import (
 	"net/http"
 
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // NewDataHandler returns an http.Handler that reads the Who's On First record named by the request path from "r" and

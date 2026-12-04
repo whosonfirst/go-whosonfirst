@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
-	app "github.com/whosonfirst/go-whosonfirst/v4/spatial/application"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/grpc/request"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/grpc/spatial"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
+	app "github.com/whosonfirst/go-whosonfirst/v5/spatial/application"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc/request"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // SpatialServer implements the gRPC spatial.SpatialServer interface using a SpatialApplication.

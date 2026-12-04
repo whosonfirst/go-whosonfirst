@@ -1,4 +1,4 @@
-module github.com/whosonfirst/go-whosonfirst/v4
+module github.com/whosonfirst/go-whosonfirst/v5
 
 go 1.27.4
 

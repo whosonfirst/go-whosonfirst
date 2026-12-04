@@ -13,9 +13,9 @@ import (
 
 	parquet_go "github.com/parquet-go/parquet-go"
 	"github.com/whosonfirst/go-ioutil"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate/filters"
-	parquet_wof "github.com/whosonfirst/go-whosonfirst/v4/parquet"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
+	parquet_wof "github.com/whosonfirst/go-whosonfirst/v5/parquet"
 )
 
 func init() {

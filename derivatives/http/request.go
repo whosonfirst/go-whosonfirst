@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
-	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
+	wof_http "github.com/whosonfirst/go-whosonfirst/v5/http"
 )
 
 // FeatureFromRequestURI reads the full body of the record identified by 'req_uri' from 'prv'.

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
 )
 
 // SpatialQueryFromRequest decodes the JSON body of "req" in to a query.SpatialQuery. It returns an error if the

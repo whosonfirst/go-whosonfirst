@@ -5,8 +5,8 @@ import (
 	"log"
 	"syscall/js"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/validate"
-	"github.com/whosonfirst/go-whosonfirst/v4/validate/wasm"	
+	"github.com/whosonfirst/go-whosonfirst/v5/validate"
+	"github.com/whosonfirst/go-whosonfirst/v5/validate/wasm"	
 )
 
 func main() {

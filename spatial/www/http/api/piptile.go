@@ -16,9 +16,9 @@ import (
 	"log/slog"
 	"net/http"
 
-	spatial_app "github.com/whosonfirst/go-whosonfirst/v4/spatial/application"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/maptile"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
+	spatial_app "github.com/whosonfirst/go-whosonfirst/v5/spatial/application"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/maptile"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
 )
 
 // PointInPolygonTileHandlerOptions defines options for PointInPolygonTileHandler. It currently has no properties.

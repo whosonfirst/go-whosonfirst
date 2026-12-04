@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/id"
+	"github.com/whosonfirst/go-whosonfirst/v5/id"
 )
 
 type testIdProvider struct{}

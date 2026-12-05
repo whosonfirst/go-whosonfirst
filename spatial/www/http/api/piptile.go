@@ -12,7 +12,7 @@ $> curl -s -X POST http://localhost:8080/api/point-in-polygon-with-tile \
 */
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"log/slog"
 	"net/http"
 
@@ -47,8 +47,7 @@ func PointInPolygonTileHandler(app *spatial_app.SpatialApplication, opts *PointI
 
 		var tile_query *query.MapTileSpatialQuery
 
-		dec := json.NewDecoder(req.Body)
-		err := dec.Decode(&tile_query)
+		err := json.UnmarshalRead(req.Body, &tile_query)
 
 		if err != nil {
 			logger.Error("Failed to decode map tile spatial query", "error", err)
@@ -82,8 +81,7 @@ func PointInPolygonTileHandler(app *spatial_app.SpatialApplication, opts *PointI
 
 		rsp.Header().Set("Content-type", GEOJSON)
 
-		enc := json.NewEncoder(rsp)
-		err = enc.Encode(fc)
+		err = json.MarshalWrite(rsp, fc, json.Deterministic(true))
 
 		if err != nil {
 			logger.Error("Failed to marshal FeatureCollection results", "error", err)

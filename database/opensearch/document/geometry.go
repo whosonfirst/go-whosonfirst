@@ -2,7 +2,7 @@ package document
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 
 	"github.com/tidwall/gjson"
@@ -17,7 +17,7 @@ func ExtractGeometry(ctx context.Context, body []byte) ([]byte, error) {
 		return nil, fmt.Errorf("Missing geometry element.")
 	}
 
-	geom_body, err := json.Marshal(geom_rsp.Value())
+	geom_body, err := json.Marshal(geom_rsp.Value(), json.Deterministic(true))
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to marshal geometry element, %w", err)

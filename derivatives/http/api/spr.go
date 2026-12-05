@@ -1,7 +1,7 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"net/http"
 
 	"github.com/aaronland/go-http/v5/slog"
@@ -57,8 +57,7 @@ func SPRHandler(opts *SPRHandlerOptions) (http.Handler, error) {
 
 		rsp.Header().Set("Content-Type", "application/json")
 
-		enc := json.NewEncoder(rsp)
-		err = enc.Encode(s)
+		err = json.MarshalWrite(rsp, s, json.Deterministic(true))
 
 		if err != nil {
 			logger.Error("Failed to marshal response", "error", err)

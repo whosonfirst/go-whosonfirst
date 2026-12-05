@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"flag"
 	"fmt"
 	"log"
@@ -56,8 +56,7 @@ func main() {
 
 		var pt *placetypes.WOFPlacetypeRecord
 
-		dec := json.NewDecoder(rec.Body)
-		err := dec.Decode(&pt)
+		err := json.UnmarshalRead(rec.Body, &pt)
 
 		if err != nil {
 			log.Fatalf("Failed to decode %s, %v", rec.Path, err)
@@ -102,8 +101,8 @@ func main() {
 		}
 	}
 
-	enc := json.NewEncoder(os.Stdout)
-	err = enc.Encode(spec)
+	err = json.MarshalWrite(os.Stdout, spec, json.Deterministic(true))
+	os.Stdout.WriteString("\n")
 
 	if err != nil {
 		log.Fatalf("Failed to encode spec, %v", err)

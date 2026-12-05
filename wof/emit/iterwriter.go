@@ -5,7 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/csv"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log/slog"
@@ -225,7 +225,7 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 
 			default:
 
-				enc_spr, err := json.Marshal(spr_rsp)
+				enc_spr, err := json.Marshal(spr_rsp, json.Deterministic(true))
 
 				if err != nil {
 					logger.Error("Failed to marshal SPR", "error", err)

@@ -3,7 +3,7 @@ package writer
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log"
@@ -248,7 +248,7 @@ func (wr *OpensearchV2Writer) Write(ctx context.Context, path string, r io.ReadS
 		return 0, fmt.Errorf("Failed to unmarshal %s, %v", path, err)
 	}
 
-	enc_f, err := json.Marshal(f)
+	enc_f, err := json.Marshal(f, json.Deterministic(true))
 
 	if err != nil {
 		logger.Error("Failed to (re)marshal feature", "error", err)

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"regexp"
 
-	"encoding/json"
+	"encoding/json/v2"
 	"github.com/aaronland/go-http/v5/sanitize"
 	"github.com/aaronland/go-http/v5/slog"
 	"github.com/tidwall/gjson"
@@ -77,7 +77,7 @@ func SelectHandler(opts *SelectHandlerOptions) (http.Handler, error) {
 
 		if query_rsp.Exists() {
 
-			enc, err := json.Marshal(query_rsp.Value())
+			enc, err := json.Marshal(query_rsp.Value(), json.Deterministic(true))
 
 			if err != nil {
 				logger.Error("Failed to marshal response", "error", err)

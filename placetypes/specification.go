@@ -3,7 +3,7 @@ package placetypes
 import (
 	"bytes"
 	"embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	_ "log"
@@ -62,8 +62,7 @@ func NewWOFPlacetypeSpecificationWithReader(r io.Reader) (*WOFPlacetypeSpecifica
 
 	var catalog map[string]WOFPlacetype
 
-	dec := json.NewDecoder(r)
-	err := dec.Decode(&catalog)
+	err := json.UnmarshalRead(r, &catalog)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to decode reader, %w", err)

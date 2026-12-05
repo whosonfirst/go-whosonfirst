@@ -1,7 +1,7 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"log/slog"
 	"net/http"
 
@@ -144,8 +144,7 @@ func IntersectsHandler(app *spatial_app.SpatialApplication, opts *IntersectsHand
 				return
 			}
 
-			enc := json.NewEncoder(rsp)
-			err = enc.Encode(props_rsp)
+			err = json.MarshalWrite(rsp, props_rsp, json.Deterministic(true))
 
 			if err != nil {
 				http.Error(rsp, err.Error(), http.StatusInternalServerError)
@@ -155,8 +154,7 @@ func IntersectsHandler(app *spatial_app.SpatialApplication, opts *IntersectsHand
 			return
 		}
 
-		enc := json.NewEncoder(rsp)
-		err = enc.Encode(intersects_rsp)
+		err = json.MarshalWrite(rsp, intersects_rsp, json.Deterministic(true))
 
 		if err != nil {
 			http.Error(rsp, err.Error(), http.StatusInternalServerError)

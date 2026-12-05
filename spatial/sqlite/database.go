@@ -78,7 +78,7 @@ func (sp RTreeSpatialIndex) Path() string {
 // SQLiteResults is a struct that implements the `whosonfirst/go-whosonfirst-spr.StandardPlacesResults`
 // interface for rows matching a spatial query.
 type SQLiteResults struct {
-	spr.StandardPlacesResults `json:",omitempty"`
+	spr.StandardPlacesResults `json:"-"`
 	// Places is the list of `whosonfirst/go-whosonfirst-spr.StandardPlacesResult` instances returned for a spatial query.
 	Places []spr.StandardPlacesResult `json:"places"`
 }

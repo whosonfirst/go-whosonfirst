@@ -4,7 +4,7 @@ import (
 	"context"
 	"crypto/md5"
 	"encoding/hex"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 
 	"github.com/paulmach/orb/geojson"
@@ -42,7 +42,7 @@ func EnsureGeomHash(ctx context.Context, feature []byte) ([]byte, error) {
 		return nil, wof_properties.MissingProperty(wof_properties.PATH_GEOMETRY)
 	}
 
-	enc, err := json.Marshal(rsp.Value())
+	enc, err := json.Marshal(rsp.Value(), json.Deterministic(true))
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to marshal %s property, %w", wof_properties.PATH_GEOMETRY, err)

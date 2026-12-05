@@ -2,7 +2,7 @@ package format
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 
 	"github.com/paulmach/orb/geojson"
@@ -70,7 +70,7 @@ func FormatFeature(feature *geojson.Feature) ([]byte, error) {
 }
 
 func writeKey(buf *bytes.Buffer, key string, value any, usePretty, lastLine bool) error {
-	valueJSON, err := json.Marshal(value)
+	valueJSON, err := json.Marshal(value, json.Deterministic(true))
 	if err != nil {
 		return err
 	}

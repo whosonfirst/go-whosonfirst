@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"log"
 	"os"
@@ -54,8 +54,8 @@ func main() {
 		log.Fatalf("Failed to create index '%s', %v", os_index, err)
 	}
 
-	enc := json.NewEncoder(os.Stdout)
-	err = enc.Encode(rsp)
+	err = json.MarshalWrite(os.Stdout, rsp, json.Deterministic(true))
+	os.Stdout.WriteString("\n")
 
 	if err != nil {
 		log.Fatalf("Failed to copy response, %v", err)

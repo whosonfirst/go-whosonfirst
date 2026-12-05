@@ -5,7 +5,7 @@ package database
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"strconv"
@@ -41,7 +41,7 @@ func (r *RTreeSpatialDatabase) Read(ctx context.Context, str_uri string) (io.Rea
 
 	// START OF this is dumb
 
-	enc_spr, err := json.Marshal(cache_item.SPR)
+	enc_spr, err := json.Marshal(cache_item.SPR, json.Deterministic(true))
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to marchal cache record, %w", err)

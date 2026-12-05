@@ -1,7 +1,7 @@
 package uri
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	_ "fmt"
 	"testing"
 )
@@ -112,7 +112,7 @@ func TestURIArgsJSON(t *testing.T) {
 		t.Fatalf("Unexpected alternate geometry extras")
 	}
 
-	enc_args2, err := json.Marshal(uri_args)
+	enc_args2, err := json.Marshal(uri_args, json.Deterministic(true))
 
 	if string(enc_args2) != enc_args {
 		t.Fatalf("Unexpected alternate geometry marshaling")

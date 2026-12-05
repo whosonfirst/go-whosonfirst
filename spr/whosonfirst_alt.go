@@ -15,7 +15,7 @@ import (
 // WOFAltStandardPlacesResult is a struct that implements the `StandardPlacesResult` for
 // Who's On First GeoJSON Feature alternate geometry records.
 type WOFAltStandardPlacesResult struct {
-	StandardPlacesResult `json:",omitempty"`
+	StandardPlacesResult `json:"-"`
 	WOFId                string  `json:"wof:id"`
 	WOFParentId          int64   `json:"wof:parent_id"`
 	WOFName              string  `json:"wof:name"`

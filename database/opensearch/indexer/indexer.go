@@ -3,7 +3,7 @@ package indexer
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"io"
 	"log/slog"
 	"time"
@@ -88,7 +88,7 @@ func NewBulkIndexerWithOptions(ctx context.Context, opensearch_client *opensearc
 // IndexDocument JSON-encodes doc and indexes it using doc_id as the document ID.
 func (idx *Indexer) IndexDocument(ctx context.Context, doc_id string, doc any) error {
 
-	b, err := json.Marshal(doc)
+	b, err := json.Marshal(doc, json.Deterministic(true))
 
 	if err != nil {
 		return err

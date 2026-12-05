@@ -1,7 +1,7 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -36,8 +36,7 @@ func SpatialQueryFromRequestWithLimit(rsp http.ResponseWriter, req *http.Request
 
 	var q *query.SpatialQuery
 
-	dec := json.NewDecoder(body)
-	err := dec.Decode(&q)
+	err := json.UnmarshalRead(body, &q)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to decode query, %w", err)

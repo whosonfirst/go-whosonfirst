@@ -1,7 +1,7 @@
 package main
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"flag"
 	"fmt"
 	"log"
@@ -47,8 +47,8 @@ func main() {
 			"hello": "world",
 		}
 
-		enc := json.NewEncoder(os.Stdout)
-		enc.Encode(pt_f)
+		json.MarshalWrite(os.Stdout, pt_f, json.Deterministic(true))
+		os.Stdout.WriteString("\n")
 	}
 
 }

@@ -4,7 +4,7 @@ package main
 // "Appalachian National Scenic Trail"
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"flag"
 	"fmt"
 	"log"
@@ -42,8 +42,8 @@ func main() {
 		log.Fatalf("Failed to cast record as GeoJSON, %v", err)
 	}
 
-	enc := json.NewEncoder(os.Stdout)
-	err = enc.Encode(f)
+	err = json.MarshalWrite(os.Stdout, f, json.Deterministic(true))
+	os.Stdout.WriteString("\n")
 
 	if err != nil {
 		log.Fatalf("Failed to JSON-encode record, %v", err)

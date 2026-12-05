@@ -3,7 +3,7 @@ package export
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
@@ -59,13 +59,13 @@ func AssignPropertiesIfChanged(ctx context.Context, body []byte, to_assign map[s
 
 		if rsp.Exists() {
 
-			old, err := json.Marshal(rsp.Value())
+			old, err := json.Marshal(rsp.Value(), json.Deterministic(true))
 
 			if err != nil {
 				return changed, nil, err
 			}
 
-			new, err := json.Marshal(v)
+			new, err := json.Marshal(v, json.Deterministic(true))
 
 			if bytes.Equal(old, new) {
 				continue

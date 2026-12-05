@@ -1,7 +1,7 @@
 package parquet
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 
@@ -55,7 +55,7 @@ func (r *Record) AsGeoJSONBytes() ([]byte, error) {
 		return nil, err
 	}
 
-	return json.Marshal(f)
+	return json.Marshal(f, json.Deterministic(true))
 }
 
 // RecordFromGeoJSONReader reads all of 'r' and returns a Record for the GeoJSON feature it contains (see RecordFromGeoJSONBytes).
@@ -107,7 +107,7 @@ func RecordFromGeoJSONFeature(f *geojson.Feature) (*Record, error) {
 	pt := f.Properties.MustString("wof:placetype", "custom")
 	co := f.Properties.MustString("wof:country", "XX")
 
-	props, err := json.Marshal(f.Properties)
+	props, err := json.Marshal(f.Properties, json.Deterministic(true))
 
 	record := &Record{
 		Id:         id,

@@ -2,7 +2,7 @@ package spatial
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	_ "log"
@@ -61,7 +61,7 @@ func PropertiesResponseResultsWithStandardPlacesResults(ctx context.Context, opt
 			return nil, fmt.Errorf("Failed to read body from %s, %w", path, err)
 		}
 
-		target, err := json.Marshal(r)
+		target, err := json.Marshal(r, json.Deterministic(true))
 
 		if err != nil {
 			return nil, fmt.Errorf("Failed to marshal %s, %w", path, err)

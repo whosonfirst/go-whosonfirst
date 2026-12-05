@@ -2,7 +2,7 @@ package properties
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"os"
@@ -98,7 +98,7 @@ func (p *Property) Write(dest string) error {
 		}
 	}
 
-	enc, err := json.Marshal(p)
+	enc, err := json.Marshal(p, json.Deterministic(true))
 
 	if err != nil {
 		return fmt.Errorf("Failed to serialize property, %w", err)

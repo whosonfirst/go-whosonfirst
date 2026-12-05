@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/csv"
-	"encoding/json"
+	"encoding/json/v2"
 	"flag"
 	"fmt"
 	"io"
@@ -81,7 +81,7 @@ func (rs *BelongsToResultSet) Sort() {
 // AsJSON writes the results to wr as a JSON array.
 func (rs *BelongsToResultSet) AsJSON(wr io.Writer) error {
 
-	b, err := json.Marshal(rs.Results())
+	b, err := json.Marshal(rs.Results(), json.Deterministic(true))
 
 	if err != nil {
 		return err

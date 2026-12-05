@@ -3,7 +3,7 @@ package tables
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 
 	"github.com/paulmach/orb/encoding/wkt"
@@ -101,7 +101,7 @@ func (t *WhosonfirstTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql
 	wkt_centroid := wkt.MarshalString(*centroid)
 
 	props := gjson.GetBytes(body, "properties")
-	props_json, err := json.Marshal(props.Value())
+	props_json, err := json.Marshal(props.Value(), json.Deterministic(true))
 
 	if err != nil {
 		return fmt.Errorf("Failed to encode properties, %w", err)

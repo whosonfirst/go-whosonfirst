@@ -1,7 +1,7 @@
 package util
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"strconv"
 	"strings"
 
@@ -13,7 +13,7 @@ func SPRToMap(s spr.StandardPlacesResult) (map[string]string, error) {
 
 	attrs := make(map[string]string)
 
-	enc, err := json.Marshal(s)
+	enc, err := json.Marshal(s, json.Deterministic(true))
 
 	if err != nil {
 		return attrs, err

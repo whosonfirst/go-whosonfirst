@@ -2,7 +2,7 @@ package cache
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"strings"
 	"sync"
@@ -88,8 +88,7 @@ func UnmarshalFeatureCache(ctx context.Context, fc *FeatureCache) (*geojson.Feat
 
 	r := strings.NewReader(fc.Body)
 
-	dec := json.NewDecoder(r)
-	err := dec.Decode(&feature)
+	err := json.UnmarshalRead(r, &feature)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to decode feature, %w", err)

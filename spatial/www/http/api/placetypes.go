@@ -1,7 +1,7 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"log/slog"
 	"net/http"
 
@@ -24,8 +24,7 @@ func NewPlacetypesHandler() (http.Handler, error) {
 
 		rsp.Header().Set("Content-Type", "application/json")
 
-		enc := json.NewEncoder(rsp)
-		err = enc.Encode(pt_list)
+		err = json.MarshalWrite(rsp, pt_list, json.Deterministic(true))
 
 		if err != nil {
 			logger.Error("Failed to marshal placetypes", "error", err)

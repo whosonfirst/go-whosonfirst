@@ -9,7 +9,7 @@ import (
 
 // SortedStandardPlacesResults implements the `spr.StandardPlacesResults` interface for sorted results.
 type SortedStandardPlacesResults struct {
-	spr.StandardPlacesResults `json:",omitempty"`
+	spr.StandardPlacesResults `json:"-"`
 	Places                    []spr.StandardPlacesResult `json:"places"`
 }
 

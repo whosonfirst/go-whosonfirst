@@ -22,7 +22,7 @@ import (
 // WOFStandardPlacesResult is a struct that implements the `StandardPlacesResult` for
 // Who's On First GeoJSON Feature records.
 type WOFStandardPlacesResult struct {
-	StandardPlacesResult `json:",omitempty"`
+	StandardPlacesResult `json:"-"`
 	EDTFInception        string  `json:"edtf:inception"`
 	EDTFCessation        string  `json:"edtf:cessation"`
 	WOFId                int64   `json:"wof:id"`

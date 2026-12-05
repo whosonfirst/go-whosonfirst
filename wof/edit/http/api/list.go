@@ -1,7 +1,7 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"io/fs"
 	"net/http"
 	"os"
@@ -51,8 +51,7 @@ func ListHandler(data_root *os.Root) http.Handler {
 
 		rsp.Header().Set("Content-type", "application/json")
 
-		enc := json.NewEncoder(rsp)
-		err = enc.Encode(paths)
+		err = json.MarshalWrite(rsp, paths, json.Deterministic(true))
 
 		if err != nil {
 			logger.Error("Failed to encode paths", "error", err)

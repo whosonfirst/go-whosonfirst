@@ -3,7 +3,7 @@ package iterate
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"iter"
@@ -89,8 +89,8 @@ func (it *FeatureCollectionIterator) Iterate(ctx context.Context, uris ...string
 			}
 
 			type FC struct {
-				Type     string
-				Features []any
+				Type     string `json:"type"`
+				Features []any  `json:"features"`
 			}
 
 			var collection FC
@@ -116,7 +116,7 @@ func (it *FeatureCollectionIterator) Iterate(ctx context.Context, uris ...string
 
 				path := fmt.Sprintf("%s#%d", uri, i)
 
-				feature, err := json.Marshal(f)
+				feature, err := json.Marshal(f, json.Deterministic(true))
 
 				if err != nil {
 					if !yield(nil, fmt.Errorf("Failed to marshal feature for '%s', %w", path, err)) {

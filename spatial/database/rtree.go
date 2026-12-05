@@ -51,7 +51,7 @@ func (i *RTreeSpatialIndex) Bounds() rtreego.Rect {
 
 // RTreeResults is a StandardPlacesResults backed by a slice of results.
 type RTreeResults struct {
-	spr.StandardPlacesResults `json:",omitempty"`
+	spr.StandardPlacesResults `json:"-"`
 	Places                    []spr.StandardPlacesResult `json:"places"`
 }
 

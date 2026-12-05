@@ -23,7 +23,7 @@ func NewNullSpatialDatabase(ctx context.Context, uri string) (SpatialDatabase, e
 
 // NullResults is a StandardPlacesResults that always contains no results.
 type NullResults struct {
-	spr.StandardPlacesResults `json:",omitempty"`
+	spr.StandardPlacesResults `json:"-"`
 }
 
 // Results returns an empty list of results.

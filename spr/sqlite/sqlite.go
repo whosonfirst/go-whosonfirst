@@ -19,7 +19,7 @@ import (
 // SQLiteResults is a struct that implements the `whosonfirst/go-whosonfirst-spr.StandardPlacesResults`
 // interface for returning a list of `StandardPlacesResults.StandardPlacesResults` instances.
 type SQLiteResults struct {
-	wof_spr.StandardPlacesResults `json:",omitempty"`
+	wof_spr.StandardPlacesResults `json:"-"`
 	// Places are the list of `StandardPlacesResults.StandardPlacesResults` instances contained by the struct.
 	Places []wof_spr.StandardPlacesResult `json:"places"`
 }
@@ -33,7 +33,7 @@ func (r *SQLiteResults) Results() []wof_spr.StandardPlacesResult {
 // interface for records stored in a SQLite database and which have been indexed by the `whosonfirst/go-whosonfirst-sqlite-features`
 // package.
 type SQLiteStandardPlacesResult struct {
-	wof_spr.StandardPlacesResult `json:",omitempty"`
+	wof_spr.StandardPlacesResult `json:"-"`
 	WOFId                        string  `json:"wof:id"`
 	WOFParentId                  string  `json:"wof:parent_id"`
 	WOFName                      string  `json:"wof:name"`

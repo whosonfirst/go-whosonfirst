@@ -4,7 +4,7 @@ package wasm
 
 import (
 	"syscall/js"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	
 	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
@@ -28,7 +28,7 @@ func PlacetypesFunc() js.Func {
 				return nil
 			}
 			
-			enc_pt, err := json.Marshal(pt)
+			enc_pt, err := json.Marshal(pt, json.Deterministic(true))
 			
 			if err != nil {
 				reject.Invoke(fmt.Printf("Failed to encode placetypes, %v\n", err))
@@ -92,7 +92,7 @@ func ChildrenFunc() js.Func {
 			}
 
 			ch := placetypes.Children(pt)
-			enc_ch, err := json.Marshal(ch)
+			enc_ch, err := json.Marshal(ch, json.Deterministic(true))
 
 			if err != nil {
 				reject.Invoke("Failed to marshal response, %w", err)
@@ -145,7 +145,7 @@ func DescendantsFunc() js.Func {
 				d = placetypes.Descendants(pt)
 			}
 			
-			enc_d, err := json.Marshal(d)
+			enc_d, err := json.Marshal(d, json.Deterministic(true))
 
 			if err != nil {
 				reject.Invoke("Failed to marshal response, %w", err)
@@ -198,7 +198,7 @@ func AncestorsFunc() js.Func {
 				d = placetypes.Ancestors(pt)
 			}
 			
-			enc_d, err := json.Marshal(d)
+			enc_d, err := json.Marshal(d, json.Deterministic(true))
 
 			if err != nil {
 				reject.Invoke("Failed to marshal response, %w", err)

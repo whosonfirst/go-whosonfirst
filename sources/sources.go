@@ -2,7 +2,7 @@ package sources
 
 import (
 	"embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"log"
 )
@@ -39,8 +39,7 @@ func init() {
 
 	defer r.Close()
 
-	dec := json.NewDecoder(r)
-	err = dec.Decode(&specification)
+	err = json.UnmarshalRead(r, &specification)
 
 	if err != nil {
 		log.Fatalf("Failed to decode spec, %v", err)

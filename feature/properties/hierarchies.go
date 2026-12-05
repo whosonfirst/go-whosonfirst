@@ -2,7 +2,7 @@ package properties
 
 import (
 	"crypto/sha256"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 
 	"github.com/tidwall/gjson"
@@ -71,7 +71,7 @@ func MergeHierarchies(features ...[]byte) ([]map[string]int64, error) {
 // hash_interface will return the SHA-256 hash for the JSON-encoding of 'i'.
 func hash_interface(i any) (string, error) {
 
-	enc_i, err := json.Marshal(i)
+	enc_i, err := json.Marshal(i, json.Deterministic(true))
 
 	if err != nil {
 		return "", fmt.Errorf("Failed to marshal interface, %w", err)

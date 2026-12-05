@@ -31,7 +31,7 @@ func init() {
 
 // PMTilesResults is a StandardPlacesResults backed by a slice of results.
 type PMTilesResults struct {
-	spr.StandardPlacesResults `json:",omitempty"`
+	spr.StandardPlacesResults `json:"-"`
 	Places                    []spr.StandardPlacesResult `json:"places"`
 }
 

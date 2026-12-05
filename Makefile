@@ -22,6 +22,16 @@ vuln:
 test:
 	go test -tags sqlite,pmtiles,sqlite3 -v ./...
 
+FUZZTIME=30s
+
+# go test accepts only one -fuzz target per invocation.
+# Usage: make fuzz FUZZTIME=2m
+fuzz:
+	go test -mod $(GOMOD) -run '^$$' -fuzz '^FuzzParseURI$$' -fuzztime $(FUZZTIME) ./uri
+	go test -mod $(GOMOD) -run '^$$' -fuzz '^FuzzId2RelPath$$' -fuzztime $(FUZZTIME) ./uri
+	go test -mod $(GOMOD) -run '^$$' -fuzz '^FuzzFormatBytes$$' -fuzztime $(FUZZTIME) ./format
+	go test -mod $(GOMOD) -run '^$$' -fuzz '^FuzzExport$$' -fuzztime $(FUZZTIME) ./export
+
 cli:
 	@make cli-wof
 	@make cli-concordances

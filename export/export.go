@@ -17,6 +17,12 @@ func Export(ctx context.Context, feature []byte) (bool, []byte, error) {
 
 	var new_feature []byte
 
+	err := validate.ValidateGeometry(feature)
+
+	if err != nil {
+		return false, nil, fmt.Errorf("Failed to validate geometry, %w", err)
+	}
+
 	tmp_feature, err := properties.RemoveTimestamps(ctx, feature)
 
 	if err != nil {

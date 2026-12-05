@@ -78,7 +78,9 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 func open(editor string, path string) error {
 
-	cmd := exec.Command("sh", "-c", editor+" "+path)
+	// 'path' is passed as a positional argument (not interpolated into the script) so that shell
+	// metacharacters in it are never interpreted; 'editor' itself is still treated as a shell command.
+	cmd := exec.Command("sh", "-c", editor+` "$1"`, "sh", path)
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr

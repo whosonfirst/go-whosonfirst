@@ -16,9 +16,15 @@ Since these packages were first started Go has gotten better at excluding unused
 
 ### Versioning
 
-The "v4" version number reflects the largest version number plus one for the set of packages merged in to this one. Many of those packages will not have reached "v3" or even "v2".
+#### v5
 
-Version "4" aims to introduce the least amount of change as possible to existing package names and method signatures. The goal for version 4 is to only require changes to path imports in existing code and nothing else. Once it has seen actual production use and "baked" for a little while then it might be time to consider a version "5" which could potentially introduce backwards-incompatible changes.
+The "v5" version number reflects breaking changes to the [id](id) package.
+
+#### v4
+
+The "v4" version number reflected the largest version number plus one for the set of packages merged in to this one. Many of those packages will not have reached "v3" or even "v2".
+
+Version "4" aimed to introduce the least amount of change as possible to existing package names and method signatures. The goal for version 4 was to only require changes to path imports in existing code and nothing else. Once it has seen actual production use and "baked" for a little while then it might be time to consider a version "5" which could potentially introduce backwards-incompatible changes.
 
 For example the `whosonfirst/go-whosonfirst/v4/iterate` and `whosonfirst/go-whosonfirst/v4/github` packages may be refactored into non-WOF-specific packages. This remains "tomorrow's problem" for the time being.
 

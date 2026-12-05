@@ -160,7 +160,7 @@ github.com/aaronland/go-aws/v3/dynamodb
 # github.com/aaronland/go-brooklynintegers-api/v2 v2.0.0
 ## explicit; go 1.27.4
 github.com/aaronland/go-brooklynintegers-api/v2
-# github.com/aaronland/go-http-maps/v2 v2.5.0
+# github.com/aaronland/go-http-maps/v2 v2.5.1
 ## explicit; go 1.24.0
 github.com/aaronland/go-http-maps/v2
 # github.com/aaronland/go-http/v5 v5.0.0
@@ -1222,6 +1222,10 @@ github.com/whosonfirst/go-whosonfirst-spr/v2
 # github.com/whosonfirst/go-whosonfirst-uri v1.3.0
 ## explicit; go 1.13
 github.com/whosonfirst/go-whosonfirst-uri
+# github.com/whosonfirst/go-whosonfirst/v4 v4.13.1
+## explicit; go 1.27.0
+github.com/whosonfirst/go-whosonfirst/v4/sources
+github.com/whosonfirst/go-whosonfirst/v4/uri
 # github.com/whosonfirst/go-writer-featurecollection/v3 v3.0.2
 ## explicit; go 1.18
 github.com/whosonfirst/go-writer-featurecollection/v3
@@ -1389,8 +1393,8 @@ golang.org/x/exp/constraints
 golang.org/x/exp/maps
 golang.org/x/exp/mmap
 golang.org/x/exp/slices
-# golang.org/x/image v0.23.0
-## explicit; go 1.18
+# golang.org/x/image v0.45.0
+## explicit; go 1.25.0
 golang.org/x/image/bmp
 golang.org/x/image/ccitt
 golang.org/x/image/colornames
@@ -1400,6 +1404,7 @@ golang.org/x/image/font/basicfont
 golang.org/x/image/font/gofont/goregular
 golang.org/x/image/font/opentype
 golang.org/x/image/font/sfnt
+golang.org/x/image/internal/safemath
 golang.org/x/image/math/f64
 golang.org/x/image/math/fixed
 golang.org/x/image/tiff

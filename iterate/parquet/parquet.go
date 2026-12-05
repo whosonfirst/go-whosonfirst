@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"iter"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"sync/atomic"
+	"time"
 
 	parquet_go "github.com/parquet-go/parquet-go"
 	"github.com/whosonfirst/go-ioutil"
@@ -17,6 +20,9 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
 	parquet_wof "github.com/whosonfirst/go-whosonfirst/v5/parquet"
 )
+
+// DefaultHTTPTimeout is the default time limit for receiving the response headers when fetching a remote Parquet file.
+const DefaultHTTPTimeout time.Duration = 30 * time.Second
 
 func init() {
 	iterate.MustRegisterIterator(context.Background(), "parquet", NewParquetIterator)
@@ -32,6 +38,10 @@ type ParquetIterator struct {
 	iterating *atomic.Bool
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
+	// http_client is used to fetch remote Parquet files.
+	http_client *http.Client
+	// max_bytes is the maximum size of a remote Parquet file. Zero or less means no limit.
+	max_bytes int64
 }
 
 // NewParquetIterator returns a new `ParquetIterator` instance configured by 'uri' in the form of:
@@ -44,6 +54,8 @@ type ParquetIterator struct {
 //   - `?exclude=` Zero or more `aaronland/go-json-query`	query strings containing rules that if matched will prevent a document from being considered for further processing.
 //   - `?include_mode=` A valid `aaronland/go-json-query` query mode string for testing inclusion rules.
 //   - `?exclude_mode=` A valid `aaronland/go-json-query` query mode string for testing exclusion rules.
+//   - `?timeout=` A Go duration string (for example "10s") limiting how long to wait for the response headers of a remote (http or https) Parquet file. Defaults to DefaultHTTPTimeout; "0" disables the limit. (The body is not subject to a time limit since files may be large.)
+//   - `?max-bytes=` The maximum size in bytes of a remote Parquet file; larger files produce an error. Defaults to 0 (no limit).
 func NewParquetIterator(ctx context.Context, uri string) (iterate.Iterator, error) {
 
 	f, err := filters.NewQueryFiltersFromURI(ctx, uri)
@@ -52,10 +64,49 @@ func NewParquetIterator(ctx context.Context, uri string) (iterate.Iterator, erro
 		return nil, fmt.Errorf("Failed to create filters from query, %w", err)
 	}
 
+	u, err := url.Parse(uri)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to parse URI, %w", err)
+	}
+
+	q := u.Query()
+
+	timeout := DefaultHTTPTimeout
+
+	if q.Has("timeout") {
+
+		d, err := time.ParseDuration(q.Get("timeout"))
+
+		if err != nil || d < 0 {
+			return nil, fmt.Errorf("Invalid timeout parameter '%s'", q.Get("timeout"))
+		}
+
+		timeout = d
+	}
+
+	var max_bytes int64
+
+	if q.Has("max-bytes") {
+
+		n, err := strconv.ParseInt(q.Get("max-bytes"), 10, 64)
+
+		if err != nil || n < 0 {
+			return nil, fmt.Errorf("Invalid max-bytes parameter '%s'", q.Get("max-bytes"))
+		}
+
+		max_bytes = n
+	}
+
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.ResponseHeaderTimeout = timeout
+
 	it := &ParquetIterator{
-		filters:   f,
-		seen:      int64(0),
-		iterating: new(atomic.Bool),
+		filters:     f,
+		seen:        int64(0),
+		iterating:   new(atomic.Bool),
+		http_client: &http.Client{Transport: transport},
+		max_bytes:   max_bytes,
 	}
 
 	return it, nil
@@ -95,7 +146,7 @@ func (it *ParquetIterator) Iterate(ctx context.Context, uris ...string) iter.Seq
 			switch u.Scheme {
 			case "http", "https":
 
-				rsp, err := http.Get(uri)
+				rsp, err := it.http_client.Get(uri)
 
 				if err != nil {
 
@@ -108,7 +159,37 @@ func (it *ParquetIterator) Iterate(ctx context.Context, uris ...string) iter.Seq
 					continue
 				}
 
-				r = NewCachedReaderAt(rsp.Body)
+				if rsp.StatusCode != http.StatusOK {
+
+					rsp.Body.Close()
+					logger.Error("Unexpected status code", "status", rsp.Status)
+
+					if !yield(nil, fmt.Errorf("Failed to retrieve %s, unexpected status code: %s", uri, rsp.Status)) {
+						return
+					}
+
+					continue
+				}
+
+				var body io.ReadCloser = rsp.Body
+
+				if it.max_bytes > 0 {
+
+					if rsp.ContentLength > it.max_bytes {
+
+						rsp.Body.Close()
+
+						if !yield(nil, fmt.Errorf("%s is too large (%d bytes, limit is %d)", uri, rsp.ContentLength, it.max_bytes)) {
+							return
+						}
+
+						continue
+					}
+
+					body = http.MaxBytesReader(nil, rsp.Body, it.max_bytes)
+				}
+
+				r = NewCachedReaderAt(body)
 				sz = rsp.ContentLength
 
 			default:

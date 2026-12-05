@@ -7,8 +7,8 @@ import (
 	"sync"
 
 	"github.com/tidwall/gjson"
- 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
- 	"github.com/whosonfirst/go-whosonfirst/v5/id"	
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/id"
 )
 
 // FindingAidRepo is an internal representation of a WOF-style repository guaranteed to have a unique ID.

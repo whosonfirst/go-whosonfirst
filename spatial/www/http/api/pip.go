@@ -27,6 +27,8 @@ type PointInPolygonHandlerOptions struct {
 	EnableGeoJSON bool
 	// LogTimings logs the application's timings at the end of each request.
 	LogTimings bool
+	// MaxRequestBodyBytes is the maximum size of a request body. If 0 DefaultMaxRequestBodyBytes is used; if negative there is no limit.
+	MaxRequestBodyBytes int64
 }
 
 // PointInPolygonHandler returns an http.Handler that performs a point-in-polygon query using the JSON-encoded
@@ -70,10 +72,10 @@ func PointInPolygonHandler(app *spatial_app.SpatialApplication, opts *PointInPol
 			return
 		}
 
-		pip_query, err := SpatialQueryFromRequest(req)
+		pip_query, err := SpatialQueryFromRequestWithLimit(rsp, req, opts.MaxRequestBodyBytes)
 
 		if err != nil {
-			http.Error(rsp, err.Error(), http.StatusBadRequest)
+			http.Error(rsp, err.Error(), StatusCodeForQueryError(err))
 			return
 		}
 

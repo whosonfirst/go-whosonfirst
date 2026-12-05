@@ -22,11 +22,13 @@ type RunOptions struct {
 	EnableGeoJSON          bool
 	EnableGzip             bool
 	LogTimings             bool
-	EnableCORS             bool
-	CORSOrigins            []string
-	CORSAllowCredentials   bool
-	PathPing               string
-	PathAPI                string
+	// MaxRequestBodyBytes is the maximum size of API request bodies. 0 uses the default (10 MiB); negative disables the limit.
+	MaxRequestBodyBytes  int64
+	EnableCORS           bool
+	CORSOrigins          []string
+	CORSAllowCredentials bool
+	PathPing             string
+	PathAPI              string
 
 	// A string label indicating the map provider to use. Valid options are: leaflet, protomaps.
 	MapProvider string
@@ -73,6 +75,7 @@ func RunOptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, 
 		PathAPI:       path_api,
 
 		LogTimings:           log_timings,
+		MaxRequestBodyBytes:  max_request_body_bytes,
 		EnableCORS:           enable_cors,
 		CORSOrigins:          cors_origins,
 		CORSAllowCredentials: cors_allow_credentials,

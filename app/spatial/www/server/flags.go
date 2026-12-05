@@ -48,6 +48,8 @@ var authenticator_uri string
 // Emit timing metrics to the application's logger
 var log_timings bool
 
+var max_request_body_bytes int64
+
 var spatial_database_uri string
 var properties_reader_uri string
 var enable_custom_placetypes bool
@@ -107,6 +109,7 @@ func DefaultFlagSet() (*flag.FlagSet, error) {
 	fs.StringVar(&path_api, "path-api", "/api", "The root URL for all API handlers")
 	fs.StringVar(&path_ping, "path-ping", "/health/ping", "The URL for the ping (health check) handler")
 
+	fs.Int64Var(&max_request_body_bytes, "max-request-body-bytes", 0, "The maximum size (in bytes) of API request bodies. 0 uses the default (10 MiB); a negative value disables the limit.")
 	fs.BoolVar(&log_timings, "log-timings", false, "Emit timing metrics to the application's logger")
 
 	fs.StringVar(&map_provider, "map-provider", "leaflet", "Valid options are: leaflet, protomaps")

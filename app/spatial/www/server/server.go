@@ -125,6 +125,8 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	api_pip_opts := &api.PointInPolygonHandlerOptions{
 		EnableGeoJSON: opts.EnableGeoJSON,
 		LogTimings:    opts.LogTimings,
+
+		MaxRequestBodyBytes: opts.MaxRequestBodyBytes,
 	}
 
 	api_pip_handler, err := api.PointInPolygonHandler(spatial_app, api_pip_opts)
@@ -176,6 +178,8 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	api_intersects_opts := &api.IntersectsHandlerOptions{
 		EnableGeoJSON: opts.EnableGeoJSON,
 		LogTimings:    opts.LogTimings,
+
+		MaxRequestBodyBytes: opts.MaxRequestBodyBytes,
 	}
 
 	api_intersects_handler, err := api.IntersectsHandler(spatial_app, api_intersects_opts)

@@ -9,13 +9,24 @@ import (
 	"net/url"
 	"path/filepath"
 	"strconv"
+	"time"
 )
+
+// DefaultHTTPTimeout is the default timeout for requests made by HTTPResolver.
+const DefaultHTTPTimeout time.Duration = 30 * time.Second
+
+// DefaultHTTPMaxBodyBytes is the default maximum size (1 MiB) of a response body read by HTTPResolver.
+const DefaultHTTPMaxBodyBytes int64 = 1 << 20
 
 // HTTPResolver implements the `Resolver` interface for data stored in a database exposed via an HTTP endpoint.
 type HTTPResolver struct {
 	Resolver
 	endpoint   string
 	user_agent string
+	// timeout is the overall time limit for a request, including reading the response body. Zero means no limit.
+	timeout time.Duration
+	// max_body_bytes is the maximum number of response body bytes that will be read. Zero or less means no limit.
+	max_body_bytes int64
 }
 
 func init() {
@@ -25,7 +36,12 @@ func init() {
 }
 
 // NewHTTPResolver will return a new `Resolver` instance for resolving repository names
-// and IDs stored in a database exposed via an HTTP endpoint..
+// and IDs stored in a database exposed via an HTTP endpoint. 'uri' is the endpoint and may contain the following
+// query parameters, which are not sent to the endpoint:
+//
+//   - `?user-agent=` The User-Agent header to send with requests (this parameter is also passed on to the endpoint).
+//   - `?timeout=` A Go duration string (for example "10s") setting the time limit for each request. Defaults to DefaultHTTPTimeout; "0" disables the limit.
+//   - `?max-body-bytes=` The maximum number of response body bytes to read. Defaults to DefaultHTTPMaxBodyBytes; "0" disables the limit.
 func NewHTTPResolver(ctx context.Context, uri string) (Resolver, error) {
 
 	u, err := url.Parse(uri)
@@ -34,11 +50,39 @@ func NewHTTPResolver(ctx context.Context, uri string) (Resolver, error) {
 		return nil, fmt.Errorf("Failed to parse URL, %w", err)
 	}
 
+	q := u.Query()
+
 	r := &HTTPResolver{
-		endpoint: uri,
+		timeout:        DefaultHTTPTimeout,
+		max_body_bytes: DefaultHTTPMaxBodyBytes,
 	}
 
-	q := u.Query()
+	if q.Has("timeout") {
+
+		d, err := time.ParseDuration(q.Get("timeout"))
+
+		if err != nil || d < 0 {
+			return nil, fmt.Errorf("Invalid timeout parameter '%s'", q.Get("timeout"))
+		}
+
+		r.timeout = d
+		q.Del("timeout")
+	}
+
+	if q.Has("max-body-bytes") {
+
+		n, err := strconv.ParseInt(q.Get("max-body-bytes"), 10, 64)
+
+		if err != nil || n < 0 {
+			return nil, fmt.Errorf("Invalid max-body-bytes parameter '%s'", q.Get("max-body-bytes"))
+		}
+
+		r.max_body_bytes = n
+		q.Del("max-body-bytes")
+	}
+
+	u.RawQuery = q.Encode()
+	r.endpoint = u.String()
 	ua := q.Get("user-agent")
 
 	if ua != "" {
@@ -72,12 +116,17 @@ func (r *HTTPResolver) GetRepo(ctx context.Context, id int64) (string, error) {
 		req.Header.Set("User-Agent", r.user_agent)
 	}
 
-	cl := &http.Client{}
+	cl := &http.Client{
+		Timeout: r.timeout,
+	}
+
 	rsp, err := cl.Do(req)
 
 	if err != nil {
 		return "", fmt.Errorf("Failed to execute request, %w", err)
 	}
+
+	defer rsp.Body.Close()
 
 	if rsp.StatusCode != http.StatusOK {
 
@@ -89,7 +138,13 @@ func (r *HTTPResolver) GetRepo(ctx context.Context, id int64) (string, error) {
 		}
 	}
 
-	body, err := io.ReadAll(rsp.Body)
+	var body_r io.Reader = rsp.Body
+
+	if r.max_body_bytes > 0 {
+		body_r = http.MaxBytesReader(nil, rsp.Body, r.max_body_bytes)
+	}
+
+	body, err := io.ReadAll(body_r)
 
 	if err != nil {
 		return "", fmt.Errorf("Failed to read body, %w", err)

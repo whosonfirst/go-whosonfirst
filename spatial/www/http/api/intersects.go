@@ -27,6 +27,8 @@ type IntersectsHandlerOptions struct {
 	EnableGeoJSON bool
 	// LogTimings logs the application's timings at the end of each request.
 	LogTimings bool
+	// MaxRequestBodyBytes is the maximum size of a request body. If 0 DefaultMaxRequestBodyBytes is used; if negative there is no limit.
+	MaxRequestBodyBytes int64
 }
 
 // IntersectsHandler returns an http.Handler that performs an intersects query using the JSON-encoded SpatialQuery
@@ -70,10 +72,10 @@ func IntersectsHandler(app *spatial_app.SpatialApplication, opts *IntersectsHand
 			return
 		}
 
-		intersects_query, err := SpatialQueryFromRequest(req)
+		intersects_query, err := SpatialQueryFromRequestWithLimit(rsp, req, opts.MaxRequestBodyBytes)
 
 		if err != nil {
-			http.Error(rsp, err.Error(), http.StatusBadRequest)
+			http.Error(rsp, err.Error(), StatusCodeForQueryError(err))
 			return
 		}
 

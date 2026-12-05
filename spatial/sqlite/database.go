@@ -14,7 +14,7 @@ import (
 	"time"
 
 	_ "github.com/whosonfirst/go-whosonfirst/v5/database/sql"
-	
+
 	gocache "github.com/patrickmn/go-cache"
 	"github.com/paulmach/orb"
 	database_sql "github.com/sfomuseum/go-database/sql"

@@ -34,6 +34,7 @@ fuzz:
 
 cli:
 	@make cli-wof
+	@make cli-spelunker
 	@make cli-concordances
 	@make cli-database
 	@make cli-derivatives
@@ -62,6 +63,10 @@ wasmjs:
 
 cli-wof:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof cmd/wof/main.go
+
+cli-spelunker:
+	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spelunker-httpd cmd/wof-spelunker-httpd/main.go
+	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spelunker-index cmd/wof-spelunker-index/main.go
 
 cli-concordances:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-concordances-keys cmd/wof-concordances-keys/main.go

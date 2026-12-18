@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"github.com/whosonfirst/spelunker/v2"
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
 // SQLSpelunker implements the `spelunker.Spelunker` interface for Who's On First records stored in a `database/sql`-backed relational database.

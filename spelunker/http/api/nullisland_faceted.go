@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	// TBD
-	// "github.com/aaronland/go-http/v4/auth"
+	// "github.com/aaronland/go-http/v5/auth"
 
 	"github.com/aaronland/go-http/v5/slog"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"

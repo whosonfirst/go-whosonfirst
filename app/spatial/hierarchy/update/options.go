@@ -8,12 +8,11 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/export"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
-	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy"
-	hierarchy_filter "github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/strategy"
 	"github.com/whosonfirst/go-writer/v3"
 )
 
-// RunOptions defines options for the hierarchy update application. Writer, Exporter and SpatialDatabase,
+// RunOptions defines options for the hierarchy update application. Writer, Exporter, SpatialDatabase and Strategy,
 // if set, take precedence over their corresponding URI values.
 type RunOptions struct {
 	Writer                writer.Writer
@@ -26,8 +25,8 @@ type RunOptions struct {
 	TargetIteratorSources map[string][]string
 	SourceIteratorSources map[string][]string
 	SPRFilterInputs       *filter.SPRInputs
-	SPRResultsFunc        hierarchy_filter.FilterSPRResultsFunc                   // This one chooses one result among many (or nil)
-	PIPUpdateFunc         hierarchy.PointInPolygonHierarchyResolverUpdateCallback // This one constructs a map[string]interface{} to update the target record (or not)
+	Strategy              strategy.Strategy // Chooses the parent and hierarchies for each record
+	StrategyURI           string            // Used to create Strategy if it is nil. Defaults to strategy.DefaultStrategyURI
 	Verbose               bool
 }
 
@@ -49,8 +48,8 @@ func RunOptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, 
 		ExporterURI:        exporter_uri,
 		SpatialDatabaseURI: spatial_database_uri,
 		MapshaperServerURI: mapshaper_server,
-		SPRResultsFunc:     hierarchy_filter.FirstButForgivingSPRResultsFunc, // sudo make me configurable
 		SPRFilterInputs:    inputs,
+		StrategyURI:        strategy_uri,
 		Verbose:            verbose,
 	}
 

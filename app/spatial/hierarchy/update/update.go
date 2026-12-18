@@ -9,6 +9,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/export"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/strategy"
 	"github.com/whosonfirst/go-writer/v3"
 )
 
@@ -92,10 +93,23 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		spatial_db = _db
 	}
 
-	update_cb := opts.PIPUpdateFunc
+	strat := opts.Strategy
 
-	if update_cb == nil {
-		update_cb = hierarchy.DefaultPointInPolygonHierarchyResolverUpdateCallback()
+	if strat == nil {
+
+		strategy_uri := opts.StrategyURI
+
+		if strategy_uri == "" {
+			strategy_uri = strategy.DefaultStrategyURI
+		}
+
+		_s, err := strategy.NewStrategy(ctx, strategy_uri)
+
+		if err != nil {
+			return fmt.Errorf("Failed to create strategy for '%s', %w", strategy_uri, err)
+		}
+
+		strat = _s
 	}
 
 	resolver_opts := &hierarchy.PointInPolygonHierarchyResolverOptions{
@@ -109,13 +123,12 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	}
 
 	app := &updateApplication{
-		spatial_db:          spatial_db,
-		resolver:            resolver,
-		exporter:            ex,
-		writer:              wr,
-		sprFilterInputs:     opts.SPRFilterInputs,
-		sprResultsFunc:      opts.SPRResultsFunc,
-		hierarchyUpdateFunc: update_cb,
+		spatial_db:      spatial_db,
+		resolver:        resolver,
+		exporter:        ex,
+		writer:          wr,
+		sprFilterInputs: opts.SPRFilterInputs,
+		strategy:        strat,
 	}
 
 	return app.Run(ctx, opts.SourceIteratorSources, opts.TargetIteratorSources)

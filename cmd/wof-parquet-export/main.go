@@ -30,7 +30,7 @@ func main() {
 	var verbose bool
 
 	fs := flagset.NewFlagSet("parquet")
-	fs.StringVar(&iterator_uri, "iterator-uri", "git:///tmp", "One of two registered whosonfirst/go-whosonfirst/v4/iterate.Iterator URIs: repo:// or git://")
+	fs.StringVar(&iterator_uri, "iterator-uri", "git:///tmp", "One of two registered whosonfirst/go-whosonfirst/v5/iterate.Iterator URIs: repo:// or git://")
 	fs.StringVar(&writer_root, "writer-root", "/usr/local/data/whosonfirst-parquet", "The path on the local filesystem where Parquet files should be written to.")
 	fs.StringVar(&git_org, "git-org", "whosonfirst-data", "If -iterator-uri is git://, the organization to use when cloning repos.")
 	fs.Var(&git_prefixes, "git-prefix", "If -iterator-uri is git://, zero or more repository prefixe to filter by (if -repo flag is empty). Default is [whosonfirst-data-admin-].")

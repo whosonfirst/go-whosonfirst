@@ -16,10 +16,10 @@ import (
 
 	"github.com/aaronland/go-pagination"
 	"github.com/aaronland/go-pagination/countable"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/sql/tables"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v4/spr"
-	spr "github.com/whosonfirst/go-whosonfirst/v4/spr/sqlite"
-	"github.com/whosonfirst/spelunker/v2"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
+	spr "github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite"
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
 // GetDescendants retrieves all the Who's On First record that are a descendant of a specific Who's On First ID in a SQLSpelunker database.

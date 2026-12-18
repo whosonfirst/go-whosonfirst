@@ -2,24 +2,21 @@ package spelunker
 
 import (
 	"context"
-	"fmt"
-	"net/url"
-	"sort"
-	"strings"
 	"time"
 
 	"github.com/aaronland/go-pagination"
-	"github.com/aaronland/go-roster"
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/aaronland/go-roster/v2"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
-var spelunker_roster roster.Roster
+// registry maps URI schemes to Spelunker initialization functions.
+var registry = roster.NewRegistry[Spelunker]()
 
 // SpelunkerInitializationFunc is a function defined by individual spelunker package and used to create
 // an instance of that spelunker
-type SpelunkerInitializationFunc func(ctx context.Context, uri string) (Spelunker, error)
+type SpelunkerInitializationFunc = roster.Factory[Spelunker]
 
 // Spelunker is an interface for reading and querying Who's On First style data from an "index" (a database or queryable datafile).
 type Spelunker interface {
@@ -85,30 +82,7 @@ type Spelunker interface {
 // RegisterSpelunker registers 'scheme' as a key pointing to 'init_func' in an internal lookup table
 // used to create new `Spelunker` instances by the `NewSpelunker` method.
 func RegisterSpelunker(ctx context.Context, scheme string, init_func SpelunkerInitializationFunc) error {
-
-	err := ensureSpelunkerRoster()
-
-	if err != nil {
-		return err
-	}
-
-	return spelunker_roster.Register(ctx, scheme, init_func)
-}
-
-func ensureSpelunkerRoster() error {
-
-	if spelunker_roster == nil {
-
-		r, err := roster.NewDefaultRoster()
-
-		if err != nil {
-			return err
-		}
-
-		spelunker_roster = r
-	}
-
-	return nil
+	return registry.Register(ctx, scheme, init_func)
 }
 
 // NewSpelunker returns a new `Spelunker` instance configured by 'uri'. The value of 'uri' is parsed
@@ -116,46 +90,10 @@ func ensureSpelunkerRoster() error {
 // function used to instantiate the new `Spelunker`. It is assumed that the scheme (and initialization
 // function) have been registered by the `RegisterSpelunker` method.
 func NewSpelunker(ctx context.Context, uri string) (Spelunker, error) {
-
-	u, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, err
-	}
-
-	scheme := u.Scheme
-
-	i, err := spelunker_roster.Driver(ctx, scheme)
-
-	if err != nil {
-		return nil, err
-	}
-
-	if i == nil {
-		return nil, fmt.Errorf("Scheme not implemented")
-	}
-
-	init_func := i.(SpelunkerInitializationFunc)
-	return init_func(ctx, uri)
+	return registry.New(ctx, uri)
 }
 
 // SpelunkerSchemes returns the list of schemes that have been registered.
 func SpelunkerSchemes() []string {
-
-	ctx := context.Background()
-	schemes := []string{}
-
-	err := ensureSpelunkerRoster()
-
-	if err != nil {
-		return schemes
-	}
-
-	for _, dr := range spelunker_roster.Drivers(ctx) {
-		scheme := fmt.Sprintf("%s://", strings.ToLower(dr))
-		schemes = append(schemes, scheme)
-	}
-
-	sort.Strings(schemes)
-	return schemes
+	return registry.Schemes(context.Background())
 }

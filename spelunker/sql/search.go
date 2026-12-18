@@ -6,9 +6,9 @@ import (
 	"strings"
 
 	"github.com/aaronland/go-pagination"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/sql/tables"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v4/spr"
-	"github.com/whosonfirst/spelunker/v2"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
 // Search retrieves all the Who's On First records that match a search criteria in a SQLSpelunker database.

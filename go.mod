@@ -6,13 +6,10 @@ require (
 	github.com/NYTimes/gziphandler v1.1.1
 	github.com/aaronland/go-aws/v3 v3.7.3
 	github.com/aaronland/go-brooklynintegers-api/v2 v2.0.0
-	github.com/aaronland/go-http-maps/v2 v2.5.1
-	github.com/aaronland/go-http/v4 v4.2.0
 	github.com/aaronland/go-http/v5 v5.0.0
 	github.com/aaronland/go-json-query v0.3.1
 	github.com/aaronland/go-pagination v0.4.0
 	github.com/aaronland/go-pagination-sql v0.2.0
-	github.com/aaronland/go-roster v1.0.0
 	github.com/aaronland/go-roster/v2 v2.0.0
 	github.com/aaronland/gocloud v1.3.6
 	github.com/andreyvit/diff v0.0.0-20170406064948-c7f18ee00883
@@ -31,7 +28,6 @@ require (
 	github.com/json-iterator/go v1.1.12
 	github.com/jtacoma/uritemplates v1.0.0
 	github.com/lib/pq v1.12.3
-	github.com/mattn/go-sqlite3 v1.14.55
 	github.com/mitchellh/copystructure v1.2.0
 	github.com/mitchellh/go-wordwrap v1.0.1
 	github.com/natefinch/atomic v1.0.1
@@ -71,13 +67,11 @@ require (
 	github.com/whosonfirst/go-reader/v2 v2.1.1
 	github.com/whosonfirst/go-rfc-5646 v0.1.0
 	github.com/whosonfirst/go-sanitize v1.0.0
-	github.com/whosonfirst/go-whosonfirst/v4 v4.13.1
 	github.com/whosonfirst/go-writer-featurecollection/v3 v3.0.2
 	github.com/whosonfirst/go-writer-geoparquet/v3 v3.1.2
 	github.com/whosonfirst/go-writer-github/v3 v3.1.2
 	github.com/whosonfirst/go-writer-jsonl/v3 v3.0.2
 	github.com/whosonfirst/go-writer/v3 v3.1.1
-	github.com/whosonfirst/spelunker/v2 v2.1.3
 	github.com/whosonfirst/warning v0.1.1
 	gocloud.dev v0.50.0
 	golang.org/x/text v0.45.0
@@ -107,8 +101,8 @@ require (
 	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/ProtonMail/go-crypto v1.1.6 // indirect
 	github.com/RoaringBitmap/roaring v1.5.0 // indirect
-	github.com/aaronland/go-artisanal-integers v0.9.1 // indirect
-	github.com/aaronland/go-brooklynintegers-api v1.2.10 // indirect
+	github.com/aaronland/go-http-maps/v2 v2.5.1 // indirect
+	github.com/aaronland/go-roster v1.0.0 // indirect
 	github.com/aaronland/go-string v1.1.0 // indirect
 	github.com/akrylysov/algnhsa v1.1.0 // indirect
 	github.com/andybalholm/brotli v1.3.0 // indirect
@@ -189,6 +183,7 @@ require (
 	github.com/klauspost/cpuid/v2 v2.4.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mattn/go-runewidth v0.0.20 // indirect
+	github.com/mattn/go-sqlite3 v1.14.55 // indirect
 	github.com/minio/asm2plan9s v0.0.0-20200509001527-cdd76441f9d8 // indirect
 	github.com/minio/c2goasm v0.0.0-20190812172519-36a3d3bbc4f3 // indirect
 	github.com/mitchellh/colorstring v0.0.0-20190213212951-d06e56a500db // indirect
@@ -229,6 +224,7 @@ require (
 	github.com/whosonfirst/go-whosonfirst-sources v0.1.0 // indirect
 	github.com/whosonfirst/go-whosonfirst-spr/v2 v2.3.7 // indirect
 	github.com/whosonfirst/go-whosonfirst-uri v1.3.0 // indirect
+	github.com/whosonfirst/go-whosonfirst/v4 v4.13.1 // indirect
 	github.com/whosonfirst/gpq-fork v0.0.1 // indirect
 	github.com/xanzy/ssh-agent v0.3.3 // indirect
 	github.com/zeebo/xxh3 v1.1.0 // indirect

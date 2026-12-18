@@ -10,14 +10,14 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
-// SpelunkerDerivativesProvider implements the `go-whosonfirst/v4/derivatives.Provider` interface
+// SpelunkerDerivativesProvider implements the `go-whosonfirst/v5/derivatives.Provider` interface
 // retrieving records from a `Spelunker` instance.
 type SpelunkerDerivativesProvider struct {
 	derivatives.Provider
 	spelunker Spelunker
 }
 
-// NewDerivativesProvider returns an implementation of the `go-whosonfirst/v4/derivatives.Provider` interface
+// NewDerivativesProvider returns an implementation of the `go-whosonfirst/v5/derivatives.Provider` interface
 // using 'sp' to retrieve records.
 func NewDerivativesProvider(sp Spelunker) derivatives.Provider {
 

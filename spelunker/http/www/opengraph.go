@@ -1,6 +1,6 @@
 package www
 
-// NOTE: This will eventually be replaced by aaronland/go-http/v4/opengraph
+// NOTE: This will eventually be replaced by aaronland/go-http/v5/opengraph
 
 // https://ogp.me/
 

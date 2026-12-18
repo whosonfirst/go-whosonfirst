@@ -7,7 +7,7 @@ import (
 	"net/http"
 
 	"github.com/aaronland/go-http/v5/maps"
-	opensearch_http "github.com/aaronland/go-http/v4/opensearch" // as in the browser search widget not the document store
+	opensearch_http "github.com/aaronland/go-http/v5/opensearch" // as in the browser search widget not the document store
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker/http/templates/javascript"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker/http/templates/text"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker/http/www"

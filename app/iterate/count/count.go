@@ -11,14 +11,14 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
-// Run will execute a command line application to count records with a `go-whosonfirst/v4/iterate.Iterator`
+// Run will execute a command line application to count records with a `go-whosonfirst/v5/iterate.Iterator`
 // instance using a default flagset.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
 }
 
-// RunWithFlagSet will execute a command line application to count records with a `go-whosonfirst/v4/iterate.Iterator`
+// RunWithFlagSet will execute a command line application to count records with a `go-whosonfirst/v5/iterate.Iterator`
 // instance using 'fs'
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 

@@ -1,6 +1,6 @@
 package database
 
-// Implement the whosonfirst/go-whosonfirst/v4/spatial.SpatialAPI interface.
+// Implement the whosonfirst/go-whosonfirst/v5/spatial.SpatialAPI interface.
 
 import (
 	"context"

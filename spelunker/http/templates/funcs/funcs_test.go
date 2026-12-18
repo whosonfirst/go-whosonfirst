@@ -3,7 +3,7 @@ package funcs
 import (
 	"testing"
 
-	"github.com/whosonfirst/spelunker/v2/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker/http"
 )
 
 func TestReplaceAll(t *testing.T) {

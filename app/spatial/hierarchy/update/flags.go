@@ -5,10 +5,12 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/sfomuseum/go-flags/flagset"
 	"github.com/sfomuseum/go-flags/multi"
 	iter_flags "github.com/whosonfirst/go-whosonfirst/v5/iterate/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/strategy"
 )
 
 var source_iterator_uris iter_flags.MultiIteratorURIFlag
@@ -20,6 +22,7 @@ var verbose bool
 
 var spatial_database_uri string
 var mapshaper_server string
+var strategy_uri string
 
 var is_current multi.MultiInt64
 var is_ceased multi.MultiInt64
@@ -49,6 +52,9 @@ func DefaultFlagSet(ctx context.Context) (*flag.FlagSet, error) {
 	// One day the functionality exposed here will be ported to Go and this won't be necessary
 
 	fs.StringVar(&mapshaper_server, "mapshaper-server", "", "A valid HTTP URI pointing to a sfomuseum/go-sfomuseum-mapshaper server endpoint.")
+
+	strategy_desc := fmt.Sprintf("A hierarchy strategy URI, used to choose the parent and hierarchies of each record. Valid schemes are: %s", strings.Join(strategy.StrategySchemes(), ", "))
+	fs.StringVar(&strategy_uri, "strategy", strategy.DefaultStrategyURI, strategy_desc)
 
 	fs.Var(&is_current, "is-current", "One or more existential flags (-1, 0, 1) to filter PIP results.")
 	fs.Var(&is_ceased, "is-ceased", "One or more existential flags (-1, 0, 1) to filter PIP results.")

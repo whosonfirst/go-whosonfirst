@@ -28,7 +28,7 @@ func IteratorURIFlagDescription() string {
 
 	valid_modes := strings.Join(modes, ", ")
 
-	desc := fmt.Sprintf("URIs take the form of {ITERATOR_URI} + \"#\" + {PIPE-SEPARATED LIST OF ITERATOR SOURCES}. Where {ITERATOR_URI} is expected to be a registered whosonfirst/go-whosonfirst/v4/iterate iterator URI and {ITERATOR SOURCES} are valid input paths for that iterator. Supported whosonfirst/go-whosonfirst/v4/iterate iterator schemes are: %s.", valid_modes)
+	desc := fmt.Sprintf("URIs take the form of {ITERATOR_URI} + \"#\" + {PIPE-SEPARATED LIST OF ITERATOR SOURCES}. Where {ITERATOR_URI} is expected to be a registered whosonfirst/go-whosonfirst/v5/iterate iterator URI and {ITERATOR SOURCES} are valid input paths for that iterator. Supported whosonfirst/go-whosonfirst/v5/iterate iterator schemes are: %s.", valid_modes)
 
 	return desc
 }

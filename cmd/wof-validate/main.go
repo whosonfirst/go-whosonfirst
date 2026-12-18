@@ -15,7 +15,7 @@ import (
 
 func main() {
 
-	iterator_uri := flag.String("iterator-uri", "repo://", "A valid whosonfirst/go-whosonfirst/v4/iterate.Iterator URI")
+	iterator_uri := flag.String("iterator-uri", "repo://", "A valid whosonfirst/go-whosonfirst/v5/iterate.Iterator URI")
 
 	check_id := flag.Bool("id", true, "Validate wof:id property.")
 	check_name := flag.Bool("name", true, "Validate wof:name property.")

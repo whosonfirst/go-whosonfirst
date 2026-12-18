@@ -8,7 +8,7 @@ import (
 	io_fs "io/fs"
 	"net/url"
 
-	"github.com/aaronland/go-http/v4/route"
+	"github.com/aaronland/go-http/v5/route"
 	"github.com/mitchellh/copystructure"
 	"github.com/sfomuseum/go-flags/flagset"
 	sfom_funcs "github.com/sfomuseum/go-template/funcs"

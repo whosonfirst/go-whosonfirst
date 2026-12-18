@@ -42,7 +42,7 @@ type idHandlerVars struct {
 type IdHandlerOptions struct {
 	// An instance implemeting the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
-	// An instance implementing the `aaronland/go-http/v4/auth.Authenticator` interface.
+	// An instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface.
 	Authenticator auth.Authenticator
 	// An `html/template.Template` instance containing the named template "id".
 	Templates *template.Template

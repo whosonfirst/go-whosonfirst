@@ -20,9 +20,9 @@ import (
 	"github.com/tidwall/gjson"
 	"github.com/whosonfirst/go-cache"
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/opensearch/client"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v4/spr"
-	"github.com/whosonfirst/spelunker/v2"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/client"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
 const scroll_duration time.Duration = 5 * time.Minute

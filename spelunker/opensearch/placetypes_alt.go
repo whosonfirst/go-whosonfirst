@@ -7,8 +7,8 @@ import (
 
 	"github.com/aaronland/go-pagination"
 	opensearchapi "github.com/opensearch-project/opensearch-go/v4/opensearchapi"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v4/spr"
-	"github.com/whosonfirst/spelunker/v2"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
 // GetAlternatePlacetypes retrieves the list of alternate placetype ("wof:placetype_alt") in an OpenSearchSpelunker index.

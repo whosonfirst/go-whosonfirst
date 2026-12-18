@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/sources"
+	"github.com/whosonfirst/go-whosonfirst/v5/sources"
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 )
@@ -58,7 +58,7 @@ func IsAPlacetype(pt string) string {
 		return "a custom placetype"
 	}
 
-	// https://github.com/whosonfirst/spelunker/v2-httpd/issues/46
+	// https://github.com/whosonfirst/go-whosonfirst/v5/spelunker-httpd/issues/46
 
 	vowels := []string{
 		"a", "e", "i", "o", "u",

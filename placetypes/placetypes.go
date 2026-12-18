@@ -162,6 +162,16 @@ func AncestorsForRoles(pt *WOFPlacetype, roles []string) []*WOFPlacetype {
 	return specification.AncestorsForRoles(pt, roles)
 }
 
+// Parents returns the direct parents of 'pt' of role "common".
+func Parents(pt *WOFPlacetype) []*WOFPlacetype {
+	return ParentsForRoles(pt, []string{COMMON_ROLE})
+}
+
+// ParentsForRoles returns the direct parents of 'pt' (one step up, unlike `AncestorsForRoles`) matching any role in 'roles'.
+func ParentsForRoles(pt *WOFPlacetype, roles []string) []*WOFPlacetype {
+	return specification.ParentsForRoles(pt, roles)
+}
+
 func isCorePlacetype(n string) bool {
 	_, exists := core_placetypes.Load(n)
 	return exists

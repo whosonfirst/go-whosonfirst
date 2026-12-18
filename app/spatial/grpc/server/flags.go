@@ -33,7 +33,7 @@ func DefaultFlagSet() (*flag.FlagSet, error) {
 	fs.IntVar(&port, "port", 8082, "The port to listen for requests on")
 
 	available_databases := database.Schemes()
-	desc_databases := fmt.Sprintf("A valid whosonfirst/go-whosonfirst/v4/spatial/data.SpatialDatabase URI. options are: %s", available_databases)
+	desc_databases := fmt.Sprintf("A valid whosonfirst/go-whosonfirst/v5/spatial/data.SpatialDatabase URI. options are: %s", available_databases)
 
 	fs.StringVar(&spatial_database_uri, "spatial-database-uri", "rtree://", desc_databases)
 

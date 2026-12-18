@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/paulmach/orb"
@@ -15,7 +16,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/geo"
-	hierarchy_filter "github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/strategy"
 	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
@@ -31,7 +32,7 @@ type PointInPolygonHierarchyResolverOptions struct {
 	// database to take the form of "{CUSTOM_PLACETYPE}#{CUSTOM_PLACETYPE_DEFINITION_URI}". This is necessary because by the time placetype filtering
 	// occurs the code is working with `whosonfirst/go-whosonfirst-spr.StandardPlacesResult` instances which only have access to a generic `Placetype`
 	// method. There is no guarantee that changing the default value of the `wof:placetype` property will not have unintended consequences so it might
-	// be easiest just to enable this flag and deal with placetype filtering in a custom `FilterSPRResultsFunc` callback. Default is false.
+	// be easiest just to enable this flag and deal with placetype filtering in a custom `strategy.Strategy`. Default is false.
 	SkipPlacetypeFilter bool
 	// Roles is an optional list of Who's On First placetype roles used to derive ancestors during point-in-polygon operations.
 	// If missing (or zero length) then all possible roles will be assumed.
@@ -100,26 +101,47 @@ func (t *PointInPolygonHierarchyResolver) SetReader(r reader.Reader) {
 	t.reader = r
 }
 
-// PointInPolygonAndUpdate will ...
-func (t *PointInPolygonHierarchyResolver) PointInPolygonAndUpdate(ctx context.Context, inputs *filter.SPRInputs, results_cb hierarchy_filter.FilterSPRResultsFunc, update_cb PointInPolygonHierarchyResolverUpdateCallback, body []byte) (bool, []byte, error) {
+// ResolveHierarchy decides what the `wof:parent_id` and `wof:hierarchy` (and related) properties of 'body' should be, without
+// changing 'body'. Steps:
+//
+//  1. Derive a centroid for 'body' and run point-in-polygon for the direct parents of its placetype, then, if nothing
+//     matched, for its further ancestors ('inputs' are applied as query filters; see `PointInPolygonContext`).
+//  2. Hand the results to 'strategy', which makes every decision.
+//
+// A nil Resolution (with a nil error) means the strategy chose to leave the record alone. Use `ResolveAndUpdate` to also
+// apply the result to the record.
+func (t *PointInPolygonHierarchyResolver) ResolveHierarchy(ctx context.Context, inputs *filter.SPRInputs, s strategy.Strategy, body []byte) (*strategy.Resolution, error) {
 
-	possible, err := t.PointInPolygon(ctx, inputs, body)
-
-	if err != nil {
-		return false, nil, fmt.Errorf("Failed to perform point in polygon operation, %w", err)
-	}
-
-	parent_spr, err := results_cb(ctx, t.reader, body, possible)
-
-	if err != nil {
-		return false, nil, fmt.Errorf("Results callback failed, %w", err)
-	}
-
-	to_assign, err := update_cb(ctx, t.reader, parent_spr)
+	c, err := t.PointInPolygonContext(ctx, inputs, body)
 
 	if err != nil {
-		return false, nil, fmt.Errorf("Update callback failed, %w", err)
+		return nil, fmt.Errorf("Failed to perform point in polygon operation, %w", err)
 	}
+
+	res, err := s.Resolve(ctx, c)
+
+	if err != nil {
+		return nil, fmt.Errorf("Strategy failed, %w", err)
+	}
+
+	if res != nil {
+		slog.Debug("Resolved hierarchy", "id", c.Id, "placetype", c.Placetype, "reason", res.Reason)
+	}
+
+	return res, nil
+}
+
+// ResolveAndUpdate calls `ResolveHierarchy` and assigns the resulting properties to 'body'. It returns whether anything
+// actually changed and the (possibly) updated body. If the strategy leaves the record alone, 'body' is returned as is.
+func (t *PointInPolygonHierarchyResolver) ResolveAndUpdate(ctx context.Context, inputs *filter.SPRInputs, s strategy.Strategy, body []byte) (bool, []byte, error) {
+
+	res, err := t.ResolveHierarchy(ctx, inputs, s, body)
+
+	if err != nil {
+		return false, nil, err
+	}
+
+	to_assign := res.Assignments()
 
 	if to_assign == nil {
 		return false, body, nil
@@ -227,7 +249,6 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonWithPoint(ctx context.Co
 
 	pt_def := t.PlacetypesDefinition
 	pt_spec := pt_def.Specification()
-	pt_uri := pt_def.URI()
 
 	pt, err := pt_spec.GetPlacetypeByName(pt_str)
 
@@ -239,19 +260,41 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonWithPoint(ctx context.Co
 
 	// Start PIP-ing the list of ancestors - stop at the first match
 
-	possible := make([]spr.StandardPlacesResult, 0)
-
 	ancestors := pt_spec.AncestorsForRoles(pt, t.roles)
 
-	// logger.Debug("Ancestors", "roles", t.roles, "ancestors", ancestors)
+	possible, err := t.pointInPolygonFirstHit(ctx, inputs, coord, ancestors)
 
-	for _, a := range ancestors {
+	if err != nil {
+		return nil, err
+	}
+
+	logger.Debug("Return possible candidates", "count", len(possible))
+	return possible, nil
+}
+
+// pointInPolygonFirstHit runs point-in-polygon for each placetype in 'pts', in order, and returns the results of the first
+// one that has any (nil if none do). 'inputs' (which may be nil) is copied, never modified.
+func (t *PointInPolygonHierarchyResolver) pointInPolygonFirstHit(ctx context.Context, inputs *filter.SPRInputs, coord *orb.Point, pts []*placetypes.WOFPlacetype) ([]spr.StandardPlacesResult, error) {
+
+	logger := slog.Default()
+	logger = logger.With("point", coord)
+
+	pt_uri := t.PlacetypesDefinition.URI()
+
+	for _, a := range pts {
 
 		pt_name := fmt.Sprintf("%s#%s", a.Name, pt_uri)
 
-		inputs.Placetypes = []string{pt_name}
+		pt_inputs := &filter.SPRInputs{}
 
-		spr_filter, err := filter.NewSPRFilterFromInputs(inputs)
+		if inputs != nil {
+			c := *inputs
+			pt_inputs = &c
+		}
+
+		pt_inputs.Placetypes = []string{pt_name}
+
+		spr_filter, err := filter.NewSPRFilterFromInputs(pt_inputs)
 
 		if err != nil {
 			return nil, fmt.Errorf("Failed to create SPR filter from input, %v", err)
@@ -262,8 +305,6 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonWithPoint(ctx context.Co
 		t2 := time.Now()
 
 		rsp, err := t.Database.PointInPolygon(ctx, coord, spr_filter)
-
-		logger = logger.With(pt_name, time.Since(t2))
 
 		if err != nil {
 			return nil, fmt.Errorf("Failed to point in polygon for %v, %v", coord, err)
@@ -278,21 +319,186 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonWithPoint(ctx context.Co
 		results := rsp.Results()
 		count := len(results)
 
-		logger.Debug("Point in polygon results after input filtering", "placetype", pt_name, "count", count)
+		logger.Debug("Point in polygon results after input filtering", "placetype", pt_name, "count", count, "elapsed", time.Since(t2))
 
 		if count == 0 {
 			continue
 		}
 
-		possible = results
-
-		// Something something something filter here something something something
-
-		break
+		return results, nil
 	}
 
-	logger.Debug("Return possible candidates", "count", len(possible))
-	return possible, nil
+	return nil, nil
+}
+
+// PointInPolygonContext builds the `strategy.Context` for 'body': the record's identity plus the point-in-polygon results
+// that strategies choose from. It is what `ResolveHierarchy` hands to a strategy; it is exported so that custom code can
+// inspect, or reuse, the same inputs.
+//
+// Unless the resolver was created with `SkipPlacetypeFilter` the lookup has two stages, mirroring the Python code:
+//
+//  1. DIRECT PARENTS: the placetypes one step above the record's (`placetypes.ParentsForRoles`, in the specification's order
+//     of preference). The first placetype with any hits wins and its hits become both `Parents` and `Candidates`.
+//  2. ANCESTORS: only if stage 1 found nothing, the remaining further-up placetypes (`AncestorsForRoles`, nearest first;
+//     again the first with hits wins). Those hits are `Candidates` only and `Parents` is left empty.
+//
+// `ParentsEvaluated` is true after either stage. With `SkipPlacetypeFilter` there is a single unfiltered query, `Parents`
+// is empty and `ParentsEvaluated` is false. 'inputs' (which may be nil) is copied, never modified.
+func (t *PointInPolygonHierarchyResolver) PointInPolygonContext(ctx context.Context, inputs *filter.SPRInputs, body []byte) (*strategy.Context, error) {
+
+	centroid, err := t.PointInPolygonCentroid(ctx, body)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to derive centroid, %w", err)
+	}
+
+	coord, err := geo.NewCoordinate(centroid.X(), centroid.Y())
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to create new coordinate, %w", err)
+	}
+
+	pt_def := t.PlacetypesDefinition
+
+	c := &strategy.Context{
+		Id:        gjson.GetBytes(body, "properties.wof:id").Int(),
+		Placetype: gjson.GetBytes(body, fmt.Sprintf("properties.%s", pt_def.Property())).String(),
+		Body:      body,
+		Reader:    t.reader,
+		PIP:       t.PointInPolygonFunc(inputs),
+	}
+
+	if t.skip_placetype_filter {
+
+		if inputs == nil {
+			inputs = &filter.SPRInputs{}
+		}
+
+		possible, err := t.PointInPolygonWithPoint(ctx, inputs, coord, "")
+
+		if err != nil {
+			return nil, err
+		}
+
+		c.Candidates = possible
+		return c, nil
+	}
+
+	if c.Placetype == "" {
+		return nil, fmt.Errorf("Missing properties.%s property", pt_def.Property())
+	}
+
+	pt_spec := pt_def.Specification()
+
+	pt, err := pt_spec.GetPlacetypeByName(c.Placetype)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to create new placetype for '%s', %w", c.Placetype, err)
+	}
+
+	parent_pts := pt_spec.ParentsForRoles(pt, t.roles)
+
+	parents, err := t.pointInPolygonFirstHit(ctx, inputs, coord, parent_pts)
+
+	if err != nil {
+		return nil, err
+	}
+
+	c.ParentsEvaluated = true
+
+	if len(parents) > 0 {
+		c.Parents = parents
+		c.Candidates = parents
+		return c, nil
+	}
+
+	// Don't repeat the queries that stage 1 already ran.
+
+	ancestor_pts := make([]*placetypes.WOFPlacetype, 0)
+
+	for _, a := range pt_spec.AncestorsForRoles(pt, t.roles) {
+
+		is_parent := slices.ContainsFunc(parent_pts, func(p *placetypes.WOFPlacetype) bool {
+			return p.Id == a.Id
+		})
+
+		if !is_parent {
+			ancestor_pts = append(ancestor_pts, a)
+		}
+	}
+
+	candidates, err := t.pointInPolygonFirstHit(ctx, inputs, coord, ancestor_pts)
+
+	if err != nil {
+		return nil, err
+	}
+
+	c.Candidates = candidates
+	return c, nil
+}
+
+// PointInPolygonForPlacetype performs a point-in-polygon operation for the centroid of 'body' using 'inputs' as query filters
+// and restricted to records of exactly 'placetype' (ancestors are not walked). 'inputs' is not modified.
+//
+// Contrast with `PointInPolygon`/`PointInPolygonWithPoint`, which take the record's placetype and then walk UP its ancestors,
+// stopping at the first placetype that has any hits. This method asks one precise question ("which counties contain this
+// record?") and is what the "whosonfirst://" strategy uses (through `strategy.Context.PIP`) to trim counties. Unlike those methods it ignores
+// `SkipPlacetypeFilter` and the configured roles: the placetype is always applied.
+//
+// 'placetype' is a bare name such as "county"; this method appends "#{placetypes definition URI}" as the rest of the
+// package does. A nil 'inputs' means no extra filters. An empty (non-nil, nil-error) result means nothing contains the point.
+func (t *PointInPolygonHierarchyResolver) PointInPolygonForPlacetype(ctx context.Context, inputs *filter.SPRInputs, body []byte, placetype string) ([]spr.StandardPlacesResult, error) {
+
+	centroid, err := t.PointInPolygonCentroid(ctx, body)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to derive centroid, %w", err)
+	}
+
+	coord, err := geo.NewCoordinate(centroid.X(), centroid.Y())
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to create new coordinate, %w", err)
+	}
+
+	// Shallow-copy 'inputs' because we overwrite Placetypes below and callers (and PointInPolygonWithPoint, which
+	// mutates its inputs) may share one SPRInputs across many records.
+	pt_inputs := &filter.SPRInputs{}
+
+	if inputs != nil {
+		c := *inputs
+		pt_inputs = &c
+	}
+
+	pt_inputs.Placetypes = []string{fmt.Sprintf("%s#%s", placetype, t.PlacetypesDefinition.URI())}
+
+	spr_filter, err := filter.NewSPRFilterFromInputs(pt_inputs)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to create SPR filter from input, %w", err)
+	}
+
+	rsp, err := t.Database.PointInPolygon(ctx, coord, spr_filter)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to point in polygon for %v, %w", coord, err)
+	}
+
+	if rsp == nil {
+		return nil, fmt.Errorf("Failed to point in polygon for %v, null response", coord)
+	}
+
+	return rsp.Results(), nil
+}
+
+// PointInPolygonFunc returns a `strategy.PointInPolygonFunc` that uses 'inputs' as query filters. It is a thin adapter over
+// `PointInPolygonForPlacetype` and is what `PointInPolygonContext` puts in `strategy.Context.PIP`; it is exported for
+// code that calls a strategy directly, outside the resolver.
+func (t *PointInPolygonHierarchyResolver) PointInPolygonFunc(inputs *filter.SPRInputs) strategy.PointInPolygonFunc {
+
+	return func(ctx context.Context, body []byte, placetype string) ([]spr.StandardPlacesResult, error) {
+		return t.PointInPolygonForPlacetype(ctx, inputs, body, placetype)
+	}
 }
 
 // PointInPolygonCentroid derives an *orb.Point (or "centroid") to use for point-in-polygon operations.
@@ -320,16 +526,17 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonCentroid(ctx context.Con
 		key_lat := fmt.Sprintf("%s:latitude", prefix)
 		key_lon := fmt.Sprintf("%s:longitude", prefix)
 
-		lat, ok_lat := props[key_lat]
-		lon, ok_lon := props[key_lon]
+		lat, ok_lat := props[key_lat].(float64)
+		lon, ok_lon := props[key_lon].(float64)
 
-		if !ok_lat || ok_lon {
+		if !ok_lat || !ok_lon {
 			continue
 		}
 
+		// orb points are (x, y) == (longitude, latitude)
 		pt := &orb.Point{
-			lat.(float64),
-			lon.(float64),
+			lon,
+			lat,
 		}
 
 		return pt, nil
@@ -367,7 +574,7 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonCentroid(ctx context.Con
 		candidate = geojson.NewFeature(pt)
 
 	default:
-		return nil, fmt.Errorf("Unsupported type '%v'", t)
+		return nil, fmt.Errorf("Unsupported type '%v'", geojson_type)
 	}
 
 	pt := candidate.Geometry.(orb.Point)

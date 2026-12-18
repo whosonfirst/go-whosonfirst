@@ -20,7 +20,7 @@ type templateHandlerVars struct {
 
 // TemplateHandlerOptions  defines configuration options for the `TemplateHandler` method.
 type TemplateHandlerOptions struct {
-	// An instance implementing the `aaronland/go-http/v4/auth.Authenticator` interface.
+	// An instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface.
 	Authenticator auth.Authenticator
 	// An `html/template.Template` instance containing the named template defined in the `TemplateName` property.
 	Templates *template.Template

@@ -392,6 +392,47 @@ func (spec *WOFPlacetypeSpecification) AncestorsForRoles(pt *WOFPlacetype, roles
 	return ancestors
 }
 
+// Parents returns the direct parents of 'pt' of role "common", in the specification's order of preference.
+func (spec *WOFPlacetypeSpecification) Parents(pt *WOFPlacetype) []*WOFPlacetype {
+	return spec.ParentsForRoles(pt, []string{COMMON_ROLE})
+}
+
+// ParentsForRoles returns the direct parents of 'pt' (one step up, not the full ancestry) matching any role in 'roles'.
+// Order follows the `Parent` property of 'pt', which is a preference order (for example a neighbourhood's
+// parents are macrohood, borough, locality). Parent IDs that are not in the specification are skipped.
+func (spec *WOFPlacetypeSpecification) ParentsForRoles(pt *WOFPlacetype, roles []string) []*WOFPlacetype {
+
+	spec.ensureIndexingRelationshipsComplete()
+
+	key := fmt.Sprintf("%d_parents_%s", pt.Id, strings.Join(roles, "-"))
+
+	v, ok := spec.relationships.Load(key)
+
+	if ok {
+		return v.([]*WOFPlacetype)
+	}
+
+	parents := make([]*WOFPlacetype, 0)
+
+	for _, id := range pt.Parent {
+
+		parent, err := spec.GetPlacetypeById(id)
+
+		if err != nil || parent == nil {
+			continue
+		}
+
+		if !slices.Contains(roles, parent.Role) {
+			continue
+		}
+
+		parents = append(parents, parent)
+	}
+
+	spec.relationships.Store(key, parents)
+	return parents
+}
+
 // Descendants returns the descendants of role "common" for 'pt'.
 func (spec *WOFPlacetypeSpecification) Descendants(pt *WOFPlacetype) []*WOFPlacetype {
 	return spec.DescendantsForRoles(pt, []string{COMMON_ROLE})

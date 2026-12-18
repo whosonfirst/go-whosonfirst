@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/aaronland/go-http-maps/v2"
+	"github.com/aaronland/go-http/v5/maps"
 	"github.com/sfomuseum/go-flags/flagset"
 )
 

@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/aaronland/go-pagination"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v4/spr"
-	"github.com/whosonfirst/spelunker/v2"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
 // GetTags retrieves the list of unique tags in a Spelunker index in an OpenSearchSpelunker index.

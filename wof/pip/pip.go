@@ -29,7 +29,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy"
-	hierarchy_filter "github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/strategy"
 	"github.com/whosonfirst/go-whosonfirst/v5/wof"
 	"github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
 	"github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
@@ -49,12 +49,10 @@ type RunOptions struct {
 	Placetype string
 	// Resolver is a `PointInPolygonHierarchyResolver` instance which is what manages all the point-in-polygon operations and related decision making.
 	Resolver *hierarchy.PointInPolygonHierarchyResolver
-	// ResultsFunc is function used to derive a single `spr.StandardPlacesResult` from a list of `spr.StandardPlacesResult` instances (point-in-polygon candidates).
-	ResultsFunc hierarchy_filter.FilterSPRResultsFunc
+	// Strategy chooses the parent and hierarchies for each record. If nil, the default ("whosonfirst://") strategy is used.
+	Strategy strategy.Strategy
 	// InputFilters are filterd used to limits the point-in-polygon candidates to consider.
 	InputFilters *filter.SPRInputs
-	// UpdateCallback is a function definition for a custom callback to convert point-in-polygon candidates in to a dictionary of properties containining hierarchy information
-	UpdateCallback hierarchy.PointInPolygonHierarchyResolverUpdateCallback
 }
 
 // PointInPolygonCommand is the wof.Command that performs point-in-polygon and wof:hierarchy updates on records.
@@ -102,20 +100,19 @@ func (c *PointInPolygonCommand) Run(ctx context.Context, args []string) error {
 
 	input_filters := &filter.SPRInputs{}
 
-	// To do: Implement Who's On First hierarchy rules
+	strat, err := strategy.NewStrategy(ctx, strategy_uri)
 
-	results_func := hierarchy_filter.FirstButForgivingSPRResultsFunc
-
-	update_cb := hierarchy.DefaultPointInPolygonHierarchyResolverUpdateCallback()
+	if err != nil {
+		return fmt.Errorf("Failed to create strategy for '%s', %w", strategy_uri, err)
+	}
 
 	opts := &RunOptions{
-		URIs:           uris,
-		Stdout:         stdout,
-		Placetype:      placetype,
-		Resolver:       resolver,
-		ResultsFunc:    results_func,
-		InputFilters:   input_filters,
-		UpdateCallback: update_cb,
+		URIs:         uris,
+		Stdout:       stdout,
+		Placetype:    placetype,
+		Resolver:     resolver,
+		Strategy:     strat,
+		InputFilters: input_filters,
 	}
 
 	if exportify {
@@ -136,6 +133,19 @@ func (c *PointInPolygonCommand) Run(ctx context.Context, args []string) error {
 // RunWithOptions performs point-in-polygon operations on each record in 'opts.URIs' and, if the record changed,
 // writes it (optionally exported) back to its URI or to STDOUT if 'opts.Stdout' is true.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
+
+	strat := opts.Strategy
+
+	if strat == nil {
+
+		s, err := strategy.NewStrategy(ctx, strategy.DefaultStrategyURI)
+
+		if err != nil {
+			return fmt.Errorf("Failed to create default strategy, %w", err)
+		}
+
+		strat = s
+	}
 
 	for _, uri := range opts.URIs {
 
@@ -164,7 +174,7 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 			}
 		}
 
-		has_changed, new_body, err := opts.Resolver.PointInPolygonAndUpdate(ctx, opts.InputFilters, opts.ResultsFunc, opts.UpdateCallback, body)
+		has_changed, new_body, err := opts.Resolver.ResolveAndUpdate(ctx, opts.InputFilters, strat, body)
 
 		if err != nil {
 			return fmt.Errorf("Failed to perform point in polygon operation, %w", err)

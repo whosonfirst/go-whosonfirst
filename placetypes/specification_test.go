@@ -1,6 +1,7 @@
 package placetypes
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/dominikbraun/graph"
@@ -24,6 +25,56 @@ func TestGraphPlacetypes(t *testing.T) {
 
 	if err != nil {
 		t.Fatalf("Failed to sort placetypes graph, %v", err)
+	}
+}
+
+func TestParentsForRoles(t *testing.T) {
+
+	spec, err := DefaultWOFPlacetypeSpecification()
+
+	if err != nil {
+		t.Fatalf("Failed to load default WOF placetype specification, %v", err)
+	}
+
+	names := func(pts []*WOFPlacetype) []string {
+		n := make([]string, len(pts))
+		for i, pt := range pts {
+			n[i] = pt.Name
+		}
+		return n
+	}
+
+	tests := []struct {
+		placetype string
+		roles     []string
+		expected  []string
+	}{
+		{"neighbourhood", []string{"common"}, []string{"locality"}},
+		{"neighbourhood", []string{"common", "common_optional"}, []string{"borough", "locality"}},
+		{"neighbourhood", []string{"common", "common_optional", "optional"}, []string{"macrohood", "borough", "locality"}},
+		{"planet", []string{"common", "common_optional", "optional"}, []string{}},
+	}
+
+	for _, test := range tests {
+
+		pt, err := spec.GetPlacetypeByName(test.placetype)
+
+		if err != nil {
+			t.Fatalf("Failed to get placetype %s, %v", test.placetype, err)
+		}
+
+		got := names(spec.ParentsForRoles(pt, test.roles))
+
+		if strings.Join(got, ",") != strings.Join(test.expected, ",") {
+			t.Fatalf("Unexpected parents for %s %v: %v (expected %v)", test.placetype, test.roles, got, test.expected)
+		}
+	}
+
+	// A parent ID missing from the specification must be skipped, not panic.
+	orphan := &WOFPlacetype{Id: 1, Name: "orphan", Role: "common", Parent: []int64{-999}}
+
+	if len(spec.ParentsForRoles(orphan, []string{"common"})) != 0 {
+		t.Fatalf("Expected no parents for orphan")
 	}
 }
 

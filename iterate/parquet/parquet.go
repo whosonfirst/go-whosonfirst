@@ -29,7 +29,7 @@ func init() {
 }
 
 // ParquetIterator implements the `Iterator` interface for crawling records in Parquet files produced
-// by the `whosonfirst/go-whosonfirst/v4/parquet.ParquetWriter` methods.
+// by the `whosonfirst/go-whosonfirst/v5/parquet.ParquetWriter` methods.
 type ParquetIterator struct {
 	iterate.Iterator
 	// The count of documents that have been processed so far.

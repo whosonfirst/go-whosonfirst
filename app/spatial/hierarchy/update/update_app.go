@@ -11,7 +11,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy"
-	hierarchy_filter "github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/strategy"
 	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/writer"
 	"github.com/whosonfirst/go-writer/v3"
 )
@@ -20,13 +20,12 @@ import (
 // database and updating the hierarchies of (n) files derived from an iterator including
 // writing (publishing) the updated records.
 type updateApplication struct {
-	resolver            *hierarchy.PointInPolygonHierarchyResolver
-	writer              writer.Writer
-	exporter            export.Exporter
-	spatial_db          database.SpatialDatabase
-	sprResultsFunc      hierarchy_filter.FilterSPRResultsFunc
-	sprFilterInputs     *filter.SPRInputs
-	hierarchyUpdateFunc hierarchy.PointInPolygonHierarchyResolverUpdateCallback
+	resolver        *hierarchy.PointInPolygonHierarchyResolver
+	writer          writer.Writer
+	exporter        export.Exporter
+	spatial_db      database.SpatialDatabase
+	strategy        strategy.Strategy
+	sprFilterInputs *filter.SPRInputs
 }
 
 func (app *updateApplication) Run(ctx context.Context, sources map[string][]string, targets map[string][]string) error {
@@ -109,7 +108,7 @@ func (app *updateApplication) Run(ctx context.Context, sources map[string][]stri
 	return app.writer.Close(ctx)
 }
 
-// UpdateAndPublishFeature will invoke the `PointInPolygonAndUpdate` method using the `hierarchy.PointInPolygonHierarchyResolver` instance
+// UpdateAndPublishFeature will invoke the `ResolveAndUpdate` method using the `hierarchy.PointInPolygonHierarchyResolver` instance
 // associated with 'app' using 'body' as its input. If successful and there are changes the result will be published using the `PublishFeature`
 // method.
 func (app *updateApplication) updateAndPublishFeature(ctx context.Context, body []byte) ([]byte, error) {
@@ -143,9 +142,9 @@ func (app *updateApplication) updateAndPublishFeature(ctx context.Context, body 
 	return new_body, nil
 }
 
-// UpdateFeature will invoke the `PointInPolygonAndUpdate` method using the `hierarchy.PointInPolygonHierarchyResolver` instance
+// UpdateFeature will invoke the `ResolveAndUpdate` method using the `hierarchy.PointInPolygonHierarchyResolver` instance
 // associated with 'app' using 'body' as its input.
 func (app *updateApplication) updateFeature(ctx context.Context, body []byte) (bool, []byte, error) {
 
-	return app.resolver.PointInPolygonAndUpdate(ctx, app.sprFilterInputs, app.sprResultsFunc, app.hierarchyUpdateFunc, body)
+	return app.resolver.ResolveAndUpdate(ctx, app.sprFilterInputs, app.strategy, body)
 }

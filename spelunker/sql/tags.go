@@ -1,15 +1,15 @@
 package sql
 
 // Tags are not currently indexed in any SQL tables
-// https://github.com/whosonfirst/go-whosonfirst/v4/sql/tree/main/tables
-// https://github.com/whosonfirst/go-whosonfirst/v4/sqlite-features/tree/main/tables
+// https://github.com/whosonfirst/go-whosonfirst/v5/sql/tree/main/tables
+// https://github.com/whosonfirst/go-whosonfirst/v5/sqlite-features/tree/main/tables
 
 import (
 	"context"
 
 	"github.com/aaronland/go-pagination"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v4/spr"
-	"github.com/whosonfirst/spelunker/v2"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
 // GetTags retrieves the list of unique tags in a Spelunker index in a SQLSpelunker database.

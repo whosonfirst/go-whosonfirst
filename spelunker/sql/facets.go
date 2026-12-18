@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/whosonfirst/spelunker/v2"
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
 func (s *SQLSpelunker) facetLabel(f *spelunker.Facet) string {

@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/database/opensearch/document"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/sql/tables"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v4/spr"
-	spr "github.com/whosonfirst/go-whosonfirst/v4/spr/sqlite"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
-	"github.com/whosonfirst/spelunker/v2"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/document"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
+	spr "github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
 // GetRecordForId retrieves properties (or more specifically the "document") for a given ID in a SQLSpelunker database.

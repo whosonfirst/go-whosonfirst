@@ -329,6 +329,24 @@ func NewMultiPolygonXYZM(xyzms ...[][]float64) MultiPolygon {
 	return multiPolygonFromCoords(xyzms, DimXYZM)
 }
 
+// NewEnvelopeXY builds a new [Envelope] from x and y coordinates, x1, y1, x2,
+// y2, ..., xn, yn. The result is the smallest [Envelope] containing all of
+// those coordinates. If the number of coordinates is not a multiple of 2 the
+// function will panic.
+//
+// It doesn't perform any validation on the result. The [Envelope.Validate] method can be
+// used to check the validity of the result if needed.
+func NewEnvelopeXY(xys ...float64) Envelope {
+	if len(xys)%2 != 0 {
+		panic("geom: coordinate arguments to NewEnvelopeXY must have a length that is a multiple of 2")
+	}
+	var env Envelope
+	for i := 0; i < len(xys); i += 2 {
+		env = env.ExpandToIncludeXY(XY{xys[i], xys[i+1]})
+	}
+	return env
+}
+
 func clone1DFloat64s(src []float64) []float64 {
 	// TODO: Use slices.Clone once on Go 1.21.
 	if len(src) == 0 {

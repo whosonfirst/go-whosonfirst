@@ -140,10 +140,6 @@ const (
 
 	UserAgentFeatureCredentialsProfileLogin = "AC"
 	UserAgentFeatureCredentialsLogin        = "AD"
-
-	UserAgentFeatureS3CustomPartSize   = "AX"
-	UserAgentFeatureS3FilePath         = "Ab"
-	UserAgentFeatureS3TransferDirectIO = "Ai"
 )
 
 var credentialSourceToFeature = map[aws.CredentialSource]UserAgentFeature{

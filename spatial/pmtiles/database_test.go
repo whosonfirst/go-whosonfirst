@@ -50,6 +50,13 @@ func TestDatabase(t *testing.T) {
 	}
 }
 
+func skipIfLFSPointer(t *testing.T, path string) {
+	t.Helper()
+	if data, err := os.ReadFile(path); err == nil && strings.HasPrefix(string(data), "version https://git-lfs.github.com/spec/v1") {
+		t.Skipf("Skipping %s: %s is a Git LFS pointer (run `git lfs pull`)", t.Name(), path)
+	}
+}
+
 func TestPointInPolygon(t *testing.T) {
 
 	rel_path := "fixtures/sf.pmtiles"
@@ -58,6 +65,8 @@ func TestPointInPolygon(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to derive absolute path for %s, %v", rel_path, err)
 	}
+
+	skipIfLFSPointer(t, abs_path)
 
 	root := filepath.Dir(abs_path)
 	fname := filepath.Base(abs_path)
@@ -127,6 +136,8 @@ func TestIntersects(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to derive absolute path for %s, %v", rel_path, err)
 	}
+
+	skipIfLFSPointer(t, abs_path)
 
 	root := filepath.Dir(abs_path)
 	fname := filepath.Base(abs_path)

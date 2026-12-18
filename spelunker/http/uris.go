@@ -14,15 +14,15 @@ import (
 type URIs struct {
 	// Id defines the URI for individual records.
 	Id string `json:"id"`
-	// Id defines the URI for individual alternate geometry records.
+	// IdAlt defines zero or more alternate URIs for individual alternate geometry records.
 	IdAlt []string `json:"id_alt"`
 	// Concordances defines the URI for all the concordances (across all records).
 	Concordances string `json:"concordances"`
-	// ConcordancesNS defines the URI for all the concordances with a given namespace.
+	// ConcordanceNS defines the URI for all the concordances with a given namespace.
 	ConcordanceNS string `json:"concordance_ns"`
-	// ConcordancesNSPred defines the URI for all the concordances with a given namespace and predicate pair.
+	// ConcordanceNSPred defines the URI for all the concordances with a given namespace and predicate pair.
 	ConcordanceNSPred string `json:"concordance_ns_pred"`
-	// ConcordancesTriple defines the URI for all the concordances with a fully-qualified concordance (ns:pred=value).
+	// ConcordanceTriple defines the URI for all the concordances with a fully-qualified concordance (ns:pred=value).
 	ConcordanceTriple string `json:"concordance_triple"`
 	// Descendants defines the URI for all the descendants of a given record.
 	Descendants string `json:"descendants"`
@@ -32,25 +32,25 @@ type URIs struct {
 	Index string `json:"index"`
 	// Placetypes defines the URI for all the placetypes.
 	Placetypes string `json:"placetypes"`
-	// Placetypes defines the URI for all the record with a given placetype.
+	// Placetype defines the URI for all the records with a given placetype.
 	Placetype string `json:"placetype"`
-	// Placetypes defines the URI for all the records "visiting" Null Island (have a lat,lon of "0.0, 0.0").
+	// NullIsland defines the URI for all the records "visiting" Null Island (have a lat,lon of "0.0, 0.0").
 	NullIsland string `json:"nullisland"`
-	// Recent defined the URI for all the records that have been updated within a given time period.
+	// Recent defines the URI for all the records that have been updated within a given time period.
 	Recent string `json:"recent"`
 	// RecentAlt defines zero or more alternate URIs to display records that have been updated within a given time period.
 	RecentAlt []string `json:"recent_alt"`
 	// Search defines the URI for searching the Spelunker.
 	Search string `json:"search"`
-	// About defined the URI for an "about the Spelunker" page.
+	// About defines the URI for an "about the Spelunker" page.
 	About string `json:"about"`
-	// OpenSearch defines the URI for the OpenSearch browser plugin (search) definition..
+	// OpenSearch defines the URI for the OpenSearch browser plugin (search) definition.
 	OpenSearch string `json:"opensearch"`
 
 	// ConcordanceNSFaceted defines the URI for the API endpoint to return faceted results for a given namespace.
-	ConcordanceNSFaceted string `json:"concordance_ns"`
+	ConcordanceNSFaceted string `json:"concordance_ns_faceted"`
 	// ConcordanceNSPredFaceted defines the URI for the API endpoint to return faceted results for a namespace and predicate pair.
-	ConcordanceNSPredFaceted string `json:"concordance_ns_pred"`
+	ConcordanceNSPredFaceted string `json:"concordance_ns_pred_faceted"`
 	// ConcordanceTripleFaceted defines the URI for the API endpoint to return faceted results for a concordance (ns:pred=value).
 	ConcordanceTripleFaceted string `json:"concordance_triple_faceted"`
 	// DescendantsFaceted defines the URI for the API endpoint to return faceted results for the descendants of a given record.
@@ -59,17 +59,17 @@ type URIs struct {
 	FindingAid string `json:"finding_aid"`
 	// GeoJSON defines the URI for the API endpoint to render a Who's On First record as a GeoJSON Feature.
 	GeoJSON string `json:"geojson"`
-	// GeoJSON defines zero or more URIs for alternate API endpoints to render a Who's On First record as a GeoJSON Feature.
+	// GeoJSONAlt defines zero or more URIs for alternate API endpoints to render a Who's On First record as a GeoJSON Feature.
 	GeoJSONAlt []string `json:"geojson_alt"`
-	// GeoJSON defines the URI for the API endpoint to render a Who's On First record as a GeoJSON-LD Feature.
+	// GeoJSONLD defines the URI for the API endpoint to render a Who's On First record as a GeoJSON-LD Feature.
 	GeoJSONLD string `json:"geojsonld"`
-	// GeoJSON defines zero or more URIs for alternate API endpoints to render a Who's On First record as a GeoJSON-LD Feature.
+	// GeoJSONLDAlt defines zero or more URIs for alternate API endpoints to render a Who's On First record as a GeoJSON-LD Feature.
 	GeoJSONLDAlt []string `json:"geojsonld_alt"`
 	// NavPlace defines the URI to render a Who's On First record as a IIIF NavPlace document.
 	NavPlace string `json:"navplace"`
-	// GeoJSON defines zero or more URIs for alternate API endpoints to render a Who's On First record as a IIIF NavPlace Feature.
+	// NavPlaceAlt defines zero or more URIs for alternate API endpoints to render a Who's On First record as a IIIF NavPlace Feature.
 	NavPlaceAlt []string `json:"navplace_alt"`
-	// NullIslandFaceted defines the URI for the API endpoint to return faceted results for Who's Of First records "visiting" Null Island (have lat,lon coordinates of "0.0,0.0").
+	// NullIslandFaceted defines the URI for the API endpoint to return faceted results for Who's On First records "visiting" Null Island (have lat,lon coordinates of "0.0,0.0").
 	NullIslandFaceted string `json:"nullisland_faceted"`
 	// PlacetypeFaceted defines the URI for the API endpoint to return faceted results for records with a specific placetype.
 	PlacetypeFaceted string `json:"placetype_faceted"`
@@ -77,15 +77,15 @@ type URIs struct {
 	RecentFaceted string `json:"recent_faceted"`
 	// SearchFaceted defines the URI for the API endpoint to return faceted results for a search query.
 	SearchFaceted string `json:"search_faceted"`
-	// Select defines the URIs to emit specific properties in a a Who's On First record.
+	// Select defines the URIs to emit specific properties in a Who's On First record.
 	Select string `json:"select"`
-	// SelectAlt defines zero or more URIs for alternate API endpoints to emit specific properties in a a Who's On First record.
+	// SelectAlt defines zero or more URIs for alternate API endpoints to emit specific properties in a Who's On First record.
 	SelectAlt []string `json:"select_alt"`
 	// SPR defines the URI to render a Who's On First record as a Standard Places Response (SPR) document.
 	SPR string `json:"spr"`
-	// SPRAlt defines zero or more URIs for alternate API endpoints to a Who's On First record as a Standard Places Response (SPR) document.
+	// SPRAlt defines zero or more URIs for alternate API endpoints to render a Who's On First record as a Standard Places Response (SPR) document.
 	SPRAlt []string `json:"spr_alt"`
-	// SPR defines the URI to render a Who's On First record as an SVG document.
+	// SVG defines the URI to render a Who's On First record as an SVG document.
 	SVG string `json:"svg"`
 	// SVGAlt defines zero or more URIs for alternate API endpoints to a Who's On First record as an SVG document.
 	SVGAlt []string `json:"svg_alt"`

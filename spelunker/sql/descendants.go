@@ -165,7 +165,11 @@ func (s *SQLSpelunker) GetDescendantsFaceted(ctx context.Context, id int64, filt
 
 	for idx, f := range facets {
 
-		q := s.descendantsQueryFacetStatement(ctx, f, q_where)
+		q, err := s.descendantsQueryFacetStatement(ctx, f, q_where)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to derive facet statement, %w", err)
+		}
 
 		// slog.Info("FACET", "q", q, "args", q_args)
 
@@ -274,15 +278,19 @@ func (s *SQLSpelunker) descendantsQueryCountStatement(ctx context.Context, where
 	return s.descendantsQueryStatement(ctx, cols, where)
 }
 
-func (s *SQLSpelunker) descendantsQueryFacetStatement(ctx context.Context, facet *spelunker.Facet, where []string) string {
+func (s *SQLSpelunker) descendantsQueryFacetStatement(ctx context.Context, facet *spelunker.Facet, where []string) (string, error) {
 
-	facet_label := s.facetLabel(facet)
+	facet_label, err := s.facetLabel(facet)
+
+	if err != nil {
+		return "", err
+	}
 
 	cols := []string{
-		fmt.Sprintf("%s.%s AS %s", tables.SPR_TABLE_NAME, facet_label, facet),
+		fmt.Sprintf("%s.%s AS %s", tables.SPR_TABLE_NAME, facet_label, facet_label),
 		fmt.Sprintf("COUNT(%s.id) AS count", tables.SPR_TABLE_NAME),
 	}
 
 	q := s.descendantsQueryStatement(ctx, cols, where)
-	return fmt.Sprintf("%s GROUP BY %s.%s ORDER BY count DESC", q, tables.SPR_TABLE_NAME, facet_label)
+	return fmt.Sprintf("%s GROUP BY %s.%s ORDER BY count DESC", q, tables.SPR_TABLE_NAME, facet_label), nil
 }

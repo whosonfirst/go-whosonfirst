@@ -32,7 +32,8 @@ func (s *SQLSpelunker) queryCount(ctx context.Context, col string, q string, arg
 	err := row.Scan(&count)
 
 	if err != nil {
-		return 0, fmt.Errorf("Failed to execute count query '%s', %w", count_query, err)
+		slog.Error("Failed to execute count query", "query", count_query, "error", err)
+		return 0, fmt.Errorf("Failed to execute count query, %w", err)
 	}
 
 	return count, nil
@@ -80,11 +81,11 @@ func (s *SQLSpelunker) querySPR(ctx context.Context, pg_opts pagination.Options,
 		where = fmt.Sprintf("%s LIMIT %d OFFSET %d", where, limit, offset)
 	}
 
-	pg_ch := make(chan pagination.Results)
-	results_ch := make(chan wof_spr.StandardPlacesResults)
+	pg_ch := make(chan pagination.Results, 1)
+	results_ch := make(chan wof_spr.StandardPlacesResults, 1)
 
-	done_ch := make(chan bool)
-	err_ch := make(chan error)
+	done_ch := make(chan bool, 2)
+	err_ch := make(chan error, 2)
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -131,19 +132,19 @@ func (s *SQLSpelunker) querySPR(ctx context.Context, pg_opts pagination.Options,
 		rows, err := s.db.QueryContext(ctx, results_q, args...)
 
 		if err != nil {
-			err_ch <- fmt.Errorf("Failed to query where '%s', %w", results_q, err)
+			slog.Error("Failed to query SPR", "query", results_q, "error", err)
+			err_ch <- fmt.Errorf("Failed to execute query, %w", err)
 			return
 		}
+
+		defer rows.Close()
 
 		results := make([]wof_spr.StandardPlacesResult, 0)
 
 		for rows.Next() {
 
-			select {
-			case <-ctx.Done():
+			if ctx.Err() != nil {
 				break
-			default:
-				// pass
 			}
 
 			spr_row, err := spr.RetrieveSPRWithRows(ctx, rows)
@@ -227,11 +228,11 @@ func (s *SQLSpelunker) querySearchDo(ctx context.Context, pg_opts pagination.Opt
 		q = fmt.Sprintf("%s LIMIT %d OFFSET %d", q, limit, offset)
 	}
 
-	pg_ch := make(chan pagination.Results)
+	pg_ch := make(chan pagination.Results, 1)
 	id_ch := make(chan int64)
 
-	done_ch := make(chan bool)
-	err_ch := make(chan error)
+	done_ch := make(chan bool, 2)
+	err_ch := make(chan error, 2)
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -272,17 +273,17 @@ func (s *SQLSpelunker) querySearchDo(ctx context.Context, pg_opts pagination.Opt
 		rows, err := s.db.QueryContext(ctx, q, args...)
 
 		if err != nil {
-			err_ch <- fmt.Errorf("Failed to query where '%s', %w", q, err)
+			slog.Error("Failed to execute search query", "query", q, "error", err)
+			err_ch <- fmt.Errorf("Failed to execute search query, %w", err)
 			return
 		}
 
+		defer rows.Close()
+
 		for rows.Next() {
 
-			select {
-			case <-ctx.Done():
+			if ctx.Err() != nil {
 				break
-			default:
-				// pass
 			}
 
 			var id int64
@@ -293,7 +294,11 @@ func (s *SQLSpelunker) querySearchDo(ctx context.Context, pg_opts pagination.Opt
 				return
 			}
 
-			id_ch <- id
+			select {
+			case id_ch <- id:
+			case <-ctx.Done():
+				return
+			}
 		}
 
 		err = rows.Close()
@@ -349,7 +354,11 @@ func (s *SQLSpelunker) assignFilters(where []string, args []any, filters []spelu
 			where = append(where, fmt.Sprintf("%s.is_current = ?", tables.SPR_TABLE_NAME))
 			args = append(args, f.Value())
 		case spelunker.IS_DEPRECATED_FILTER_SCHEME:
-			switch f.Value().(int) {
+			v, ok := f.Value().(int)
+			if !ok {
+				return nil, nil, fmt.Errorf("Invalid value type for %s filter", f.Scheme())
+			}
+			switch v {
 			case 0:
 				where = append(where, fmt.Sprintf("%s.is_deprecated != 1", tables.SPR_TABLE_NAME))
 			default:

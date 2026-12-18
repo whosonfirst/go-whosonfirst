@@ -246,7 +246,11 @@ func (s *SQLSpelunker) HasConcordanceFaceted(ctx context.Context, namespace stri
 
 	for idx, f := range facets {
 
-		facet_label := s.facetLabel(f)
+		facet_label, err := s.facetLabel(f)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to derive facet label, %w", err)
+		}
 
 		q := fmt.Sprintf("SELECT %s.%s AS %s, COUNT(%s.id) AS count FROM %s LEFT JOIN %s ON %s.id = %s.id WHERE %s GROUP BY %s ORDER BY count DESC",
 			tables.SPR_TABLE_NAME,
@@ -268,6 +272,8 @@ func (s *SQLSpelunker) HasConcordanceFaceted(ctx context.Context, namespace stri
 		if err != nil {
 			return nil, err
 		}
+
+		defer rows.Close()
 
 		facet_counts := make([]*spelunker.FacetCount, 0)
 

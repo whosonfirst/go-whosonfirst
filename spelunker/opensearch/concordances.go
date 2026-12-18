@@ -47,8 +47,6 @@ func (s *OpenSearchSpelunker) HasConcordance(ctx context.Context, pg_opts pagina
 
 	q := s.hasConcordanceQuery(namespace, predicate, value, filters)
 	return s.searchPaginated(ctx, pg_opts, q)
-
-	return nil, nil, spelunker.ErrNotImplemented
 }
 
 // HasConcordanceFaceted retrieves faceted properties for records with a given concordance in an OpenSearchSpelunker index.

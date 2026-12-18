@@ -1,6 +1,7 @@
 package opensearch
 
 import (
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -8,6 +9,11 @@ import (
 
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
+
+func jsonString(v any) string {
+	b, _ := json.Marshal(fmt.Sprintf("%v", v))
+	return string(b)
+}
 
 // Something something something do all of this with templates...
 
@@ -55,7 +61,6 @@ func (s *OpenSearchSpelunker) visitingNullIslandQueryCriteria(filters []spelunke
 	}
 
 	return s.mustQueryWithFiltersCriteria(must, filters)
-	return fmt.Sprintf(`{"query": %s }`, q)
 }
 
 // Descendants
@@ -87,7 +92,6 @@ func (s *OpenSearchSpelunker) descendantsQueryCriteria(id int64, filters []spelu
 	}
 
 	return s.mustQueryWithFiltersCriteria(must, filters)
-	return fmt.Sprintf(`{"query": %s }`, q)
 }
 
 func (s *OpenSearchSpelunker) hasPlacetypeQuery(pt string, filters []spelunker.Filter) string {
@@ -106,7 +110,7 @@ func (s *OpenSearchSpelunker) hasPlacetypeFacetedQuery(pt string, filters []spel
 
 func (s *OpenSearchSpelunker) hasPlacetypeQueryCriteria(pt string, filters []spelunker.Filter) string {
 
-	q := fmt.Sprintf(`{ "term": { "wof:placetype":  "%s"  } }`, pt)
+	q := fmt.Sprintf(`{ "term": { "wof:placetype":  %s  } }`, jsonString(pt))
 
 	if len(filters) == 0 {
 		return q
@@ -135,7 +139,7 @@ func (s *OpenSearchSpelunker) hasAlternatePlacetypeFacetedQuery(pt string, filte
 
 func (s *OpenSearchSpelunker) hasAlternatePlacetypeQueryCriteria(pt string, filters []spelunker.Filter) string {
 
-	q := fmt.Sprintf(`{ "term": { "wof:placetype_alt":  "%s"  } }`, pt)
+	q := fmt.Sprintf(`{ "term": { "wof:placetype_alt":  %s  } }`, jsonString(pt))
 
 	if len(filters) == 0 {
 		return q
@@ -172,19 +176,20 @@ func (s *OpenSearchSpelunker) hasConcordanceQueryCriteria(namespace string, pred
 
 	switch {
 	case namespace != "" && predicate != "" && str_value != "":
-		q = fmt.Sprintf(`{ "term": { "wof:concordances.%s:%s":  { "value": "%s", "case_insensitive": true } } }`, namespace, predicate, str_value)
+		field_key := jsonString(fmt.Sprintf("wof:concordances.%s:%s", namespace, predicate))
+		q = fmt.Sprintf(`{ "term": { %s:  { "value": %s, "case_insensitive": true } } }`, field_key, jsonString(str_value))
 	case namespace != "" && predicate != "":
-		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": "%s:%s=*", "case_insensitive": true }  } }`, namespace, predicate)
+		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": %s, "case_insensitive": true }  } }`, jsonString(fmt.Sprintf("%s:%s=*", namespace, predicate)))
 	case predicate != "" && str_value != "":
-		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": "*:%s=%s", "case_insensitive": true }  } }`, predicate, value)
+		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": %s, "case_insensitive": true }  } }`, jsonString(fmt.Sprintf("*:%s=%s", predicate, str_value)))
 	case namespace != "" && str_value != "":
-		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": "%s:*=%s", "case_insensitive": true }  } }`, namespace, value)
+		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": %s, "case_insensitive": true }  } }`, jsonString(fmt.Sprintf("%s:*=%s", namespace, str_value)))
 	case namespace != "":
-		q = fmt.Sprintf(`{ "prefix": { "wof:concordances_machinetags.keyword":  { "value": "%s:*", "case_insensitive": true }  } }`, namespace)
+		q = fmt.Sprintf(`{ "prefix": { "wof:concordances_machinetags.keyword":  { "value": %s, "case_insensitive": true }  } }`, jsonString(fmt.Sprintf("%s:*", namespace)))
 	case predicate != "":
-		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": "*:%s", "case_insensitive": true }  } }`, predicate)
+		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": %s, "case_insensitive": true }  } }`, jsonString(fmt.Sprintf("*:%s", predicate)))
 	case value != nil:
-		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": "*:*=%s", "case_insensitive": true }  } }`, value)
+		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": %s, "case_insensitive": true }  } }`, jsonString(fmt.Sprintf("*:*=%s", str_value)))
 	default:
 
 	}
@@ -274,7 +279,7 @@ func (s *OpenSearchSpelunker) searchQueryCriteria(search_opts *spelunker.SearchO
 	// switch to https://opensearch.org/docs/latest/query-dsl/full-text/query-string/
 	// https://opensearch.org/docs/latest/query-dsl/full-text/simple-query-string/
 
-	q := fmt.Sprintf(`{ "simple_query_string": { "query": "%s", "fields": ["search"], "default_operator": "AND" } }`, lower_q)
+	q := fmt.Sprintf(`{ "simple_query_string": { "query": %s, "fields": ["search"], "default_operator": "AND" } }`, jsonString(lower_q))
 
 	if len(filters) == 0 {
 		return q
@@ -285,32 +290,34 @@ func (s *OpenSearchSpelunker) searchQueryCriteria(search_opts *spelunker.SearchO
 	}
 
 	return s.mustQueryWithFiltersCriteria(must, filters)
-	return fmt.Sprintf(`{"query": %s }`, q)
 }
 
 func (s *OpenSearchSpelunker) facetsToAggregations(facets []*spelunker.Facet) string {
 
-	count_facets := len(facets)
-	aggs := make([]string, count_facets)
+	aggs := make([]string, 0, len(facets))
 
-	for i, f := range facets {
+	for _, f := range facets {
 
 		var facet_field string
+		name := f.String()
 
-		switch f.String() {
-		case "isdeprecated":
+		switch name {
+		case "isdeprecated", "is_deprecated":
 			// This flag is derived in go-whosonfirst-spelunker/document and
 			// assigned in go-whosonfirst-opensearch
 			facet_field = "mz:is_deprecated"
-		case "iscurrent":
+		case "iscurrent", "is_current":
 			facet_field = "mz:is_current"
 		case "placetypealt":
 			facet_field = "wof:placetype_alt"
+		case "placetype", "country", "repo", "is_ceased", "is_superseded", "is_superseding", "is_alt", "alt_label":
+			facet_field = fmt.Sprintf("wof:%s", name)
 		default:
-			facet_field = fmt.Sprintf("wof:%s", f)
+			slog.Warn("Unsupported facet", "facet", name)
+			continue
 		}
 
-		aggs[i] = fmt.Sprintf(`"%s": { "terms": { "field": "%s", "size": 1000 } }`, f, facet_field)
+		aggs = append(aggs, fmt.Sprintf(`%s: { "terms": { "field": %s, "size": 1000 } }`, jsonString(name), jsonString(facet_field)))
 	}
 
 	return strings.Join(aggs, ",")
@@ -322,15 +329,15 @@ func (s *OpenSearchSpelunker) mustQueryWithFiltersCriteria(must []string, filter
 
 		switch f.Scheme() {
 		case "placetype":
-			must = append(must, fmt.Sprintf(`{ "term": { "wof:placetype": "%s" } }`, f.Value()))
+			must = append(must, fmt.Sprintf(`{ "term": { "wof:placetype": %s } }`, jsonString(f.Value())))
 		case "placetypealt":
-			must = append(must, fmt.Sprintf(`{ "term": { "wof:placetype_alt": "%s" } }`, f.Value()))
+			must = append(must, fmt.Sprintf(`{ "term": { "wof:placetype_alt": %s } }`, jsonString(f.Value())))
 		case "country":
-			must = append(must, fmt.Sprintf(`{ "term": { "wof:country": "%s" } }`, f.Value()))
+			must = append(must, fmt.Sprintf(`{ "term": { "wof:country": %s } }`, jsonString(f.Value())))
 		case "iscurrent":
-			must = append(must, fmt.Sprintf(`{ "term": { "mz:is_current": "%d" } }`, f.Value()))
+			must = append(must, fmt.Sprintf(`{ "term": { "mz:is_current": %s } }`, jsonString(f.Value())))
 		case "isdeprecated":
-			must = append(must, fmt.Sprintf(`{ "term": { "mz:is_deprecated": "%d" } }`, f.Value()))
+			must = append(must, fmt.Sprintf(`{ "term": { "mz:is_deprecated": %s } }`, jsonString(f.Value())))
 		default:
 			slog.Warn("Unsupported filter scheme", "scheme", f.Scheme())
 		}

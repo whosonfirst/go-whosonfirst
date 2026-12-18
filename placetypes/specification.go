@@ -72,11 +72,8 @@ func NewWOFPlacetypeSpecificationWithReader(r io.Reader) (*WOFPlacetypeSpecifica
 
 	relationships := new(sync.Map)
 
-	indexing_channel := make(chan bool)
-
-	go func() {
-		indexing_channel <- true
-	}()
+	indexing_channel := make(chan bool, 1)
+	indexing_channel <- true
 
 	spec := &WOFPlacetypeSpecification{
 		catalog:          catalog,
@@ -751,10 +748,7 @@ func (spec *WOFPlacetypeSpecification) ensureIndexingRelationshipsComplete() {
 	}
 
 	<-spec.indexing_channel
-
-	go func() {
-		spec.indexing_channel <- true
-	}()
+	spec.indexing_channel <- true
 }
 
 func (spec *WOFPlacetypeSpecification) isIndexingRelationships() bool {
@@ -773,12 +767,8 @@ func (spec *WOFPlacetypeSpecification) indexRelationships() {
 	spec.indexing_relationships.Add(1)
 
 	defer func() {
-
 		spec.indexing_relationships.Add(-1)
-
-		go func() {
-			spec.indexing_channel <- true
-		}()
+		spec.indexing_channel <- true
 	}()
 
 	spec.relationships = new(sync.Map)

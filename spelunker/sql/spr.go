@@ -13,7 +13,13 @@ import (
 
 func (s *SQLSpelunker) facetSPR(ctx context.Context, facet *spelunker.Facet, where string, args ...any) ([]*spelunker.FacetCount, error) {
 
-	q := fmt.Sprintf("SELECT %s, COUNT(id) AS count FROM %s WHERE %s GROUP BY %s ORDER BY count DESC", facet, tables.SPR_TABLE_NAME, where, facet)
+	facet_label, err := s.facetLabel(facet)
+
+	if err != nil {
+		return nil, err
+	}
+
+	q := fmt.Sprintf("SELECT %s, COUNT(id) AS count FROM %s WHERE %s GROUP BY %s ORDER BY count DESC", facet_label, tables.SPR_TABLE_NAME, where, facet_label)
 
 	return s.facetWithQuery(ctx, q, args...)
 }

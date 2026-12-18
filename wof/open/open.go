@@ -40,7 +40,10 @@ func NewOpenCommand(ctx context.Context, cmd string) (wof.Command, error) {
 func (c *OpenCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()
-	fs.Parse(args)
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
 
 	uris := fs.Args()
 

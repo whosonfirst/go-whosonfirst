@@ -1,6 +1,7 @@
 package image
 
 import (
+	"fmt"
 	"image"
 	"image/png"
 	"io"
@@ -12,12 +13,17 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/derivatives/svg"
 )
 
+const maxImageDimension = 16384
+
 // Options defines options for rendering a feature as an image.
 type Options struct {
-	Width  int
+	// Width is the maximum width of the rendered image in pixels.
+	Width int
+	// Height is the maximum height of the rendered image in pixels.
 	Height int
 	// Writer receives the encoded PNG output.
-	Writer        io.Writer
+	Writer io.Writer
+	// StyleFunction returns the SVG style properties for a feature.
 	StyleFunction svg.StyleFunction
 }
 
@@ -84,6 +90,13 @@ func FeatureToImage(f []byte, opts *Options) (image.Image, error) {
 	err = svg.FeatureToSVG(f, svg_opts)
 
 	if err != nil {
+		tmpfile.Close()
+		return nil, err
+	}
+
+	err = tmpfile.Close()
+
+	if err != nil {
 		return nil, err
 	}
 
@@ -94,6 +107,11 @@ func FeatureToImage(f []byte, opts *Options) (image.Image, error) {
 	}
 
 	w, h := int(icon.ViewBox.W), int(icon.ViewBox.H)
+
+	if w <= 0 || h <= 0 || w > maxImageDimension || h > maxImageDimension {
+		return nil, fmt.Errorf("Invalid image dimensions: %dx%d", w, h)
+	}
+
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 
 	scanner := rasterx.NewScannerGV(w, h, img, img.Bounds())

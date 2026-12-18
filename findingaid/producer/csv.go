@@ -205,6 +205,10 @@ func (p *CSVProducer) PopulateWithIterator(ctx context.Context, iterator_uri str
 
 	err = p.createArchive(ctx)
 
+	if err != nil {
+		return fmt.Errorf("Failed to create archive, %w", err)
+	}
+
 	return nil
 }
 
@@ -232,7 +236,7 @@ func (p *CSVProducer) Close(ctx context.Context) error {
 
 func (p *CSVProducer) createArchive(ctx context.Context) error {
 
-	f, err := os.OpenFile(p.archive_filename, os.O_RDWR|os.O_CREATE, 0644)
+	f, err := os.OpenFile(p.archive_filename, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
 
 	if err != nil {
 		return fmt.Errorf("Could not create archive file, %w", err)
@@ -241,10 +245,7 @@ func (p *CSVProducer) createArchive(ctx context.Context) error {
 	defer f.Close()
 
 	gzip_writer := gzip.NewWriter(f)
-	defer gzip_writer.Close()
-
 	tar_writer := tar.NewWriter(gzip_writer)
-	defer tar_writer.Close()
 
 	to_archive := []string{
 		p.catalog_filename,
@@ -256,8 +257,19 @@ func (p *CSVProducer) createArchive(ctx context.Context) error {
 		err := p.addFileToTarWriter(ctx, path, tar_writer)
 
 		if err != nil {
+			tar_writer.Close()
+			gzip_writer.Close()
 			return fmt.Errorf("Could not add file '%s', to archive, %w", path, err)
 		}
+	}
+
+	if err := tar_writer.Close(); err != nil {
+		gzip_writer.Close()
+		return fmt.Errorf("Could not close tar writer, %w", err)
+	}
+
+	if err := gzip_writer.Close(); err != nil {
+		return fmt.Errorf("Could not close gzip writer, %w", err)
 	}
 
 	return nil

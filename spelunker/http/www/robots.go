@@ -8,13 +8,13 @@ import (
 	"github.com/aaronland/go-http/v5/slog"
 )
 
-// RobotsHandlerOptions  defines configuration options for the `RobotsHandler` method.
+// RobotsTxtHandlerOptions defines configuration options for the `RobotsTxtHandler` function.
 type RobotsTxtHandlerOptions struct {
-	// An `text/template.Template` instance containing the named template "robots_txt".
+	// Templates is a `text/template.Template` instance containing the named template "robots_txt".
 	Templates *template.Template
 }
 
-// RobotsHandler returns an `http.Handler` instance to display a "robots.txt" page.
+// RobotsTxtHandler returns an `http.Handler` instance to display a "robots.txt" page.
 func RobotsTxtHandler(opts *RobotsTxtHandlerOptions) (http.Handler, error) {
 
 	t_name := "robots_txt"

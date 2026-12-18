@@ -47,7 +47,11 @@ func (s *SQLSpelunker) SearchFaceted(ctx context.Context, search_opts *spelunker
 
 	for idx, f := range facets {
 
-		facet_label := s.facetLabel(f)
+		facet_label, err := s.facetLabel(f)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to derive facet label, %w", err)
+		}
 
 		q := fmt.Sprintf("SELECT %s.%s AS %s, COUNT(%s.id) AS count FROM %s JOIN %s ON %s.id = CAST(%s.id AS INTEGER) WHERE %s GROUP BY %s.%s ORDER BY count DESC",
 			tables.SPR_TABLE_NAME,

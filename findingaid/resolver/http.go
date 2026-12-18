@@ -7,7 +7,7 @@ import (
 	_ "log"
 	"net/http"
 	"net/url"
-	"path/filepath"
+	"path"
 	"strconv"
 	"time"
 )
@@ -37,11 +37,11 @@ func init() {
 
 // NewHTTPResolver will return a new `Resolver` instance for resolving repository names
 // and IDs stored in a database exposed via an HTTP endpoint. 'uri' is the endpoint and may contain the following
-// query parameters, which are not sent to the endpoint:
+// query parameters:
 //
 //   - `?user-agent=` The User-Agent header to send with requests (this parameter is also passed on to the endpoint).
-//   - `?timeout=` A Go duration string (for example "10s") setting the time limit for each request. Defaults to DefaultHTTPTimeout; "0" disables the limit.
-//   - `?max-body-bytes=` The maximum number of response body bytes to read. Defaults to DefaultHTTPMaxBodyBytes; "0" disables the limit.
+//   - `?timeout=` A Go duration string (for example "10s") setting the time limit for each request. Defaults to DefaultHTTPTimeout; "0" disables the limit. Not sent to the endpoint.
+//   - `?max-body-bytes=` The maximum number of response body bytes to read. Defaults to DefaultHTTPMaxBodyBytes; "0" disables the limit. Not sent to the endpoint.
 func NewHTTPResolver(ctx context.Context, uri string) (Resolver, error) {
 
 	u, err := url.Parse(uri)
@@ -102,11 +102,11 @@ func (r *HTTPResolver) GetRepo(ctx context.Context, id int64) (string, error) {
 	}
 
 	str_id := strconv.FormatInt(id, 10)
-	u.Path = filepath.Join(u.Path, str_id)
+	u.Path = path.Join(u.Path, str_id)
 
 	url := u.String()
 
-	req, err := http.NewRequest("GET", url, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 
 	if err != nil {
 		return "", fmt.Errorf("Failed to create new request, %w", err)

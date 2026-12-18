@@ -40,7 +40,12 @@ func (s *SQLSpelunker) GetRecentFaceted(ctx context.Context, d time.Duration, fi
 
 	for idx, f := range facets {
 
-		q := s.getRecentQueryFacetStatement(ctx, f, q_where)
+		q, err := s.getRecentQueryFacetStatement(ctx, f, q_where)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to derive facet statement, %w", err)
+		}
+
 		// slog.Info("FACET", "q", q, "args", q_args)
 
 		counts, err := s.facetWithQuery(ctx, q, q_args...)
@@ -84,17 +89,21 @@ func (s *SQLSpelunker) getRecentQueryWhere(d time.Duration, filters []spelunker.
 	return where, args, nil
 }
 
-func (s *SQLSpelunker) getRecentQueryFacetStatement(ctx context.Context, facet *spelunker.Facet, where []string) string {
+func (s *SQLSpelunker) getRecentQueryFacetStatement(ctx context.Context, facet *spelunker.Facet, where []string) (string, error) {
 
-	facet_label := s.facetLabel(facet)
+	facet_label, err := s.facetLabel(facet)
+
+	if err != nil {
+		return "", err
+	}
 
 	cols := []string{
-		fmt.Sprintf("%s.%s AS %s", tables.SPR_TABLE_NAME, facet_label, facet),
+		fmt.Sprintf("%s.%s AS %s", tables.SPR_TABLE_NAME, facet_label, facet_label),
 		fmt.Sprintf("COUNT(%s.id) AS count", tables.SPR_TABLE_NAME),
 	}
 
 	q := s.getRecentQueryStatement(ctx, cols, where)
-	return fmt.Sprintf("%s GROUP BY %s.%s ORDER BY count DESC", q, tables.SPR_TABLE_NAME, facet_label)
+	return fmt.Sprintf("%s GROUP BY %s.%s ORDER BY count DESC", q, tables.SPR_TABLE_NAME, facet_label), nil
 }
 
 func (s *SQLSpelunker) getRecentQueryStatement(ctx context.Context, cols []string, where []string) string {

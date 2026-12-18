@@ -8,20 +8,32 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
-func (s *SQLSpelunker) facetLabel(f *spelunker.Facet) string {
+func (s *SQLSpelunker) facetLabel(f *spelunker.Facet) (string, error) {
 
-	var facet_label string
-
-	switch f.Property {
-	case "iscurrent":
-		facet_label = "is_current"
-	case "isdeprecated":
-		facet_label = "is_deprecated"
-	default:
-		facet_label = f.Property
+	if f == nil {
+		return "", fmt.Errorf("Facet is nil")
 	}
 
-	return facet_label
+	switch f.Property {
+	case "placetype", "country", "repo", "is_current", "is_deprecated", "is_ceased", "is_superseded", "is_superseding", "is_alt", "alt_label":
+		return f.Property, nil
+	case "iscurrent":
+		return "is_current", nil
+	case "isdeprecated":
+		return "is_deprecated", nil
+	case "isceased":
+		return "is_ceased", nil
+	case "issuperseded":
+		return "is_superseded", nil
+	case "issuperseding":
+		return "is_superseding", nil
+	case "isalt":
+		return "is_alt", nil
+	case "altlabel":
+		return "alt_label", nil
+	default:
+		return "", fmt.Errorf("Invalid or unsupported facet property '%s'", f.Property)
+	}
 }
 
 func (s *SQLSpelunker) facetWithQuery(ctx context.Context, q string, args ...any) ([]*spelunker.FacetCount, error) {
@@ -32,6 +44,8 @@ func (s *SQLSpelunker) facetWithQuery(ctx context.Context, q string, args ...any
 		slog.Error("Failed to query facets", "query", q, "args", args, "error", err)
 		return nil, fmt.Errorf("Failed to query facets, %w", err)
 	}
+
+	defer rows.Close()
 
 	counts := make([]*spelunker.FacetCount, 0)
 

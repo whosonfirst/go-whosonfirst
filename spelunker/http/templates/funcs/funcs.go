@@ -64,6 +64,10 @@ func IsAPlacetype(pt string) string {
 		"a", "e", "i", "o", "u",
 	}
 
+	if pt == "" {
+		return ""
+	}
+
 	first := pt[0]
 
 	if slices.Contains(vowels, string(first)) {
@@ -71,6 +75,4 @@ func IsAPlacetype(pt string) string {
 	} else {
 		return fmt.Sprintf("a %s", pt)
 	}
-
-	return pt
 }

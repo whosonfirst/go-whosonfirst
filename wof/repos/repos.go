@@ -91,7 +91,7 @@ func (c *ReposCommand) Run(ctx context.Context, args []string) error {
 	repos, err := organizations.ListRepos(org, opts)
 
 	if err != nil {
-		fmt.Errorf("Failed to list repos, %w", err)
+		return fmt.Errorf("Failed to list repos, %w", err)
 	}
 
 	for _, name := range repos {

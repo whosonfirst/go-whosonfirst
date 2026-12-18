@@ -66,6 +66,4 @@ func (c *IndexCommand) Run(ctx context.Context, args []string) error {
 	default:
 		return fmt.Errorf("Invalid database target")
 	}
-
-	return nil
 }

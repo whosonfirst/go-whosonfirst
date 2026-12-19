@@ -12,13 +12,16 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"github.com/aaronland/go-json-query"
+	sfom_parquet "github.com/sfomuseum/go-parquet"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 	iterwriter "github.com/whosonfirst/go-whosonfirst/v5/iterate/writer"
+	"github.com/whosonfirst/go-whosonfirst/v5/parquet"
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	wof_spr_util "github.com/whosonfirst/go-whosonfirst/v5/spr/util"
 	"github.com/whosonfirst/go-whosonfirst/v5/uri"
@@ -31,11 +34,13 @@ type iterwriterCallbackOptions struct {
 	QuerySet            *query.QuerySet
 	IncludeAltGeoms     bool
 	CSVAppendProperties map[string]string
+	ParquetWriter       *sfom_parquet.ParquetWriter[*parquet.Record]
 }
 
 func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.IterwriterCallback {
 
 	counter := int64(0)
+	var parquet_mu sync.Mutex
 
 	iter_cb := func(ctx context.Context, rec *iterate.Record, wr writer.Writer) error {
 
@@ -104,6 +109,22 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 		body_r = rec.Body
 
 		switch opts.Format {
+		case "parquet":
+
+			parquet_mu.Lock()
+			_, err = parquet.WriteFromReader(opts.ParquetWriter, body_r)
+			parquet_mu.Unlock()
+
+			if err != nil {
+				logger.Error("Failed to write parquet row", "error", err)
+
+				if !opts.Forgiving {
+					return fmt.Errorf("Failed to write parquet row for %s, %w", rec.Path, err)
+				}
+			}
+
+			return nil
+
 		case "csv", "spr", "spr-geojson":
 
 			body, err := io.ReadAll(rec.Body)
@@ -143,7 +164,7 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 				spr_rsp = rsp
 			}
 
-			switch format {
+			switch opts.Format {
 			case "csv":
 
 				spr_row, err := wof_spr_util.SPRToMap(spr_rsp)

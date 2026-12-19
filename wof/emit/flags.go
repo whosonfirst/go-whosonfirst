@@ -10,17 +10,14 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 	"github.com/sfomuseum/go-flags/multi"
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
-	"github.com/whosonfirst/go-writer/v3"
 )
 
-var writer_uri string
+var out_path string
 var iterator_uri string
 
 var forgiving bool
 var include_alt_geoms bool
-
-var as_spr bool
-var as_spr_geojson bool
+var as_featurecollection bool
 
 var format string
 
@@ -32,23 +29,20 @@ var csv_append_properties multi.KeyValueString
 // DefaultFlagSet returns the flag.FlagSet for the "emit" command.
 func DefaultFlagSet() *flag.FlagSet {
 
-	writer_schemes := strings.Join(writer.Schemes(), ", ")
 	iter_schemes := strings.Join(iterate.IteratorSchemes(), ", ")
 
 	fs := flagset.NewFlagSet("emit")
 
-	fs.StringVar(&writer_uri, "writer-uri", "jsonl://?writer=stdout://", "A valid whosonfirst/go-writer.Writer URI. Available options are: "+writer_schemes)
+	fs.StringVar(&out_path, "out", "-", "Path to write emitted records to. Use \"-\" (or empty) to write to STDOUT.")
 
 	fs.StringVar(&iterator_uri, "iterator-uri", "repo://", "A valid whosonfirst/go-whosonfirst-iterate/v3.Iterator URI. If URI is \"-\" then this flag will be assigned a value of \"file://\" whose input will be the expanded URIs derived from additional arguments. Available options are: "+iter_schemes)
 
-	fs.BoolVar(&as_spr, "as-spr", false, "Emit Who's On First records formatted as Standard Place Response (SPR) records. This flag is DEPRECATED. Please use '-format spr' instead.")
-	fs.BoolVar(&as_spr_geojson, "as-spr-geojson", false, "Emit Who's On First records as GeoJSON records where the 'properties' element is replaced by a Standard Place Response (SPR) representation of the record. This flag is DEPRECATED. Please use '-format geojson' instead.")
-
-	fs.StringVar(&format, "format", "", "Valid options are: csv, spr, spr-geojson or [none]. If none then the raw GeoJSON for each matching record will be emitted.")
+	fs.StringVar(&format, "format", "", "Valid options are: csv, geojson, parquet, spr, spr-geojson or [none]. If geojson or none then the raw GeoJSON for each matching record will be emitted.")
 
 	fs.BoolVar(&forgiving, "forgiving", false, "Do not stop processing when errors are encountered.")
 
 	fs.BoolVar(&include_alt_geoms, "include-alt-geoms", true, "Emit alternate geometry records.")
+	fs.BoolVar(&as_featurecollection, "featurecollection", false, "Wrap GeoJSON / spr-geojson output in a GeoJSON FeatureCollection instead of line-separated JSON.")
 
 	valid_modes := strings.Join([]string{query.QUERYSET_MODE_ALL, query.QUERYSET_MODE_ANY}, ", ")
 	desc_modes := fmt.Sprintf("Specify how query filtering should be evaluated. Valid modes are: %s", valid_modes)

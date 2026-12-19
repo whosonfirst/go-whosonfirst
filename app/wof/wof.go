@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/whosonfirst/go-whosonfirst/v5/wof"
 )
@@ -32,6 +33,10 @@ func Run(ctx context.Context) error {
 
 	if cmd == "-h" {
 		usage()
+	}
+
+	if !strings.Contains(cmd, "://") {
+		cmd += "://"
 	}
 
 	c, err := wof.NewCommand(ctx, cmd)

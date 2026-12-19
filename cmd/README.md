@@ -31,7 +31,6 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-opensearch-create-index`](wof-opensearch-create-index/README.md) | Creates an OpenSearch index. |
 | [`wof-opensearch-delete-index`](wof-opensearch-delete-index/README.md) | Deletes an OpenSearch index. |
 | [`wof-opensearch-get-mapping`](wof-opensearch-get-mapping/README.md) | Retrieves the field mapping for an OpenSearch index. |
-| [`wof-opensearch-index`](wof-opensearch-index/README.md) | Iterates over Who's On First records and indexes them in OpenSearch. |
 | [`wof-opensearch-indices-stats`](wof-opensearch-indices-stats/README.md) | Retrieves OpenSearch index statistics. |
 | [`wof-opensearch-list-indices`](wof-opensearch-list-indices/README.md) | Lists OpenSearch indexes. |
 | [`wof-opensearch-put-mapping`](wof-opensearch-put-mapping/README.md) | Updates the field mapping for an OpenSearch index. |
@@ -60,7 +59,6 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-spatial-update-hierarchies`](wof-spatial-update-hierarchies/README.md) | Rebuilds record hierarchies using spatial query results. |
 | [`wof-spr-as-geojson`](wof-spr-as-geojson/README.md) | Reads features referenced by a standard places response and outputs a GeoJSON FeatureCollection. |
 | [`wof-sql-create`](wof-sql-create/README.md) | Creates SQL tables for Who's On First data. |
-| [`wof-sql-index`](wof-sql-index/README.md) | Indexes Who's On First records in SQL tables. |
 | [`wof-sql-iterwriter`](wof-sql-iterwriter/README.md) | Streams records from an iterator into a SQL writer. |
 | [`wof-sql-prune`](wof-sql-prune/README.md) | Removes selected Who's On First records from SQL tables. |
 | [`wof-travel-belongsto`](wof-travel-belongsto/README.md) | Finds records with matching wof:belongsto values and reports the results. |

@@ -54,28 +54,34 @@ func HasConcordanceHandler(opts *HasConcordanceHandlerOptions) (http.Handler, er
 		ctx := req.Context()
 		logger := slog.LoggerWithRequest(req, nil)
 
-		ns := req.PathValue("namespace")
-		pred := req.PathValue("predicate")
-		value := req.PathValue("value")
+		raw := req.PathValue("concordance")
 
-		ns = strings.TrimRight(ns, ":")
-		pred = strings.TrimLeft(pred, ":")
-		pred = strings.TrimRight(pred, "=")
+		var ns string
+		var pred string
+		var value string
 
-		logger = logger.With("namespace", ns)
-		logger = logger.With("predicate", pred)
-		logger = logger.With("value", value)
+		if raw != "" {
+			ns, pred, value = spelunker.ParseConcordanceTriple(raw)
+		} else {
+			ns = req.PathValue("namespace")
+			pred = req.PathValue("predicate")
+			value = req.PathValue("value")
 
-		if ns == "*" {
-			ns = ""
-		}
+			ns = strings.TrimRight(ns, ":")
+			pred = strings.TrimLeft(pred, ":")
+			pred = strings.TrimRight(pred, "=")
 
-		if pred == "*" {
-			pred = ""
-		}
+			if ns == "*" {
+				ns = ""
+			}
 
-		if value == "*" {
-			value = ""
+			if pred == "*" {
+				pred = ""
+			}
+
+			if value == "*" {
+				value = ""
+			}
 		}
 
 		c := spelunker.NewConcordanceFromTriple(ns, pred, value)

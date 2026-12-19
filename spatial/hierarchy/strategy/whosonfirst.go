@@ -3,11 +3,14 @@ package strategy
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"slices"
 	"strconv"
+	"sync"
 
 	"github.com/tidwall/gjson"
+	"github.com/whosonfirst/go-reader/v2"
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 	wof_reader "github.com/whosonfirst/go-whosonfirst/v5/reader"
@@ -103,11 +106,71 @@ const (
 	updateNothing
 )
 
+const maxCandidateCacheSize = 4096
+
+type candidateCacheKey struct {
+	reader_id string
+	id        int64
+}
+
+type candidateCacheEntry struct {
+	hierarchies []map[string]int64
+	country     string
+}
+
 // WhosOnFirstStrategy is the `Strategy` that applies the Who's On First hierarchy rules. Create one with
 // `NewWhosOnFirstStrategy`, or as a literal (the zero value trims no counties).
 type WhosOnFirstStrategy struct {
 	// TrimCounties enables `trimCounties`, which costs one extra point-in-polygon query for some records.
 	TrimCounties bool
+	cache_mu     sync.RWMutex
+	cache        map[candidateCacheKey]candidateCacheEntry
+}
+
+// ShouldSkip implements `SkipChecker`, allowing the resolver to skip point-in-polygon queries
+// when `wof:controlled` forbids updating both `wof:parent_id` and `wof:hierarchy`.
+func (s *WhosOnFirstStrategy) ShouldSkip(body []byte) bool {
+	return modeFromControlled(body) == updateNothing
+}
+
+func (s *WhosOnFirstStrategy) loadCandidateMeta(ctx context.Context, r reader.Reader, cid int64) ([]map[string]int64, string, error) {
+	reader_id := fmt.Sprintf("%p", r)
+	key := candidateCacheKey{
+		reader_id: reader_id,
+		id:        cid,
+	}
+
+	s.cache_mu.RLock()
+	entry, ok := s.cache[key]
+	s.cache_mu.RUnlock()
+
+	if ok {
+		return entry.hierarchies, entry.country, nil
+	}
+
+	cbody, err := wof_reader.LoadBytes(ctx, r, cid)
+
+	if err != nil {
+		return nil, "", fmt.Errorf("Failed to load body for %d, %w", cid, err)
+	}
+
+	hierarchies := properties.Hierarchies(cbody)
+	country := properties.Country(cbody)
+
+	s.cache_mu.Lock()
+	if s.cache == nil {
+		s.cache = make(map[candidateCacheKey]candidateCacheEntry)
+	}
+	if len(s.cache) >= maxCandidateCacheSize {
+		clear(s.cache)
+	}
+	s.cache[key] = candidateCacheEntry{
+		hierarchies: hierarchies,
+		country:     country,
+	}
+	s.cache_mu.Unlock()
+
+	return hierarchies, country, nil
 }
 
 // NewWhosOnFirstStrategy creates a `WhosOnFirstStrategy` from a URI of the form "whosonfirst://?trim-counties=true".
@@ -217,7 +280,12 @@ func (s *WhosOnFirstStrategy) Resolve(ctx context.Context, c *Context) (*Resolut
 	mode := modeFromControlled(c.Body)
 
 	if mode == updateNothing {
+		slog.Debug("whosonfirst strategy skipping update due to wof:controlled", "id", c.Id, "placetype", c.Placetype)
 		return nil, nil
+	}
+
+	if mode == updateHierarchyOnly {
+		slog.Debug("whosonfirst strategy updating wof:hierarchy only (wof:parent_id is controlled)", "id", c.Id, "placetype", c.Placetype)
 	}
 
 	// candidates[i] is the list of hierarchies of c.Candidates[i]. The SPR returned by PIP does not carry
@@ -225,9 +293,9 @@ func (s *WhosOnFirstStrategy) Resolve(ctx context.Context, c *Context) (*Resolut
 	candidates := make([][]map[string]int64, 0, len(c.Candidates))
 	candidate_ids := make([]int64, 0, len(c.Candidates))
 
-	// country is only meaningful (and only used) when there is exactly one candidate, so overwriting it each
-	// time round the loop is harmless.
+	// Track whether all candidates agree on a single non-empty wof:country.
 	country := ""
+	countries_agree := true
 
 	for _, cand := range c.Candidates {
 
@@ -237,23 +305,35 @@ func (s *WhosOnFirstStrategy) Resolve(ctx context.Context, c *Context) (*Resolut
 			return nil, fmt.Errorf("Failed to parse ID (%s), %w", cand.Id(), err)
 		}
 
-		cbody, err := wof_reader.LoadBytes(ctx, c.Reader, cid)
+		cand_hierarchies, cand_country, err := s.loadCandidateMeta(ctx, c.Reader, cid)
 
 		if err != nil {
-			return nil, fmt.Errorf("Failed to load body for %d, %w", cid, err)
+			return nil, err
+		}
+
+		slog.Debug("Loaded candidate hierarchy", "id", c.Id, "candidate_id", cid, "placetype", cand.Placetype(), "hierarchies", len(cand_hierarchies), "country", cand_country)
+
+		if cand_country == "" {
+			countries_agree = false
+		} else if country == "" {
+			country = cand_country
+		} else if country != cand_country {
+			countries_agree = false
 		}
 
 		candidate_ids = append(candidate_ids, cid)
-		candidates = append(candidates, properties.Hierarchies(cbody))
-		country = properties.Country(cbody)
+		candidates = append(candidates, cand_hierarchies)
 	}
 
 	parent_id, hierarchies := BuildWhosOnFirstHierarchies(c.Id, c.Placetype, candidate_ids, candidates)
 	reason := fmt.Sprintf("%d candidate(s)", len(candidates))
 
+	slog.Debug("Built hierarchies from candidates", "id", c.Id, "placetype", c.Placetype, "parent_id", parent_id, "hierarchies", len(hierarchies), "candidates", len(candidates))
+
 	// Nothing one step up contains the record, so whatever we found is a more distant ancestor. Python still takes its
 	// hierarchies but never makes an ancestor the parent.
 	if c.ParentsEvaluated && len(c.Parents) == 0 && len(candidates) > 0 {
+		slog.Debug("No direct parent matched; setting wof:parent_id to -1 while keeping ancestor hierarchies", "id", c.Id, "placetype", c.Placetype, "previous_parent_id", parent_id)
 		parent_id = PARENT_ID_UNKNOWN
 		reason = fmt.Sprintf("%d ancestor candidate(s), no direct parent", len(candidates))
 	}
@@ -269,6 +349,7 @@ func (s *WhosOnFirstStrategy) Resolve(ctx context.Context, c *Context) (*Resolut
 		}
 
 		if len(trimmed) != len(hierarchies) {
+			slog.Debug("Trimmed county hierarchies", "id", c.Id, "placetype", c.Placetype, "before", len(hierarchies), "after", len(trimmed))
 			reason += fmt.Sprintf(", trimmed counties (%d -> %d hierarchies)", len(hierarchies), len(trimmed))
 		}
 
@@ -284,8 +365,11 @@ func (s *WhosOnFirstStrategy) Resolve(ctx context.Context, c *Context) (*Resolut
 
 		res.ParentId = &parent_id
 
-		if len(candidates) == 1 {
+		if len(candidates) > 0 && countries_agree && country != "" {
+			slog.Debug("All candidates agree on wof:country", "id", c.Id, "country", country, "candidates", len(candidates))
 			res.Country = &country
+		} else if len(candidates) > 1 {
+			slog.Debug("Candidates do not agree on a single wof:country; leaving unset", "id", c.Id, "candidates", len(candidates))
 		}
 	}
 

@@ -101,9 +101,19 @@ func TestWhosOnFirstStrategy(t *testing.T) {
 			if len(res.Hierarchies) != 2 || res.Hierarchies[0][pt+"_id"] != 100 || res.Hierarchies[1]["county_id"] != 2 {
 				t.Fatalf("%s: hierarchy %v", pt, res.Hierarchies)
 			}
-			if res.Country != nil {
-				t.Fatal("country set for multiple candidates")
+			if res.Country == nil || *res.Country != "US" {
+				t.Fatalf("%s: country %v want US", pt, res.Country)
 			}
+		}
+
+		// Disagreeing countries must still leave wof:country unset.
+		c := candidate(t, r, 9, "CA", `[{"county_id":3}]`)
+		res, err := s.Resolve(ctx, newContext(r, "venue", feature("venue", ""), []spr.StandardPlacesResult{a, c}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Country != nil {
+			t.Fatalf("country set for disagreeing candidates: %s", *res.Country)
 		}
 	})
 

@@ -1,5 +1,3 @@
-//go:build sqlite3
-
 package app
 
 import (

@@ -1,5 +1,3 @@
-//go:build sqlite
-
 package sqlite
 
 // Implement the whosonfirst/go-whosonfirst-spatial.SpatialIndex interface.
@@ -287,6 +285,7 @@ func (db *SQLiteSpatialDatabase) IntersectsWithIterator(ctx context.Context, geo
 
 		seen := new(sync.Map)
 		wg := new(sync.WaitGroup)
+		mu := new(sync.Mutex)
 
 		working := new(atomic.Bool)
 		working.Store(true)
@@ -299,23 +298,18 @@ func (db *SQLiteSpatialDatabase) IntersectsWithIterator(ctx context.Context, geo
 					return
 				}
 
-				_, exists := seen.Load(sp.Id)
-
-				if exists {
+				if _, exists := seen.Load(sp.Id); exists {
 					return
 				}
 
 				r, err := db.inflateIntersectsSpatialIndex(ctx, sp, geom, filters...)
 
 				if err != nil {
-
-					if working.Load() {
-
-						if !yield(nil, err) {
-							working.Swap(false)
-						}
+					mu.Lock()
+					if working.Load() && !yield(nil, err) {
+						working.Store(false)
 					}
-
+					mu.Unlock()
 					return
 				}
 
@@ -323,11 +317,15 @@ func (db *SQLiteSpatialDatabase) IntersectsWithIterator(ctx context.Context, geo
 					return
 				}
 
-				seen.Store(sp.Id, true)
-
-				if working.Load() {
-					yield(r, nil)
+				if _, loaded := seen.LoadOrStore(sp.Id, true); loaded {
+					return
 				}
+
+				mu.Lock()
+				if working.Load() && !yield(r, nil) {
+					working.Store(false)
+				}
+				mu.Unlock()
 			})
 		}
 

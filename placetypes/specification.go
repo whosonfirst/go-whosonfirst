@@ -34,7 +34,7 @@ type WOFPlacetypeSpecification struct {
 	indexing_channel       chan bool
 }
 
-// DefaultWOFPlacetypeSpecification loads the embedded placetype specification and starts indexing its relationships.
+// DefaultWOFPlacetypeSpecification loads the embedded placetype specification and indexes its relationships.
 func DefaultWOFPlacetypeSpecification() (*WOFPlacetypeSpecification, error) {
 
 	r, err := FS.Open("placetypes.json")
@@ -51,7 +51,7 @@ func DefaultWOFPlacetypeSpecification() (*WOFPlacetypeSpecification, error) {
 		return nil, fmt.Errorf("Failed to load placetypes, %w", err)
 	}
 
-	go spec.indexRelationships()
+	spec.indexRelationships()
 
 	return spec, nil
 }
@@ -771,7 +771,7 @@ func (spec *WOFPlacetypeSpecification) indexRelationships() {
 		spec.indexing_channel <- true
 	}()
 
-	spec.relationships = new(sync.Map)
+	spec.relationships.Clear()
 
 	roles := AllRoles()
 	count_roles := len(roles)

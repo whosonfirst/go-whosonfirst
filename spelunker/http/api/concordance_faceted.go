@@ -28,24 +28,34 @@ func HasConcordanceFacetedHandler(opts *HasConcordanceFacetedHandlerOptions) (ht
 		ctx := req.Context()
 		logger := slog.LoggerWithRequest(req, nil)
 
-		ns := req.PathValue("namespace")
-		pred := req.PathValue("predicate")
-		value := req.PathValue("value")
+		raw := req.PathValue("concordance")
 
-		ns = strings.TrimRight(ns, ":")
-		pred = strings.TrimLeft(pred, ":")
-		pred = strings.TrimRight(pred, "=")
+		var ns string
+		var pred string
+		var value string
 
-		if ns == "*" {
-			ns = ""
-		}
+		if raw != "" {
+			ns, pred, value = spelunker.ParseConcordanceTriple(raw)
+		} else {
+			ns = req.PathValue("namespace")
+			pred = req.PathValue("predicate")
+			value = req.PathValue("value")
 
-		if pred == "*" {
-			pred = ""
-		}
+			ns = strings.TrimRight(ns, ":")
+			pred = strings.TrimLeft(pred, ":")
+			pred = strings.TrimRight(pred, "=")
 
-		if value == "*" {
-			value = ""
+			if ns == "*" {
+				ns = ""
+			}
+
+			if pred == "*" {
+				pred = ""
+			}
+
+			if value == "*" {
+				value = ""
+			}
 		}
 
 		// c := spelunker.NewConcordanceFromTriple(ns, pred, value)

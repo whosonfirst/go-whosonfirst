@@ -18,7 +18,7 @@ Since these packages were first started Go has gotten better at excluding unused
 
 #### v5
 
-The "v5" version number reflects breaking changes to the [id](id) package.
+The "v5" version number reflects breaking changes to the [id](id) and [spatial/hierarchy](spatial/hierarchy) packages.
 
 #### v4
 
@@ -37,7 +37,6 @@ $> make cli
 go build -mod vendor -ldflags="-s -w" -o bin/wof cmd/wof/main.go
 go build -mod vendor -ldflags="-s -w" -o bin/wof-concordances-keys cmd/wof-concordances-keys/main.go
 go build -mod vendor -ldflags="-s -w" -tags null -o bin/wof-sql-create cmd/wof-sql-create/main.go
-go build -mod vendor -ldflags="-s -w" -tags null -o bin/wof-sql-index cmd/wof-sql-index/main.go
 ... and so on
 ```
 
@@ -78,6 +77,70 @@ go build -mod vendor -ldflags="-s -w" -tags null -o bin/wof-sql-index cmd/wof-sq
 | [`wof`](wof/) | Registers and constructs subcommands for `cmd/wof-cli` tool. |
 | [`writer`](writer/) | Writes GeoJSON features or bytes through a `go-writer` backend, optionally applying a custom exporter. |
 
+## Indexing databases
+
+The canonical CLI for indexing Who's On First records into a database is `wof index` (`cmd/wof`). The standalone `wof-sql-index`, `wof-spelunker-index`, and `wof-opensearch-index` commands have been retired in favor of `wof index sql` and `wof index opensearch`.
+
+### Building
+
+SQLite (`modernc.org/sqlite`), Postgres, MySQL, and OpenSearch are built in by default (no database build tags required):
+
+```sh
+go build -mod vendor -ldflags="-s -w" -o bin/wof cmd/wof/main.go
+```
+
+### `wof index sql`
+
+`wof index sql` populates SQL tables using `database/sql/indexer` (parallel record loading with batched single-writer transactions; default batch size `500`).
+
+| Preset / Approach | Command | Tables |
+| --- | --- | --- |
+| Spelunker | `./bin/wof index sql -spelunker-tables -database-uri 'sql://sqlite?dsn=spelunker.db' <sources...>` | `spr`, `spelunker`, `geojson` (with alt geometries), `concordances`, `ancestors`, `search` |
+| Spatial | `./bin/wof index sql -spatial-tables -database-uri 'sql://sqlite?dsn=spatial.db' <sources...>` | `rtree`, `geojson`, `properties`, `spr` |
+| Combined (single pass) | `./bin/wof index sql -spatial-tables -spelunker-tables -database-uri 'sql://sqlite?dsn=combined.db' <sources...>` | Union of both sets, sharing `spr` and `geojson` without duplicating data |
+| Custom / All | `./bin/wof index sql -all -database-uri 'sql://sqlite?dsn=all.db' <sources...>` | All standard tables (`-search` and `-geometries` must be opted in explicitly) |
+
+- **Separate vs. combined databases:** Keep Spelunker and Spatial in separate databases when you want smaller, decoupled deployments (e.g., lightweight read-only spatial services or non-SQL backends such as `pmtiles://` or OpenSearch). Combine them into one SQLite file when you want a single operational artifact and zero duplicate `spr`/`geojson` storage.
+- **Note:** Pass `-database-uri` once before your source paths. Use `-iterator-uri` to switch input sources (default `repo://`).
+
+### `wof index opensearch`
+
+Indexes Who's On First records into OpenSearch (optionally creating the index with the bundled v2 Spelunker mappings and settings):
+
+```sh
+./bin/wof index opensearch \
+  -client-uri 'opensearch://localhost:9200/whosonfirst' \
+  -create-index \
+  /path/to/wof-data-*
+```
+
+### Other indexing paths
+
+| Tool / Package | Use case |
+| --- | --- |
+| `cmd/wof-sql-iterwriter` (`database/sql/writer`) | Streaming `go-writer` pipeline that writes records individually to SQL tables. |
+| `spatial/database`, `spatial/sqlite`, `spatial/pmtiles` | Runtime/tile `SpatialDatabase` writers and indexers (in-memory R-tree, SQLite, on-demand PMTiles). |
+| `cmd/wof-parquet-write` (`parquet/writer.go`) | Exports Who's On First GeoJSON features to Parquet files. |
+
+## Point-in-polygon queries
+
+`wof pip` performs a point-in-polygon query for a `-latitude` / `-longitude` coordinate and emits JSON containing `wof:parent_id`, `wof:hierarchy`, and `wof:country`:
+
+```sh
+./bin/wof pip \
+  -spatial-database-uri 'sqlite://sqlite?dsn=spatial.db' \
+  -latitude 37.62113 \
+  -longitude -122.3842922
+```
+
+To perform point-in-polygon and `wof:hierarchy` updates on existing Who's On First record files, use `wof repip`:
+
+```sh
+./bin/wof repip \
+  -spatial-database-uri 'sqlite://sqlite?dsn=spatial.db' \
+  /path/to/record.geojson
+```
+
 ## Tests
 
 Tests are incomplete at this time. Because of build tags (see below) the easiest way to run test it to use the handy `tests` Makefile tagret which will assign any necessary default tags. For example:
@@ -89,14 +152,11 @@ $> make test
 
 ## Build tags
 
-Build tags are still in flux.
+SQLite (`modernc.org/sqlite`), Postgres, MySQL, and OpenSearch drivers are compiled in by default with no build tags required.
 
 | Tag | Description |
-| --- | ---  |
-| `sqlite` | Enable the use of one or more `database/sql` SQLite-backed drivers. |
-| `sqlite3` | Enable the use of the `mattn/go-sqlite` driver. |
-| `modernc` | Enable the use of the `modernc.org/sqlite` driver. |
-| `pmtiles` | Enable the use of a `protomaps/go-pmtiles`-backed driver. |
+| --- | --- |
+| `pmtiles` | Enable the use of a `protomaps/go-pmtiles`-backed spatial database driver. |
 
 ## Packages that have merged/superseded in to this package
 

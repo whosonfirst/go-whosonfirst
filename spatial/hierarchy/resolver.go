@@ -112,6 +112,16 @@ func (t *PointInPolygonHierarchyResolver) SetReader(r reader.Reader) {
 // apply the result to the record.
 func (t *PointInPolygonHierarchyResolver) ResolveHierarchy(ctx context.Context, inputs *filter.SPRInputs, s strategy.Strategy, body []byte) (*strategy.Resolution, error) {
 
+	checker, ok := s.(strategy.SkipChecker)
+
+	if ok && checker.ShouldSkip(body) {
+		id := gjson.GetBytes(body, "properties.wof:id").Int()
+		pt_prop := t.PlacetypesDefinition.Property()
+		pt_val := gjson.GetBytes(body, fmt.Sprintf("properties.%s", pt_prop)).String()
+		slog.Debug("Strategy skipped record before point-in-polygon", "id", id, "placetype", pt_val)
+		return nil, nil
+	}
+
 	c, err := t.PointInPolygonContext(ctx, inputs, body)
 
 	if err != nil {
@@ -126,6 +136,8 @@ func (t *PointInPolygonHierarchyResolver) ResolveHierarchy(ctx context.Context, 
 
 	if res != nil {
 		slog.Debug("Resolved hierarchy", "id", c.Id, "placetype", c.Placetype, "reason", res.Reason)
+	} else {
+		slog.Debug("Strategy left record unchanged", "id", c.Id, "placetype", c.Placetype)
 	}
 
 	return res, nil
@@ -272,60 +284,75 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonWithPoint(ctx context.Co
 	return possible, nil
 }
 
-// pointInPolygonFirstHit runs point-in-polygon for each placetype in 'pts', in order, and returns the results of the first
-// one that has any (nil if none do). 'inputs' (which may be nil) is copied, never modified.
+// pointInPolygonFirstHit runs a single point-in-polygon query across all placetypes in 'pts', then returns the results
+// for the first placetype in 'pts' (in preference order) that matched any record (nil if none do).
+// 'inputs' (which may be nil) is copied, never modified.
 func (t *PointInPolygonHierarchyResolver) pointInPolygonFirstHit(ctx context.Context, inputs *filter.SPRInputs, coord *orb.Point, pts []*placetypes.WOFPlacetype) ([]spr.StandardPlacesResult, error) {
+
+	if len(pts) == 0 {
+		return nil, nil
+	}
 
 	logger := slog.Default()
 	logger = logger.With("point", coord)
 
 	pt_uri := t.PlacetypesDefinition.URI()
+	pt_names := make([]string, 0, len(pts))
 
 	for _, a := range pts {
-
 		pt_name := fmt.Sprintf("%s#%s", a.Name, pt_uri)
+		pt_names = append(pt_names, pt_name)
+	}
 
-		pt_inputs := &filter.SPRInputs{}
+	pt_inputs := &filter.SPRInputs{}
 
-		if inputs != nil {
-			c := *inputs
-			pt_inputs = &c
+	if inputs != nil {
+		c := *inputs
+		pt_inputs = &c
+	}
+
+	pt_inputs.Placetypes = pt_names
+
+	spr_filter, err := filter.NewSPRFilterFromInputs(pt_inputs)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to create SPR filter from input, %v", err)
+	}
+
+	logger.Debug("Perform single-pass point in polygon with placetype filter", "placetypes", len(pt_names))
+
+	t2 := time.Now()
+
+	rsp, err := t.Database.PointInPolygon(ctx, coord, spr_filter)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to point in polygon for %v, %v", coord, err)
+	}
+
+	if rsp == nil {
+		return nil, fmt.Errorf("Failed to point in polygon for %v, null response", coord)
+	}
+
+	results := rsp.Results()
+	logger.Debug("Single-pass point in polygon results", "count", len(results), "elapsed", time.Since(t2))
+
+	if len(results) == 0 {
+		return nil, nil
+	}
+
+	by_pt := make(map[string][]spr.StandardPlacesResult)
+
+	for _, r := range results {
+		name := r.Placetype()
+		by_pt[name] = append(by_pt[name], r)
+	}
+
+	for _, a := range pts {
+		matched := by_pt[a.Name]
+		if len(matched) > 0 {
+			logger.Debug("Selected first matching placetype", "placetype", a.Name, "count", len(matched))
+			return matched, nil
 		}
-
-		pt_inputs.Placetypes = []string{pt_name}
-
-		spr_filter, err := filter.NewSPRFilterFromInputs(pt_inputs)
-
-		if err != nil {
-			return nil, fmt.Errorf("Failed to create SPR filter from input, %v", err)
-		}
-
-		logger.Debug("Perform point in polygon with placetype filter", "placetype", pt_name)
-
-		t2 := time.Now()
-
-		rsp, err := t.Database.PointInPolygon(ctx, coord, spr_filter)
-
-		if err != nil {
-			return nil, fmt.Errorf("Failed to point in polygon for %v, %v", coord, err)
-		}
-
-		// This should never happen...
-
-		if rsp == nil {
-			return nil, fmt.Errorf("Failed to point in polygon for %v, null response", coord)
-		}
-
-		results := rsp.Results()
-		count := len(results)
-
-		logger.Debug("Point in polygon results after input filtering", "placetype", pt_name, "count", count, "elapsed", time.Since(t2))
-
-		if count == 0 {
-			continue
-		}
-
-		return results, nil
 	}
 
 	return nil, nil
@@ -370,6 +397,8 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonContext(ctx context.Cont
 
 	if t.skip_placetype_filter {
 
+		slog.Debug("SkipPlacetypeFilter enabled; running unfiltered point-in-polygon", "id", c.Id, "placetype", c.Placetype, "latitude", coord.Y(), "longitude", coord.X())
+
 		if inputs == nil {
 			inputs = &filter.SPRInputs{}
 		}
@@ -381,6 +410,7 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonContext(ctx context.Cont
 		}
 
 		c.Candidates = possible
+		slog.Debug("Unfiltered point-in-polygon completed", "id", c.Id, "candidates", len(possible))
 		return c, nil
 	}
 
@@ -398,6 +428,8 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonContext(ctx context.Cont
 
 	parent_pts := pt_spec.ParentsForRoles(pt, t.roles)
 
+	slog.Debug("Stage 1: checking direct parent placetypes", "id", c.Id, "placetype", c.Placetype, "parent_placetypes", len(parent_pts))
+
 	parents, err := t.pointInPolygonFirstHit(ctx, inputs, coord, parent_pts)
 
 	if err != nil {
@@ -407,10 +439,13 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonContext(ctx context.Cont
 	c.ParentsEvaluated = true
 
 	if len(parents) > 0 {
+		slog.Debug("Stage 1 matched direct parent candidates", "id", c.Id, "placetype", c.Placetype, "count", len(parents))
 		c.Parents = parents
 		c.Candidates = parents
 		return c, nil
 	}
+
+	slog.Debug("Stage 1 found no direct parents; falling back to stage 2 ancestors", "id", c.Id, "placetype", c.Placetype)
 
 	// Don't repeat the queries that stage 1 already ran.
 
@@ -432,6 +467,8 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonContext(ctx context.Cont
 	if err != nil {
 		return nil, err
 	}
+
+	slog.Debug("Stage 2 ancestor lookup completed", "id", c.Id, "placetype", c.Placetype, "count", len(candidates))
 
 	c.Candidates = candidates
 	return c, nil

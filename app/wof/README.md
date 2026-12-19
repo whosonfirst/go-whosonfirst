@@ -296,26 +296,55 @@ Usage:
 
 #### wof pip
 
-Perform point-in-polygon and wof:hierarchy update operations on one or more Who's On First records.
+Perform a point-in-polygon operation for a latitude/longitude coordinate and emit `wof:parent_id`, `wof:hierarchy`, and `wof:country` as JSON.
 
 ```
 $> ./bin/wof pip -h
+Perform a point-in-polygon operation for a latitude/longitude coordinate and emit wof:parent_id, wof:hierarchy, and wof:country as JSON.
+Usage:
+	 ./bin/wof pip [options]
+  -is-ceased value
+    	One or more existential flags (-1, 0, 1) to filter results by.
+  -is-current value
+    	One or more existential flags (-1, 0, 1) to filter results by.
+  -is-deprecated value
+    	One or more existential flags (-1, 0, 1) to filter results by.
+  -is-superseded value
+    	One or more existential flags (-1, 0, 1) to filter results by.
+  -is-superseding value
+    	One or more existential flags (-1, 0, 1) to filter results by.
+  -latitude float
+    	A valid latitude.
+  -longitude float
+    	A valid longitude.
+  -placetype string
+    	The "wof:placetype" to assume for the query point when resolving its parent and hierarchy. (default "venue")
+  -spatial-database-uri string
+    	A valid whosonfirst/go-whosonfirst-spatial/database URI. Options are: [null:// rtree:// sqlite://] (default "rtree://")
+  -strategy string
+    	A hierarchy strategy URI, used to choose the parent and hierarchies of the point. Valid schemes are: first://, forgiving://, single://, whosonfirst:// (default "whosonfirst://")
+```
+
+#### wof repip
+
+Perform point-in-polygon and `wof:hierarchy` update operations on one or more Who's On First records.
+
+```
+$> ./bin/wof repip -h
 Perform point-in-polygon and wof:hierarchy update operations on one or more Who's On First records.
 Usage:
-	 ./bin/wof path(N) path(N)
+	 ./bin/wof repip [options] path(N) path(N)
   -export
     	"Export-ify" each record after point-in-polygon operations are complete.
-  -mapshaper-client-uri string
-    	Optional URI to a sfomuseum/go-sfomuseum-mapshaper server instance used to derive point-in-polygon centroids. If absent then the centroid used to perform point-in-polygon operations will be determined using internal heuristics.
   -placetype string
     	Assign this value as the "wof:placetype" property before performing point-in-polygon operations.
   -spatial-database-uri string
     	A valid whosonfirst/go-whosonfirst-spatial/database URI. By default 'pmtiles://' and 'sqlite://' spatial database URIs are supported.
   -stdout
     	Boolean flag signaling that updated records should be written to STDOUT. (default true)
+  -strategy string
+    	A hierarchy strategy URI, used to choose the parent and hierarchies of each record. Valid schemes are: first://, forgiving://, single://, whosonfirst:// (default "whosonfirst://")
 ```
-
-Examples can be found in [pip/README.md](pip/README.md#examples)
 
 #### wof property
 

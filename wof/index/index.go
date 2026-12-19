@@ -6,6 +6,7 @@ import (
 	"os"
 
 	sql_index "github.com/whosonfirst/go-whosonfirst/v5/app/database/sql/tables/index"
+	os_index "github.com/whosonfirst/go-whosonfirst/v5/app/spelunker/index/commands/opensearch"
 	"github.com/whosonfirst/go-whosonfirst/v5/wof"
 )
 
@@ -26,6 +27,7 @@ func usage() {
 
 	targets := []string{
 		"sql",
+		"opensearch",
 	}
 
 	for _, cmd := range targets {
@@ -41,7 +43,7 @@ func NewIndexCommand(ctx context.Context, cmd string) (wof.Command, error) {
 	return c, nil
 }
 
-// Run dispatches on the first argument, which must be a target ("sql"), and indexes records using that target's options parsed from the remaining arguments.
+// Run dispatches on the first argument, which must be a target ("sql" or "opensearch"), and indexes records using that target's options parsed from the remaining arguments.
 // If fewer than two arguments are given it prints usage and exits the process; an unknown target is an error.
 func (c *IndexCommand) Run(ctx context.Context, args []string) error {
 
@@ -53,7 +55,11 @@ func (c *IndexCommand) Run(ctx context.Context, args []string) error {
 	case "sql":
 
 		fs := sql_index.DefaultFlagSet()
-		fs.Parse(args[1:])
+
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+
 		args := fs.Args()
 
 		opts, err := sql_index.RunOptionsFromParsedFlags(args...)
@@ -63,6 +69,15 @@ func (c *IndexCommand) Run(ctx context.Context, args []string) error {
 		}
 
 		return sql_index.RunWithOptions(ctx, opts)
+	case "opensearch":
+
+		cmd, err := os_index.NewIndexOpenSearchCommand(ctx, "opensearch")
+
+		if err != nil {
+			return fmt.Errorf("Failed to create opensearch index command, %w", err)
+		}
+
+		return cmd.Run(ctx, args[1:])
 	default:
 		return fmt.Errorf("Invalid database target")
 	}

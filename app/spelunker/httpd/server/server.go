@@ -67,20 +67,19 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		// Map tile handler/config stuff is dealth with below
 
 		// WWW/human-readable
-		run_options.URIs.Placetypes:        placetypesHandlerFunc,
-		run_options.URIs.Placetype:         hasPlacetypeHandlerFunc,
-		run_options.URIs.Concordances:      concordancesHandlerFunc,
-		run_options.URIs.ConcordanceNS:     hasConcordanceHandlerFunc,
-		run_options.URIs.ConcordanceNSPred: hasConcordanceHandlerFunc,
-		run_options.URIs.ConcordanceTriple: hasConcordanceHandlerFunc,
-		run_options.URIs.Recent:            recentHandlerFunc,
-		run_options.URIs.NullIsland:        nullIslandHandlerFunc,
-		run_options.URIs.Descendants:       descendantsHandlerFunc,
-		run_options.URIs.Id:                idHandlerFunc,
-		run_options.URIs.Search:            searchHandlerFunc,
-		run_options.URIs.About:             aboutHandlerFunc,
-		run_options.URIs.Index:             indexHandlerFunc,
-		run_options.URIs.OpenSearch:        openSearchHandlerFunc,
+		run_options.URIs.Placetypes:   placetypesHandlerFunc,
+		run_options.URIs.Placetype:    hasPlacetypeHandlerFunc,
+		run_options.URIs.Concordances: concordancesHandlerFunc,
+		// Single whole-segment wildcard handles Flickr-style ns, ns:pred, and ns:pred=value under net/http.ServeMux.
+		"/concordances/{concordance}": hasConcordanceHandlerFunc,
+		run_options.URIs.Recent:       recentHandlerFunc,
+		run_options.URIs.NullIsland:   nullIslandHandlerFunc,
+		run_options.URIs.Descendants:  descendantsHandlerFunc,
+		run_options.URIs.Id:           idHandlerFunc,
+		run_options.URIs.Search:       searchHandlerFunc,
+		run_options.URIs.About:        aboutHandlerFunc,
+		run_options.URIs.Index:        indexHandlerFunc,
+		run_options.URIs.OpenSearch:   openSearchHandlerFunc,
 
 		// Static assets
 		run_options.URIs.Static: staticHandlerFunc,
@@ -88,10 +87,8 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		path_urisjs: urisJSHandlerFunc,
 
 		// API/machine-readable
-		run_options.URIs.ConcordanceNSFaceted:     hasConcordanceFacetedHandlerFunc,
-		run_options.URIs.ConcordanceNSPredFaceted: hasConcordanceFacetedHandlerFunc,
-		run_options.URIs.ConcordanceTripleFaceted: hasConcordanceFacetedHandlerFunc,
-		run_options.URIs.DescendantsFaceted:       descendantsFacetedHandlerFunc,
+		"/concordances/{concordance}/facets":  hasConcordanceFacetedHandlerFunc,
+		run_options.URIs.DescendantsFaceted:   descendantsFacetedHandlerFunc,
 		run_options.URIs.FindingAid:               findingAidHandlerFunc,
 		run_options.URIs.GeoJSON:                  geoJSONHandlerFunc,
 		run_options.URIs.GeoJSONLD:                geoJSONLDHandlerFunc,

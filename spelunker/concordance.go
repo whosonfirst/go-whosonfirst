@@ -2,7 +2,29 @@ package spelunker
 
 import (
 	"fmt"
+	"strings"
 )
+
+// ParseConcordanceTriple parses a Flickr-style concordance string ("ns", "ns:pred", or "ns:pred=value")
+// into its namespace, predicate, and value components. Wildcard "*" components are returned as "".
+func ParseConcordanceTriple(raw string) (string, string, string) {
+	left, value, _ := strings.Cut(raw, "=")
+	ns, pred, _ := strings.Cut(left, ":")
+
+	if ns == "*" {
+		ns = ""
+	}
+
+	if pred == "*" {
+		pred = ""
+	}
+
+	if value == "*" {
+		value = ""
+	}
+
+	return ns, pred, value
+}
 
 // Concordance implements the `MachineTag` interface for records from external sources that Who's On First records have concordances with.
 type Concordance struct {
@@ -57,7 +79,7 @@ func (c *Concordance) String() string {
 	case c.namespace != "" && c.predicate != "":
 		str_concordance = fmt.Sprintf("%s:%s=", c.namespace, c.predicate)
 	case c.namespace != "" && c.value != "":
-		str_concordance = fmt.Sprintf("%s:=%v", c.predicate, c.value)
+		str_concordance = fmt.Sprintf("%s:=%v", c.namespace, c.value)
 	case c.predicate != "" && c.value != "":
 		str_concordance = fmt.Sprintf(":%s=%v", c.predicate, c.value)
 	case c.namespace != "":

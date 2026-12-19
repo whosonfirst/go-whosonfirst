@@ -32,6 +32,12 @@ import (
 //	                                                                                              │
 //	      updated body  ◄── export.AssignPropertiesIfChanged ◄── Resolution.Assignments() ◄───────┘
 //
+// SkipChecker is optionally implemented by a Strategy that can tell the resolver
+// to skip point-in-polygon queries entirely for a record.
+type SkipChecker interface {
+	ShouldSkip(body []byte) bool
+}
+
 // A strategy never touches the record: it only returns a description of what should change.
 
 // DefaultStrategyURI is the URI of the strategy to use when none is specified.

@@ -19,7 +19,6 @@ type RunOptions struct {
 	WriterURI             string
 	Exporter              export.Exporter
 	ExporterURI           string
-	MapshaperServerURI    string
 	SpatialDatabase       database.SpatialDatabase
 	SpatialDatabaseURI    string
 	TargetIteratorSources map[string][]string
@@ -47,7 +46,6 @@ func RunOptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, 
 		WriterURI:          writer_uri,
 		ExporterURI:        exporter_uri,
 		SpatialDatabaseURI: spatial_database_uri,
-		MapshaperServerURI: mapshaper_server,
 		SPRFilterInputs:    inputs,
 		StrategyURI:        strategy_uri,
 		Verbose:            verbose,

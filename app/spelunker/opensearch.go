@@ -1,5 +1,3 @@
-//go:build opensearch
-
 package app
 
 import (

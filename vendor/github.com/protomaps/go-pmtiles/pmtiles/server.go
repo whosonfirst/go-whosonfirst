@@ -178,7 +178,6 @@ func (server *Server) Start() {
 							header, err := DeserializeHeader(b[0:HeaderV3LenBytes])
 							if err != nil {
 								status = "error"
-								resps <- response{key: key, value: result}
 								server.logger.Printf("parsing header failed: %v", err)
 								return
 							}

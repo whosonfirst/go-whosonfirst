@@ -53,7 +53,7 @@ func DefaultFlagSet() *flag.FlagSet {
 
 	fs.StringVar(&iterator_uri, "iterator-uri", "repo://", iterator_desc)
 
-	fs.StringVar(&db_uri, "database-uri", "", "A URI in the form of 'sql://{DATABASE_SQL_ENGINE}?dsn={DATABASE_SQL_DSN}'. For example: sql://sqlite3?dsn=test.db")
+	fs.StringVar(&db_uri, "database-uri", "", "A URI in the form of 'sql://{DATABASE_SQL_ENGINE}?dsn={DATABASE_SQL_DSN}'. For example: sql://sqlite?dsn=test.db")
 
 	fs.BoolVar(&all, "all", false, "Index all tables (except the 'search' and 'geometries' tables which you need to specify explicitly)")
 	fs.BoolVar(&ancestors, "ancestors", false, "Index the 'ancestors' tables")

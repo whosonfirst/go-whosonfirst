@@ -1,5 +1,3 @@
-//go:build sqlite && modernc
-
 package sqlite
 
 import (

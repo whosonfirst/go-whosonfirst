@@ -2,6 +2,7 @@ package sql
 
 import (
 	"context"
+	"fmt"
 
 	sql_index "github.com/whosonfirst/go-whosonfirst/v5/app/database/sql/tables/index"
 	"github.com/whosonfirst/go-whosonfirst/v5/app/spelunker/index/commands"
@@ -23,19 +24,21 @@ func NewIndexSQLCommand(ctx context.Context, cmd string) (commands.Command, erro
 
 func (c *IndexSQLCommand) Run(ctx context.Context, args []string) error {
 
-	fs := DefaultFlagSet()
-	fs.Parse(args)
+	fs := sql_index.DefaultFlagSet()
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
 
 	sources := fs.Args()
 
-	opts := &sql_index.RunOptions{
-		SpelunkerTables: true,
-		DatabaseURI:     db_uri,
-		IteratorURI:     iterator_uri,
-		IteratorSources: sources,
-		MaxProcesses:    procs,
-		Verbose:         verbose,
+	opts, err := sql_index.RunOptionsFromParsedFlags(sources...)
+
+	if err != nil {
+		return fmt.Errorf("Failed to derive run options, %w", err)
 	}
+
+	opts.SpelunkerTables = true
 
 	return sql_index.RunWithOptions(ctx, opts)
 }

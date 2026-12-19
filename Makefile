@@ -7,7 +7,7 @@ PMTILES_DATABASE=pmtiles://?tiles=file://$(CWD)/spatial/pmtiles/fixtures&databas
 INITIAL_VIEW=-122.384292,37.621131,13
 
 pip:
-	go run -tags sqlite,pmtiles,sqlite3,modernc -mod $(GOMOD) \
+	go run -tags pmtiles -mod $(GOMOD) \
 		cmd/wof-spatial-pip/main.go \
 		-spatial-database-uri "$(PMTILES_DATABASE)" \
 		-latitude 37.784827 \
@@ -20,7 +20,7 @@ vuln:
 	govulncheck -show verbose ./...
 
 test:
-	go test -tags sqlite,pmtiles,sqlite3 -v ./...
+	go test -tags pmtiles -v ./...
 
 FUZZTIME=30s
 
@@ -66,7 +66,6 @@ cli-wof:
 
 cli-spelunker:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spelunker-httpd cmd/wof-spelunker-httpd/main.go
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spelunker-index cmd/wof-spelunker-index/main.go
 
 cli-concordances:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-concordances-keys cmd/wof-concordances-keys/main.go
@@ -101,12 +100,10 @@ cli-database:
 
 cli-database-sql:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -tags $(TAGS) -o bin/wof-sql-create cmd/wof-sql-create/main.go
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -tags $(TAGS) -o bin/wof-sql-index cmd/wof-sql-index/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -tags $(TAGS) -o bin/wof-sql-prune cmd/wof-sql-prune/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -tags $(TAGS) -o bin/wof-sql-iterwriter cmd/wof-sql-iterwriter/main.go
 
 cli-database-opensearch:
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-opensearch-index cmd/wof-opensearch-index/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-opensearch-query cmd/wof-opensearch-query/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-opensearch-create-index cmd/wof-opensearch-create-index/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-opensearch-delete-index cmd/wof-opensearch-delete-index/main.go
@@ -150,25 +147,13 @@ cli-spr:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spr-as-geojson cmd/wof-spr-as-geojson/main.go
 
 cli-spatial-sqlite:
-	@make cli-spatial-sqlite-sqlite3
-
-cli-spatial-sqlite-sqlite3:
-	@make cli-spatial TAGS=sqlite,sqlite3
-
-cli-spatial-sqlite-modernc:
-	@make cli-spatial TAGS=sqlite,modernc
+	@make cli-spatial
 
 cli-spatial-pmtiles:
-	@make cli-spatial-pmtiles-sqlite3
-
-cli-spatial-pmtiles-sqlite3:
-	@make cli-spatial TAGS=sqlite,sqlite3 
-
-cli-spatial-pmtiles-modernc:
-	@make cli-spatial TAGS=sqlite,modernc 
+	@make cli-spatial TAGS=pmtiles
 
 cli-spatial-all:
-	@make cli-spatial TAGS=sqlite,pmtiles,sqlite3,modernc
+	@make cli-spatial TAGS=pmtiles
 
 cli-spatial:
 	go build -tags=$(TAGS) -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spatial-grpc-client cmd/wof-spatial-grpc-client/main.go

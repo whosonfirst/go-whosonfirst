@@ -3,6 +3,7 @@ package strategy
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strconv"
 
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
@@ -83,6 +84,7 @@ func (s *simpleStrategy) Resolve(ctx context.Context, c *Context) (*Resolution, 
 
 	if parent_spr == nil {
 
+		slog.Debug("Simple strategy found no candidates; setting wof:parent_id to -1", "id", c.Id, "placetype", c.Placetype)
 		unknown := PARENT_ID_UNKNOWN
 
 		return &Resolution{
@@ -104,6 +106,8 @@ func (s *simpleStrategy) Resolve(ctx context.Context, c *Context) (*Resolution, 
 	}
 
 	country := properties.Country(parent_body)
+
+	slog.Debug("Simple strategy selected parent candidate", "id", c.Id, "parent_id", parent_id, "country", country, "candidates", len(c.Candidates))
 
 	return &Resolution{
 		ParentId:    &parent_id,

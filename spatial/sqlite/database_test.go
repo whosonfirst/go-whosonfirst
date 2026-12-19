@@ -1,5 +1,3 @@
-//go:build sqlite
-
 package sqlite
 
 import (
@@ -24,7 +22,7 @@ func TestIntersectsQuery(t *testing.T) {
 
 	ctx := context.Background()
 
-	database_uri := "sqlite://sqlite3?dsn=fixtures/sfomuseum-architecture.db"
+	database_uri := "sqlite://sqlite?dsn=fixtures/sfomuseum-architecture.db"
 
 	db, err := database.NewSpatialDatabase(ctx, database_uri)
 
@@ -86,7 +84,7 @@ func TestPointInPolygonQuery(t *testing.T) {
 
 	ctx := context.Background()
 
-	database_uri := "sqlite://sqlite3?dsn=fixtures/sfomuseum-architecture.db"
+	database_uri := "sqlite://sqlite?dsn=fixtures/sfomuseum-architecture.db"
 
 	expected := int64(1947304591) // This test may fail if sfomuseum-data/sfomuseum-data-architecture is updated and there is a "newer" T2
 
@@ -150,7 +148,7 @@ func TestRemoveFeature(t *testing.T) {
 
 	ctx := context.Background()
 
-	database_uri := "sqlite://sqlite3?dsn=:memory:"
+	database_uri := "sqlite://sqlite?dsn=:memory:"
 
 	db, err := database.NewSpatialDatabase(ctx, database_uri)
 

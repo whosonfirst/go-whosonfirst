@@ -1,4 +1,4 @@
-//go:build pmtiles && modernc
+//go:build pmtiles
 
 package pmtiles
 

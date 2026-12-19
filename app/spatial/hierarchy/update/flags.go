@@ -21,7 +21,6 @@ var writer_uri string
 var verbose bool
 
 var spatial_database_uri string
-var mapshaper_server string
 var strategy_uri string
 
 var is_current multi.MultiInt64
@@ -47,11 +46,6 @@ func DefaultFlagSet(ctx context.Context) (*flag.FlagSet, error) {
 	fs.StringVar(&writer_uri, "writer-uri", "null://", "A valid whosonfirst/go-writer URI. This is where updated records will be written to.")
 
 	fs.StringVar(&spatial_database_uri, "spatial-database-uri", "rtree://", "A valid whosonfirst/go-whosonfirst-spatial URI. This is the database of spatial records that will for PIP-ing.")
-
-	// As in github:sfomuseum/go-sfomuseummapshaper and github:sfomuseum/docker-sfomuseum-mapshaper
-	// One day the functionality exposed here will be ported to Go and this won't be necessary
-
-	fs.StringVar(&mapshaper_server, "mapshaper-server", "", "A valid HTTP URI pointing to a sfomuseum/go-sfomuseum-mapshaper server endpoint.")
 
 	strategy_desc := fmt.Sprintf("A hierarchy strategy URI, used to choose the parent and hierarchies of each record. Valid schemes are: %s", strings.Join(strategy.StrategySchemes(), ", "))
 	fs.StringVar(&strategy_uri, "strategy", strategy.DefaultStrategyURI, strategy_desc)

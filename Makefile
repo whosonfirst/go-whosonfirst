@@ -8,7 +8,7 @@ INITIAL_VIEW=-122.384292,37.621131,13
 
 pip:
 	go run -tags pmtiles -mod $(GOMOD) \
-		cmd/wof-spatial-pip/main.go \
+		cmd/wof/main.go pip \
 		-spatial-database-uri "$(PMTILES_DATABASE)" \
 		-latitude 37.784827 \
 		-longitude -122.727802 \
@@ -39,10 +39,8 @@ cli:
 	@make cli-database
 	@make cli-derivatives
 	@make cli-edtf
-	@make cli-export
 	@make cli-fetch
 	@make cli-findingaids
-	@make cli-format
 	@make cli-iterate
 	@make cli-names
 	@make cli-parquet
@@ -51,7 +49,6 @@ cli:
 	@make cli-spr
 	@make cli-spatial
 	@make cli-travel
-	@make cli-validate
 
 spec:
 	@make spec-placetypes
@@ -74,14 +71,8 @@ cli-edtf:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-edtf-find-invalid cmd/wof-edtf-find-invalid/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-edtf-update-unknown-uncertain cmd/wof-edtf-update-unknown-uncertain/main.go
 
-cli-export:
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-export cmd/wof-export/main.go
-
 cli-fetch:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-fetch-records cmd/wof-fetch-records/main.go
-
-cli-format:
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-format ./cmd/wof-format/main.go
 
 cli-travel:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-travel-id cmd/wof-travel-id/main.go
@@ -92,7 +83,6 @@ cli-derivatives:
 
 cli-iterate:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -tags $(TAGS) -o bin/wof-iterate-count cmd/wof-iterate-count/main.go
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -tags $(TAGS) -o bin/wof-iterate-emit cmd/wof-iterate-emit/main.go
 
 cli-database:
 	@make cli-database-sql
@@ -101,7 +91,6 @@ cli-database:
 cli-database-sql:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -tags $(TAGS) -o bin/wof-sql-create cmd/wof-sql-create/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -tags $(TAGS) -o bin/wof-sql-prune cmd/wof-sql-prune/main.go
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -tags $(TAGS) -o bin/wof-sql-iterwriter cmd/wof-sql-iterwriter/main.go
 
 cli-database-opensearch:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-opensearch-query cmd/wof-opensearch-query/main.go
@@ -160,11 +149,6 @@ cli-spatial:
 	go build -tags=$(TAGS) -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spatial-grpc-server cmd/wof-spatial-grpc-server/main.go
 	go build -tags=$(TAGS) -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spatial-http-server cmd/wof-spatial-http-server/main.go
 	go build -tags=$(TAGS) -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spatial-intersects cmd/wof-spatial-intersects/main.go
-	go build -tags=$(TAGS) -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spatial-pip cmd/wof-spatial-pip/main.go
-	go build -tags=$(TAGS) -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spatial-update-hierarchies cmd/wof-spatial-update-hierarchies/main.go
-
-cli-validate:
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-validate cmd/wof-validate/main.go	
 
 # SPECS
 

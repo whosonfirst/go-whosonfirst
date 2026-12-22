@@ -118,7 +118,7 @@ Indexes Who's On First records into OpenSearch (optionally creating the index wi
 
 | Tool / Package | Use case |
 | --- | --- |
-| `cmd/wof-sql-iterwriter` (`database/sql/writer`) | Streaming `go-writer` pipeline that writes records individually to SQL tables. |
+| `wof emit -writer-uri wof-sql://…` (`database/sql/writer`) | Streaming `go-writer` pipeline that writes records individually to SQL tables. |
 | `spatial/database`, `spatial/sqlite`, `spatial/pmtiles` | Runtime/tile `SpatialDatabase` writers and indexers (in-memory R-tree, SQLite, on-demand PMTiles). |
 | `cmd/wof-parquet-write` (`parquet/writer.go`) | Exports Who's On First GeoJSON features to Parquet files. |
 

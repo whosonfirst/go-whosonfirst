@@ -40,6 +40,19 @@ func (c *Client) CreateLoginProfile(ctx context.Context, params *CreateLoginProf
 
 type CreateLoginProfileInput struct {
 
+	// The maximum duration (in seconds) of an Amazon Web Services Sign-In session
+	// that uses this login profile, which is the IAM user's user name and password.
+	// This setting can have a value from 1 hour (3600 seconds) to 90 days (7776000
+	// seconds), inclusive. If you do not specify a value, the setting remains unset
+	// and the existing sign-in session behavior applies.
+	//
+	// This setting applies only to sessions created through OAuth-based flows (
+	// signin:CreateOAuth2Token ). It does not affect Amazon Web Services Management
+	// Console browser sessions or traditional STS sessions.
+	//
+	// This setting is not supported for the root user.
+	MaxSigninSessionDuration *int32
+
 	// The new password for the user.
 	//
 	// This parameter must be omitted when you make the request with an [AssumeRoot] session. It
@@ -85,6 +98,9 @@ func (v *CreateLoginProfileInput) Serialize(s smithy.ShapeSerializer) {
 }
 
 func (v *CreateLoginProfileInput) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.MaxSigninSessionDuration != nil {
+		s.WriteInt32(schemas.CreateLoginProfileRequest_MaxSigninSessionDuration, *v.MaxSigninSessionDuration)
+	}
 	if v.Password != nil {
 		s.WriteString(schemas.CreateLoginProfileRequest_Password, *v.Password)
 	}

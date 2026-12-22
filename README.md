@@ -4,6 +4,8 @@ Go package for common Who's On First functionality and interfaces.
 
 ## Documentation
 
+See the [cookbook](docs/cookbook/README.md) for examples of inspecting, filtering, editing and indexing Who's On First records with Go and `wof`.
+
 [![Go Reference](https://pkg.go.dev/badge/github.com/whosonfirst/go-whosonfirst.svg)](https://pkg.go.dev/github.com/whosonfirst/go-whosonfirst/v5)
 
 ## Motivation
@@ -30,27 +32,26 @@ For example the `whosonfirst/go-whosonfirst/v4/iterate` and `whosonfirst/go-whos
 
 ## Command line tools
 
-Consult documentation in [cmd/](cmd/). The "kitchen-sink" Who's On First command line application is [cmd/wof](cmd/wof). The easiest way to build tools is with the handy `cli` Makefile command. For example:
+From the repository root, build just the [wof command](cmd/wof/README.md) and list its subcommands:
 
+```sh
+make cli-wof
+./bin/wof -h
 ```
-$> make cli
-go build -mod vendor -ldflags="-s -w" -o bin/wof cmd/wof/main.go
-go build -mod vendor -ldflags="-s -w" -o bin/wof-concordances-keys cmd/wof-concordances-keys/main.go
-go build -mod vendor -ldflags="-s -w" -tags null -o bin/wof-sql-create cmd/wof-sql-create/main.go
-... and so on
-```
+
+Run `make cli` to build `wof` and the standalone tools included in the Makefile's `cli` target. Binaries are written to `bin/`. See the [command-line tools](cmd/README.md) for individual commands and the [wof cookbook](app/wof/COOKBOOK.md) for examples.
 
 ## Packages
 
 | Directory | Description |
 | --- | --- |
-| [`app`](app/) | Application code for command line tools in `cmd`. |
+| [`app`](app/) | Application code for the tools in `cmd`. `app/wof` imports the selected subcommands so they register with `wof` and dispatches the requested command. |
 | [`concordances`](concordances/) | Lists distinct keys in `wof:concordances`, which links Who's On First records to identifiers from other datasets. |
 | [`database`](database/) | `database/sql` opens SQL databases; its `tables`, `indexer`, `prune`, `spr`, and `writer` subpackages define tables, index and remove records, query standard places results, and write records. Under `database/opensearch`, `client`, `document`, `indexer`, `schema/v2`, and `writer` configure clients, transform and index records, define mappings, and write documents. |
 | [`derivatives`](derivatives/) | Registers record providers for generating derivative representations. `derivatives/http` parses requests and `derivatives/http/api` serves responses; `derivatives/image` and `derivatives/svg` render raster images and SVG. |
 | [`edtf`](edtf/) | Updates legacy Extended Date/Time Format (EDTF) values in Who's On First records. |
 | [`errors`](errors/) | The package at this path is named `derivatives`; it defines `ErrNotImplemented` and `ErrNotFound`. |
-| [`export`](export/) | Prepares records for storage by applying defaults, validating properties, and formatting output. `export/properties` prepares individual properties, `export/app/export` provides a CLI runner, and `export/wasm` exposes record preparation to JavaScript. |
+| [`export`](export/) | Prepares and validates records for storage. `HasChanges` compares two records without applying defaults. `WriteExportIfChanged` writes only when export changes the record. Both ignore formatting and `wof:lastmodified` differences. `export/properties` prepares individual properties, `export/app/export` provides a CLI runner, and `export/wasm` exposes record preparation to JavaScript. |
 | [`feature`](feature/) | Defines feature-property errors. `feature/alt` handles alternate geometry records, `feature/constants` defines reserved IDs, and `feature/geometry` and `feature/properties` interpret record geometries and properties. |
 | [`fetch`](fetch/) | Retrieves Who's On First records by ID and can recursively fetch their ancestors. |
 | [`findingaid`](findingaid/) | Represents the repositories in a finding aid, which maps record IDs to their repositories. `findingaid/provider` supplies iterator sources, `findingaid/producer` builds the mappings (including SQL and document-store writers), `findingaid/resolver` looks them up, and `findingaid/reader` uses them to read records. |
@@ -61,8 +62,8 @@ go build -mod vendor -ldflags="-s -w" -tags null -o bin/wof-sql-create cmd/wof-s
 | [`github`](github/) | Groups GitHub API helpers: `github/client` configures clients, `github/organizations` lists and creates organization repositories, `github/repositories` lists changed files in commits, and `github/util` provides a legacy client helper. |
 | [`hierarchies`](hierarchies/) | Works with Who's On First record hierarchies, including labeling and merging them. |
 | [`http`](http/) | Extracts Who's On First IDs from HTTP requests. `http/webfinger` resolves IDs through WebFinger. |
-| [`id`](id/) | Defines interfaces and implementations for generating unique Who's On First IDs. |
-| [`iterate`](iterate/) | Defines record iterators and implementations for local sources. The `bucket`, `git` (including `git/github`), `parquet`, `reader`, and `sql` subpackages add blob storage, Git and GitHub, Parquet, reader-backed, and SQL sources. `iterate/filters` selects records, `iterate/flags` configures iterators from the CLI, `iterate/writer` forwards records to writers, and `iterate/fixtures` supports tests. |
+| [`id`](id/) | Generates Who's On First IDs using `github.com/sfomuseum/id` providers. `NewId(ctx)` uses the provider supplied through the context or the shared `brooklynintegers://` provider. |
+| [`iterate`](iterate/) | Defines record iterators and implementations for local sources. The `bucket`, `git` (including `git/github`), `reader`, and `sql` subpackages add blob storage, Git and GitHub, reader-backed, and SQL sources. `iterate/filters` selects records, `iterate/flags` configures iterators from the CLI, `iterate/writer` forwards records to writers, and `iterate/fixtures` supports tests. |
 | [`names`](names/) | Processes multilingual record names. `names/tags` parses Who's On First language tags, and `names/utils` converts between those tags and RFC 5646. |
 | [`parquet`](parquet/) | Converts Who's On First GeoJSON features to Parquet rows, writes them, and finds records by ID in Parquet files. |
 | [`placetypes`](placetypes/) | Defines place types and their hierarchical relationships. `placetypes/draw` graphs the relationships with Graphviz, `placetypes/filter` selects place types, and `placetypes/wasm` exposes lookup, validation, and relationship queries to JavaScript. |
@@ -70,11 +71,12 @@ go build -mod vendor -ldflags="-s -w" -tags null -o bin/wof-sql-create cmd/wof-s
 | [`reader`](reader/) | Reads records by ID through a `go-reader` backend as bytes, streams, or GeoJSON features. |
 | [`sources`](sources/) | Looks up metadata about the data sources cited in Who's On First records. |
 | [`spatial`](spatial/) | Defines spatial indexing and filtering interfaces. `spatial/application` configures indexes, `spatial/database` registers backends, and `spatial/filter`, `spatial/query`, `spatial/geo`, and `spatial/maptile` support spatial lookups. `spatial/hierarchy` and `spatial/hierarchy/strategy` resolve hierarchies from query results. `spatial/pmtiles` uses PMTiles with a cache subpackage; `spatial/sqlite` uses SQLite and includes a Well-Known Text parser. Under `spatial/grpc` are request helpers, server code, and generated bindings; under `spatial/www` are HTTP middleware, API handlers, and web assets. `spatial/fixtures` and `spatial/fixtures/microhoods` support tests. |
+| [`spelunker`](spelunker/) | Defines interfaces and types for querying Who's On First records. `spelunker/sql` and `spelunker/opensearch` implement the SQL and OpenSearch backends. |
 | [`spr`](spr/) | Defines standard places results (SPRs), compact summaries of Who's On First records. `spr/geojson` converts results to GeoJSON, `spr/sort` orders them, `spr/sqlite` queries them from SQLite, and `spr/util` converts a result to a string-valued map. |
 | [`travel`](travel/) | Follows record links such as parents, hierarchy entries, and supersession links. `travel/traveler` provides handlers for individual relationship types. |
 | [`uri`](uri/) | Parses and constructs record paths and URIs for primary records and alternate geometries. |
 | [`validate`](validate/) | Checks record properties and GeoJSON syntax. `validate/wasm` exposes validation to JavaScript. |
-| [`wof`](wof/) | Registers and constructs subcommands for `cmd/wof-cli` tool. |
+| [`wof`](wof/) | Registers and constructs subcommands for `cmd/wof`. |
 | [`writer`](writer/) | Writes GeoJSON features or bytes through a `go-writer` backend, optionally applying a custom exporter. |
 
 ## Indexing databases
@@ -118,7 +120,7 @@ Indexes Who's On First records into OpenSearch (optionally creating the index wi
 
 | Tool / Package | Use case |
 | --- | --- |
-| `wof emit -writer-uri wof-sql://…` (`database/sql/writer`) | Streaming `go-writer` pipeline that writes records individually to SQL tables. |
+| [`database/sql/writer`](database/sql/writer/) | Streaming `go-writer` pipeline in Go that writes records individually to SQL tables. |
 | `spatial/database`, `spatial/sqlite`, `spatial/pmtiles` | Runtime/tile `SpatialDatabase` writers and indexers (in-memory R-tree, SQLite, on-demand PMTiles). |
 | `cmd/wof-parquet-write` (`parquet/writer.go`) | Exports Who's On First GeoJSON features to Parquet files. |
 
@@ -133,7 +135,7 @@ Indexes Who's On First records into OpenSearch (optionally creating the index wi
   -longitude -122.3842922
 ```
 
-To perform point-in-polygon and `wof:hierarchy` updates on existing Who's On First record files, use `wof repip`:
+Use `wof repip` to resolve hierarchies for existing records. By default it prints changed records to standard output and leaves the input files untouched:
 
 ```sh
 ./bin/wof repip \
@@ -141,14 +143,23 @@ To perform point-in-polygon and `wof:hierarchy` updates on existing Who's On Fir
   /path/to/record.geojson
 ```
 
+To **update files in place**, pass `-stdout=false`:
+
+```sh
+./bin/wof repip \
+  -stdout=false \
+  -spatial-database-uri 'sqlite://sqlite?dsn=spatial.db' \
+  /path/to/record.geojson
+```
+
+Both `wof pip` and `wof repip` accept `-strategy`. The default, `whosonfirst://`, can merge multiple candidate hierarchies. Use `first://`, `forgiving://` or `single://` to select a single candidate instead. See [hierarchy strategies](spatial/hierarchy/README.md) for how each handles missing or ambiguous parents.
+
 ## Tests
 
-Tests are incomplete at this time. Because of build tags (see below) the easiest way to run test it to use the handy `tests` Makefile tagret which will assign any necessary default tags. For example:
-
-```
-$> make test
-... time passes, tests happen
-```
+| Command | Purpose |
+| --- | --- |
+| `make test` | Run the Go test suite with PMTiles support enabled. |
+| `make fuzz` | Run the configured fuzz targets in `uri`, `format` and `export`. Use `make fuzz FUZZTIME=30s` to set the duration per target. |
 
 ## Build tags
 
@@ -158,140 +169,49 @@ SQLite (`modernc.org/sqlite`), Postgres, MySQL, and OpenSearch drivers are compi
 | --- | --- |
 | `pmtiles` | Enable the use of a `protomaps/go-pmtiles`-backed spatial database driver. |
 
-## Packages that have merged/superseded in to this package
-
-### [whosonfirst/wof-cli](https://github.com/whosonfirst/wof-cli)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/cmd/wof` and `github.com/whosonfirst/go-whosonfirst/v5/app/wof`..
-
-### [whosonfirst/go-reader-findingaid](https://github.com/whosonfirst/go-reader-findingaid)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/findingaid/reader`.
-
-### [whosonfirst/go-whosonfirst-concordances](https://github.com/whosonfirst/go-whosonfirst-concordances)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/concordances`.
-
-### [whosonfirst/go-whosonfirst-database](https://github.com/whosonfirst/go-whosonfirst-database)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/database`.
-
-### [whosonfirst/go-whosonfirst-edtf](https://github.com/whosonfirst/go-whosonfirst-edtf)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/edtf`.
-
-### [whosonfirst/go-whosonfirst-export](https://github.com/whosonfirst/go-whosonfirst-export)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/export`.
-
-### [whosonfirst/go-whosonfirst-feature](https://github.com/whosonfirst/go-whosonfirst-feature)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/feature`.
-
-### [whosonfirst/go-whosonfirst-findingaid](https://github.com/whosonfirst/go-whosonfirst-findingaid)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/findingaid`.
-
-### [whosonfirst/go-whosonfirst-flags](https://github.com/whosonfirst/go-whosonfirst-flags)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/flags`.
-
-### [whosonfirst/go-whosonfirst-format](https://github.com/whosonfirst/go-whosonfirst-format)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/format`.
-
-### [whosonfirst/go-whosonfirst-id](https://github.com/whosonfirst/go-whosonfirst-id)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/id`.
-
-### [whosonfirst/go-whosonfirst-image](https://github.com/whosonfirst/go-whosonfirst-image)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/derivatives/image`.
-
-### [whosonfirst/go-whosonfirst-iterate](https://github.com/whosonfirst/go-whosonfirst-iterate)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/iterate`.
-
-### [whosonfirst/go-whosonfirst-iterate-bucket](https://github.com/whosonfirst/go-whosonfirst-iterate-bucket)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/iterate/bucket`.
-
-### [whosonfirst/go-whosonfirst-iterate-git](https://github.com/whosonfirst/go-whosonfirst-iterate-git)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/iterate/git`.
-
-### [whosonfirst/go-whosonfirst-iterate-reader](https://github.com/whosonfirst/go-whosonfirst-iterate-reader)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/iterate/reader`.
-
-### [whosonfirst/go-whosonfirst-iterwriter](https://github.com/whosonfirst/go-whosonfirst-iterwriter)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/iterate/writer`.
-
-### [whosonfirst/go-whosonfirst-names](https://github.com/whosonfirst/go-whosonfirst-names)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/names`.
-
-### [whosonfirst/go-whosonfirst-placetypes](https://github.com/whosonfirst/go-whosonfirst-placetypes)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/placetypes`.
-
-### [whosonfirst/go-whosonfirst-properties](https://github.com/whosonfirst/go-whosonfirst-properties)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/properties`.
-
-### [whosonfirst/go-whosonfirst-reader](https://github.com/whosonfirst/go-whosonfirst-reader)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/reader`.
-
-### [whosonfirst/go-whosonfirst-sources](https://github.com/whosonfirst/go-whosonfirst-sources)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/sources`.
-
-### [whosonfirst/go-whosonfirst-spatial](https://github.com/whosonfirst/go-whosonfirst-spatial)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/spatial`.
-
-### [whosonfirst/go-whosonfirst-spatial-grpc](https://github.com/whosonfirst/go-whosonfirst-spatial-grpc)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc`.
-
-### [whosonfirst/go-whosonfirst-spatial-pmtiles](https://github.com/whosonfirst/go-whosonfirst-spatial-pmtiles)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/spatial/pmtiles`.
-
-### [whosonfirst/go-whosonfirst-spatial-sqlite](https://github.com/whosonfirst/go-whosonfirst-spatial-sqlite)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/spatial/sqlite`.
-
-### [whosonfirst/go-whosonfirst-spatial-www](https://github.com/whosonfirst/go-whosonfirst-spatial-www)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/spatial/www`.
-
-### [whosonfirst/go-whosonfirst-spr](https://github.com/whosonfirst/go-whosonfirst-spr)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/spr`.
-
-### [whosonfirst/go-whosonfirst-spr-geojson](https://github.com/whosonfirst/go-whosonfirst-spr-geojson)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/spr/geojson`.
-
-### [whosonfirst/go-whosonfirst-sqlite-spr](https://github.com/whosonfirst/go-whosonfirst-sqlite-spr)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite`.
-
-### [whosonfirst/go-whosonfirst-travel](https://github.com/whosonfirst/go-whosonfirst-travel)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/travel`.
-
-### [whosonfirst/go-whosonfirst-uri](https://github.com/whosonfirst/go-whosonfirst-uri)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/uri`.
-
-### [whosonfirst/go-whosonfirst-validate](https://github.com/whosonfirst/go-whosonfirst-validate)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/validate`.
-
-### [whosonfirst/go-whosonfirst-writer](https://github.com/whosonfirst/go-whosonfirst-writer)
-
-Replace with `github.com/whosonfirst/go-whosonfirst/v5/writer`.
+The `no_*` build tags in [`app/wof`](app/wof/) exclude individual subcommands from `wof`. For example, to build without `edit`, `show` and `index`:
+
+```sh
+go build -tags 'no_edit,no_show,no_index' -o bin/wof ./cmd/wof
+```
+
+## Legacy package replacements
+
+For Go imports, prefix the paths below with `github.com/whosonfirst/go-whosonfirst/v5/`. Where a repository was split, choose the subpackage that provides the functionality you need.
+
+| Former repository | Replacement in v5 |
+| --- | --- |
+| [whosonfirst/wof-cli](https://github.com/whosonfirst/wof-cli) | Command: [`cmd/wof`](cmd/wof/); Go package: [`app/wof`](app/wof/) |
+| [whosonfirst/go-reader-findingaid](https://github.com/whosonfirst/go-reader-findingaid) | [`findingaid/reader`](findingaid/reader/) |
+| [whosonfirst/go-whosonfirst-concordances](https://github.com/whosonfirst/go-whosonfirst-concordances) | [`concordances`](concordances/) |
+| [whosonfirst/go-whosonfirst-database](https://github.com/whosonfirst/go-whosonfirst-database) | [`database/sql`](database/sql/), [`database/opensearch/client`](database/opensearch/client/), [`database/opensearch/indexer`](database/opensearch/indexer/) |
+| [whosonfirst/go-whosonfirst-edtf](https://github.com/whosonfirst/go-whosonfirst-edtf) | [`edtf`](edtf/) |
+| [whosonfirst/go-whosonfirst-export](https://github.com/whosonfirst/go-whosonfirst-export) | [`export`](export/) |
+| [whosonfirst/go-whosonfirst-feature](https://github.com/whosonfirst/go-whosonfirst-feature) | [`feature`](feature/) |
+| [whosonfirst/go-whosonfirst-findingaid](https://github.com/whosonfirst/go-whosonfirst-findingaid) | [`findingaid`](findingaid/) |
+| [whosonfirst/go-whosonfirst-flags](https://github.com/whosonfirst/go-whosonfirst-flags) | [`flags`](flags/) |
+| [whosonfirst/go-whosonfirst-format](https://github.com/whosonfirst/go-whosonfirst-format) | [`format`](format/) |
+| [whosonfirst/go-whosonfirst-id](https://github.com/whosonfirst/go-whosonfirst-id) | [`id`](id/) |
+| [whosonfirst/go-whosonfirst-image](https://github.com/whosonfirst/go-whosonfirst-image) | [`derivatives/image`](derivatives/image/) |
+| [whosonfirst/go-whosonfirst-iterate](https://github.com/whosonfirst/go-whosonfirst-iterate) | [`iterate`](iterate/) |
+| [whosonfirst/go-whosonfirst-iterate-bucket](https://github.com/whosonfirst/go-whosonfirst-iterate-bucket) | [`iterate/bucket`](iterate/bucket/) |
+| [whosonfirst/go-whosonfirst-iterate-git](https://github.com/whosonfirst/go-whosonfirst-iterate-git) | [`iterate/git`](iterate/git/) |
+| [whosonfirst/go-whosonfirst-iterate-reader](https://github.com/whosonfirst/go-whosonfirst-iterate-reader) | [`iterate/reader`](iterate/reader/) |
+| [whosonfirst/go-whosonfirst-iterwriter](https://github.com/whosonfirst/go-whosonfirst-iterwriter) | [`iterate/writer`](iterate/writer/) |
+| [whosonfirst/go-whosonfirst-names](https://github.com/whosonfirst/go-whosonfirst-names) | [`names`](names/) |
+| [whosonfirst/go-whosonfirst-placetypes](https://github.com/whosonfirst/go-whosonfirst-placetypes) | [`placetypes`](placetypes/) |
+| [whosonfirst/go-whosonfirst-properties](https://github.com/whosonfirst/go-whosonfirst-properties) | [`properties`](properties/) |
+| [whosonfirst/go-whosonfirst-reader](https://github.com/whosonfirst/go-whosonfirst-reader) | [`reader`](reader/) |
+| [whosonfirst/go-whosonfirst-sources](https://github.com/whosonfirst/go-whosonfirst-sources) | [`sources`](sources/) |
+| [whosonfirst/go-whosonfirst-spatial](https://github.com/whosonfirst/go-whosonfirst-spatial) | [`spatial`](spatial/) |
+| [whosonfirst/go-whosonfirst-spatial-grpc](https://github.com/whosonfirst/go-whosonfirst-spatial-grpc) | [`spatial/grpc/request`](spatial/grpc/request/), [`spatial/grpc/server`](spatial/grpc/server/), [`spatial/grpc/spatial`](spatial/grpc/spatial/) |
+| [whosonfirst/go-whosonfirst-spatial-pmtiles](https://github.com/whosonfirst/go-whosonfirst-spatial-pmtiles) | [`spatial/pmtiles`](spatial/pmtiles/) |
+| [whosonfirst/go-whosonfirst-spatial-sqlite](https://github.com/whosonfirst/go-whosonfirst-spatial-sqlite) | [`spatial/sqlite`](spatial/sqlite/) |
+| [whosonfirst/go-whosonfirst-spatial-www](https://github.com/whosonfirst/go-whosonfirst-spatial-www) | [`spatial/www/http`](spatial/www/http/), [`spatial/www/http/api`](spatial/www/http/api/) |
+| [whosonfirst/go-whosonfirst-spr](https://github.com/whosonfirst/go-whosonfirst-spr) | [`spr`](spr/) |
+| [whosonfirst/go-whosonfirst-spr-geojson](https://github.com/whosonfirst/go-whosonfirst-spr-geojson) | [`spr/geojson`](spr/geojson/) |
+| [whosonfirst/go-whosonfirst-sqlite-spr](https://github.com/whosonfirst/go-whosonfirst-sqlite-spr) | [`spr/sqlite`](spr/sqlite/) |
+| [whosonfirst/go-whosonfirst-travel](https://github.com/whosonfirst/go-whosonfirst-travel) | [`travel`](travel/) |
+| [whosonfirst/go-whosonfirst-uri](https://github.com/whosonfirst/go-whosonfirst-uri) | [`uri`](uri/) |
+| [whosonfirst/go-whosonfirst-validate](https://github.com/whosonfirst/go-whosonfirst-validate) | [`validate`](validate/) |
+| [whosonfirst/go-whosonfirst-writer](https://github.com/whosonfirst/go-whosonfirst-writer) | [`writer`](writer/) |

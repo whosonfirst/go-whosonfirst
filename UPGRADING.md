@@ -2,30 +2,34 @@
 
 This document describes how to move code from `github.com/whosonfirst/go-whosonfirst/v4` to `github.com/whosonfirst/go-whosonfirst/v5`.
 
-The v4 release was deliberately conservative: it merged many `go-whosonfirst-*` packages and only required changes to import paths. The v5 release is the first with intentional breaking changes. For library callers they are confined to two packages:
+The principal API changes in v5 are in two packages:
 
 | Package | Summary of the change |
 | --- | --- |
 | [`id`](id/) | New function names (`NewID` is now `NewId`), a different `Provider` interface, and a new unpooled default ID source. |
 | [`spatial/hierarchy`](spatial/hierarchy/) | Result-filter and update callbacks are replaced by a single pluggable `strategy.Strategy`. `PointInPolygonAndUpdate` is replaced by `ResolveAndUpdate`. |
 
-Several standalone command line tools and their unused `app/` packages were also removed (see [Command line tools](#command-line-tools)). Everything else is source-compatible once import paths are updated (see [Everything else](#everything-else)).
+Most other packages require only an import path update. Review the [export behaviour](#export), [dependency changes](#dependencies) and [retired commands and application packages](#command-line-tools) before migrating.
 
 ## Checklist
 
-1. Update `go.mod`: replace `github.com/whosonfirst/go-whosonfirst/v4` with `github.com/whosonfirst/go-whosonfirst/v5` and use Go 1.27 or later (the module declares `go 1.27.5`).
-2. Rewrite imports: `…/go-whosonfirst/v4/…` becomes `…/go-whosonfirst/v5/…`. For example:
+1. Use Go **1.27.5 or later**. From your module root, add a v5 release rather than changing the module path while retaining a v4 version:
 
    ```sh
-   grep -rl 'go-whosonfirst/v4' --include='*.go' . \
-     | xargs sed -i '' 's#whosonfirst/go-whosonfirst/v4#whosonfirst/go-whosonfirst/v5#g'
+   go get github.com/whosonfirst/go-whosonfirst/v5@latest
    ```
 
-   (On Linux use `sed -i` without the empty string argument.)
-3. Run `go mod tidy` (and `go mod vendor` if you vendor).
-4. Fix the `id` call sites as described below.
-5. Fix `spatial/hierarchy` call sites as described below.
-6. Replace any use of retired command line tools (see [Command line tools](#command-line-tools)).
+2. Rewrite your Go imports, excluding vendored dependencies. For example, on macOS:
+
+   ```sh
+   find . -name vendor -prune -o -type f -name '*.go' \
+     -exec sed -i '' 's#github\.com/whosonfirst/go-whosonfirst/v4/#github.com/whosonfirst/go-whosonfirst/v5/#g' {} +
+   ```
+
+   On Linux with GNU `sed`, use `sed -i` without the empty string argument.
+3. Update incompatible calls and imports, including `id`, `spatial/hierarchy/filter`, removed `app/` packages and any exposed dependency types.
+4. Run `go mod tidy`, then `go mod vendor` if you vendor dependencies. Run `go test ./...` in your module.
+5. Update scripts using retired commands. In particular, **`wof export` overwrites input files by default**. Use `wof export -stdout` to retain the old output behaviour.
 
 ## `id`
 
@@ -44,9 +48,9 @@ Notes:
 
 * `NewId` now takes a `context.Context`, so the provider can be selected per call.
 * If the context carries no provider, `NewProvider` returns a lazily created default shared by the whole process. Unlike v4's `proxy://` default, this provider is **not** pooled: each `NewId` call hits `brooklynintegers://` directly. Do **not** call `Close` on this shared default provider.
-* `ContextWithProxyProvider` wraps a provider in an in-memory pool of pre-fetched IDs (the equivalent of the v4 `proxy://` default). Pass `nil` to proxy the default provider. The pool is filled before the call returns, and you should `Close` the pooled provider when you are finished with it (this also closes the underlying provider).
+* `ContextWithProxyProvider` fills an in-memory pool of IDs before returning. Pass `nil` to use the shared default as the source. Closing the proxy stops background refreshes and closes the pool, **not** the source. If you created a dedicated source, close it separately after the proxy.
 * A value in the context that is not an `id.Provider[int64]` makes `NewProvider` return an error.
-* Errors are returned as `0` rather than `-1`.
+* Always check `err`. `NewId` returns `0` if provider lookup fails, but otherwise passes through the provider's result. Do not rely on a numeric error sentinel.
 
 ### Example: generating an ID
 
@@ -118,10 +122,15 @@ func example(ctx context.Context) error {
 		return err
 	}
 
-	// Close the pooled provider when done.
-	if px, err := id.NewProvider(ctx); err == nil {
-		defer px.Close()
+	defer pr.Close()
+
+	px, err := id.NewProvider(ctx)
+
+	if err != nil {
+		return err
 	}
+
+	defer px.Close()
 
 	wof_id, err := id.NewId(ctx)
 
@@ -147,7 +156,7 @@ In v4 the resolver was parameterised by two callbacks:
 * a _results callback_ (`hierarchy_filter.FilterSPRResultsFunc`) that picked one SPR out of the point-in-polygon hits, and
 * an _update callback_ (`hierarchy.PointInPolygonHierarchyResolverUpdateCallback`) that loaded the chosen parent and returned a map of properties to assign.
 
-Choosing the parent and deciding what to write were separate steps, and the update callback could only copy the single winning parent's hierarchy. That made the Who's On First rules (ambiguous parents, merged hierarchies, county trimming) impossible to express.
+The default update callback copied a single parent's hierarchy. Custom update callbacks received the selected parent, not the full set of candidates.
 
 In v5 both callbacks are replaced by one `strategy.Strategy` (package `spatial/hierarchy/strategy`):
 
@@ -184,9 +193,8 @@ Added:
 | `resolver.ResolveHierarchy(ctx, inputs, strategy, body)` | Returns the `*strategy.Resolution` without modifying the record. |
 | `resolver.PointInPolygonContext`, `PointInPolygonForPlacetype`, `PointInPolygonFunc` | Lower level access to the `strategy.Context` and single placetype queries. |
 | `strategy.SkipChecker` | Optional interface letting a strategy skip point-in-polygon work for a record. |
-| `PointInPolygonHierarchyResolverOptions.Roles` | Restrict which placetype roles are used to derive ancestors. |
 
-Unchanged: `NewPointInPolygonHierarchyResolver`, `PointInPolygonHierarchyResolverOptions` (`Database`, `PlacetypesDefinition`, `SkipPlacetypeFilter`), `SetReader`, `PointInPolygon`, `PointInPolygonWithPoint`, `PointInPolygonCentroid`, and `filter.SPRInputs`.
+Unchanged: `NewPointInPolygonHierarchyResolver`, `PointInPolygonHierarchyResolverOptions` (`Database`, `PlacetypesDefinition`, `SkipPlacetypeFilter`, `Roles`), `SetReader`, `PointInPolygon`, `PointInPolygonWithPoint`, `PointInPolygonCentroid`, and `filter.SPRInputs`.
 
 The built-in strategies:
 
@@ -203,12 +211,15 @@ Note that `first://`, `forgiving://`, and `single://` only inspect `Context.Cand
 
 ### Example: basic usage
 
-Before (v4):
+Both examples assume an existing, populated spatial database. The URI scheme selects the spatial backend; the host selects the SQL driver.
+
+Before (v4, built with `-tags sqlite` and the `sqlite3` driver):
 
 ```go
 import (
 	"context"
 
+	_ "github.com/mattn/go-sqlite3"
 	_ "github.com/whosonfirst/go-whosonfirst/v4/spatial/sqlite"
 
 	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
@@ -219,11 +230,13 @@ import (
 
 func update(ctx context.Context, body []byte) ([]byte, error) {
 
-	spatial_db, err := database.NewSpatialDatabase(ctx, "sql://sqlite3?dsn=example.db")
+	spatial_db, err := database.NewSpatialDatabase(ctx, "sqlite://sqlite3?dsn=example.db")
 
 	if err != nil {
 		return nil, err
 	}
+
+	defer spatial_db.Disconnect(ctx)
 
 	resolver, err := hierarchy.NewPointInPolygonHierarchyResolver(ctx, &hierarchy.PointInPolygonHierarchyResolverOptions{
 		Database: spatial_db,
@@ -260,11 +273,13 @@ import (
 
 func update(ctx context.Context, body []byte) ([]byte, error) {
 
-	spatial_db, err := database.NewSpatialDatabase(ctx, "sql://sqlite3?dsn=example.db")
+	spatial_db, err := database.NewSpatialDatabase(ctx, "sqlite://sqlite?dsn=example.db")
 
 	if err != nil {
 		return nil, err
 	}
+
+	defer spatial_db.Disconnect(ctx)
 
 	resolver, err := hierarchy.NewPointInPolygonHierarchyResolver(ctx, &hierarchy.PointInPolygonHierarchyResolverOptions{
 		Database: spatial_db,
@@ -307,21 +322,26 @@ if res != nil {
 
 ### Example: RTree-backed database
 
-The RTree database only retains what the `StandardPlacesResult` interface exposes (which does not include hierarchies), so give the resolver a `reader.Reader`. This is unchanged from v4 except for the strategy:
+The RTree database only retains what the `StandardPlacesResult` interface exposes (which does not include hierarchies). Given a resolver backed by a populated RTree, use `github.com/whosonfirst/go-reader/v2` to load full records. Import `_ "modernc.org/sqlite"` to register the `sqlite` driver if it is not already registered.
 
 ```go
-spatial_db, _ := database.NewSpatialDatabase(ctx, "rtree://")
+r, err := reader.NewReader(ctx, "sql://sqlite/geojson/id/body?dsn=example.db")
 
-resolver, _ := hierarchy.NewPointInPolygonHierarchyResolver(ctx, &hierarchy.PointInPolygonHierarchyResolverOptions{
-	Database: spatial_db,
-})
+if err != nil {
+	return nil, err
+}
 
-r, _ := reader.NewReader(ctx, "sql://sqlite3/geojson/id/body?dsn=example.db")
 resolver.SetReader(r)
 
-s, _ := strategy.NewStrategy(ctx, strategy.DefaultStrategyURI)
+s, err := strategy.NewStrategy(ctx, strategy.DefaultStrategyURI)
 
-_, new_body, _ := resolver.ResolveAndUpdate(ctx, inputs, s, body)
+if err != nil {
+	return nil, err
+}
+
+_, new_body, err := resolver.ResolveAndUpdate(ctx, inputs, s, body)
+
+return new_body, err
 ```
 
 ### Example: custom results and update callbacks
@@ -402,12 +422,19 @@ s := strategy.StrategyFunc(func(ctx context.Context, c *strategy.Context) (*stra
 		}, nil
 	}
 
-	// Nothing matched: leave the record alone (return nil, nil).
-	return nil, nil
+	// Match the v4 default update callback when no parent was selected.
+	unknown := strategy.PARENT_ID_UNKNOWN
+
+	return &strategy.Resolution{
+		ParentId: &unknown,
+		Reason:   "no matching terminal",
+	}, nil
 })
 
 _, new_body, err := resolver.ResolveAndUpdate(ctx, inputs, s, body)
 ```
+
+Returning `nil, nil` instead would preserve the existing parent, even if it is no longer a match.
 
 Strategies can also be registered so they are selectable by URI (for example from a `-strategy` flag):
 
@@ -465,34 +492,50 @@ If you do not set `SkipPlacetypeFilter`, the placetype reported by each candidat
 
 See [spatial/hierarchy/README.md](spatial/hierarchy/README.md) for more.
 
-## Everything else
+## `export`
 
-The remaining packages keep their v4 API. Update the import path and nothing else is required, with these minor exceptions:
+`HasChanges` compares two documents. `Export` checks whether preparing one document changes it. For example, comparing a record missing a default property with itself returns `false`, but exporting it can add that property and return `true`.
 
-* `uri` and `sources`: no signature changes; doc comments were corrected (`IsWOFFile`, `IsAltFile`, `WhosOnFirstDataRepoFromPath`).
-* `encoding/json/v2` is now used throughout the module (40+ files across `cmd/`, `database/`, `export/`, `feature/properties/`, `format/`, `iterate/`, `parquet/`, `placetypes/`, `properties/`, `sources/`, `spatial/`, `spr/`, `validate/`, and `wof/`). This requires Go 1.27 or later (the module declares `go 1.27.5`).
-* Transitive dependencies moved to newer major versions (for example `go-reader/v2`, `go-writer/v3`, `go-http/v5`, `opensearch-go/v4`, `go-github/v93`). If your code implements or registers readers, writers or HTTP handlers directly, make sure you use the matching major versions.
-* Builds no longer need database build tags: SQLite (`modernc.org/sqlite`), Postgres, MySQL and OpenSearch support is compiled in by default.
+* `HasChanges` formats both documents for comparison without applying defaults or allocating IDs. It ignores `wof:lastmodified`, but differences in `wof:created` still count.
+* `Export` returns the original bytes without updating `wof:lastmodified` when only formatting differs. `WriteExportIfChanged` writes nothing in that case. Use `format.FormatBytes` if you need formatted output regardless of changes.
+* `AssignPropertiesIfChanged` skips explicit assignments to `properties.wof:lastmodified`, even when other properties change. Use `AssignProperties` to set it explicitly.
+
+## Dependencies
+
+The module requires Go 1.27.5 or later and uses `encoding/json/v2` throughout. Compared with v4.13.1, the following dependencies changed major versions:
+
+| Dependency | v4.13.1 | v5 |
+| --- | --- | --- |
+| `github.com/google/go-github` | v88 | v93 |
+| `github.com/aaronland/go-http` | v3 and v4 | v5 |
+| `github.com/aaronland/go-roster` | v1 | v2 |
+| `github.com/aaronland/go-brooklynintegers-api` | v1 | v2 |
+
+Update explicit client types and callback signatures as well as imports. For example, `github/client.NewClient` now returns a `*github.Client` from `github.com/google/go-github/v93/github`. The callbacks in `github/organizations` and `github/repositories` likewise use v93 types, which are not interchangeable with v88 types.
+
+`go-reader/v2`, `go-writer/v3` and `opensearch-go/v4` retain their major versions. The `wof` command includes SQLite (`modernc.org/sqlite`), Postgres, MySQL and OpenSearch support without database build tags.
 
 ## Command line tools
 
-Several standalone command line tools have been retired in favor of the kitchen-sink `wof` tool:
+Several standalone commands have been retired. Not all have direct replacements.
+
+> **Warning:** `wof-export` wrote to STDOUT. `wof export` overwrites input files by default. Use `wof export -stdout` in pipelines.
 
 | v4 | v5 |
 | --- | --- |
 | `wof-sql-index` | `wof index sql` |
 | `wof-spelunker-index` | `wof index sql -spelunker-tables` or `wof index opensearch`, depending on the backend |
 | `wof-opensearch-index` | `wof index opensearch` |
-| `wof-export` | `wof export` |
-| `wof-format` | `wof fmt` |
+| `wof-export` | `wof export -stdout` for the old output behaviour. There is no `-exporter-uri` flag. |
+| `wof-format` | `wof fmt` writes to STDOUT. Replace `-overwrite` with `-stdout=false`. Use shell redirection for `-output`; there is no `-check` mode. |
 | `wof-validate` | `wof validate` |
-| `wof-iterate-emit` | `wof emit` |
-| `wof-iterwriter` | `wof emit -writer-uri …` |
-| `wof-sql-iterwriter` | `wof emit -writer-uri wof-sql://…` |
-| `wof-spatial-pip` | `wof pip` |
-| `wof-spatial-update-hierarchies` | `wof repip` |
+| `wof-iterate-emit` | `wof emit` writes to STDOUT or to a file with `-out PATH`. |
+| `wof-iterwriter` | For file output use `wof emit -out PATH`. There is no `-writer-uri` flag for arbitrary writers. |
+| `wof-sql-iterwriter` | No direct CLI replacement. Use `wof index sql` for bulk indexing or `database/sql/writer` in Go for streaming writes. |
+| `wof-spatial-pip` | `wof pip` resolves `wof:parent_id`, `wof:hierarchy` and `wof:country`, not the list of spatial matches. Use `spatial/query` in Go for query results. |
+| `wof-spatial-update-hierarchies` | `wof repip` writes changed records to STDOUT. Use `-stdout=false` to update files in place. |
 
-The same flags are generally available (for example `-iterator-uri`, `-writer-uri`, `-spatial-database-uri`, `-latitude`, `-longitude`), but run `wof <subcommand> -h` to confirm before updating scripts. The Makefile targets `cli-export`, `cli-format` and `cli-validate` were removed along with these commands, and `make pip` now runs `wof pip`.
+Check `wof <subcommand> -h` before updating scripts. Replace the removed Makefile targets `cli-export`, `cli-format` and `cli-validate` with `make cli-wof`. `make pip` now runs `wof pip`.
 
 The `app/export`, `app/iterate/emit`, `app/spatial/pip` and `app/spatial/hierarchy/update` packages were removed along with the commands that used them. `wof/export`, `wof/pip` and `wof/repip` expose `RunWithOptions` if you need a programmatic entry point; `wof/emit` only implements `wof.Command` (`NewEmitCommand` / `Run`).
 

@@ -26,6 +26,7 @@ Valid commands are:
 * fmt
 * geometry
 * index
+* label-centroid
 * open
 * pip
 * property
@@ -280,6 +281,15 @@ $> ./bin/wof index sql -h
 ```
 
 Examples can be found in [index/README.md](index/README.md#examples)
+
+#### wof label-centroid
+
+Calculate a label point from a single GeoJSON feature's geometry rather than its stored centroid properties. The default output is CSV. Use `-geojson` for a new Point feature and `-` to read from STDIN.
+
+```
+$> ./bin/wof label-centroid spr/fixtures/85922583.geojson
+$> ./bin/wof label-centroid -geojson - < spr/fixtures/85922583.geojson
+```
 
 #### wof open
 
@@ -613,6 +623,10 @@ This affects the `wof emit` command.
 Disable import of the [whosonfirst/go-whosonfirst-iterate-organization/v3](https://github.com/whosonfirst/go-whosonfirst-iterate-organization) package.
 
 This affects the `wof emit` command.
+
+##### no_label_centroid
+
+Disable the `wof label-centroid` command.
 
 ##### no_open
 

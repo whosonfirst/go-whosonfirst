@@ -9,6 +9,7 @@ Run these recipes from the root of this checkout. The record lookup, relationshi
 * [Find a record and its alternate geometries](cli/find-record.md)
 * [Find a place's ancestors and successors](cli/ancestors-and-successors.md)
 * [Extract current localities for a map or spreadsheet](cli/extract-localities.md)
+* [Calculate a label point for a map](cli/label-centroid.md)
 * [Validate, format or export a record](cli/validate-format-export.md)
 * [Find the parent of a point and update a hierarchy](cli/resolve-hierarchy.md)
 

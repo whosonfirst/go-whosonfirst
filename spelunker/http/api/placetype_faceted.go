@@ -1,7 +1,7 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"net/http"
 
 	// TBD...
@@ -75,8 +75,7 @@ func PlacetypeFacetedHandler(opts *PlacetypeFacetedHandlerOptions) (http.Handler
 
 		rsp.Header().Set("Content-Type", "application/json")
 
-		enc := json.NewEncoder(rsp)
-		err = enc.Encode(facets_rsp)
+		err = json.MarshalWrite(rsp, facets_rsp)
 
 		if err != nil {
 			logger.Error("Failed to encode facets response", "error", err)

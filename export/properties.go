@@ -8,6 +8,7 @@ import (
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 	"github.com/whosonfirst/go-whosonfirst/v5/export/properties"
+	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
 // EnsureProperties ensure that all the properties in 'to_ensure' are present in 'body', assigning them
@@ -48,12 +49,17 @@ func AssignProperties(ctx context.Context, body []byte, to_assign map[string]any
 }
 
 // AssignPropertiesIfChanged writes all the properties in 'to_assign' to 'body' if they are absent or contain a new value.
+// Changes to properties.wof:lastmodified are ignored.
 func AssignPropertiesIfChanged(ctx context.Context, body []byte, to_assign map[string]any) (bool, []byte, error) {
 
 	var err error
 	changed := false
 
 	for path, v := range to_assign {
+
+		if path == wof_properties.PATH_WOF_LASTMODIFIED {
+			continue
+		}
 
 		rsp := gjson.GetBytes(body, path)
 
@@ -65,14 +71,14 @@ func AssignPropertiesIfChanged(ctx context.Context, body []byte, to_assign map[s
 				return changed, nil, err
 			}
 
-			new, err := json.Marshal(v, json.Deterministic(true))
-
-			if bytes.Equal(old, new) {
-				continue
-			}
+			newVal, err := json.Marshal(v, json.Deterministic(true))
 
 			if err != nil {
 				return changed, nil, err
+			}
+
+			if bytes.Equal(old, newVal) {
+				continue
 			}
 		}
 

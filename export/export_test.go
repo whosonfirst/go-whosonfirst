@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
@@ -58,6 +59,43 @@ func TestHasChanges(t *testing.T) {
 		t.Fatal("Expected files to have changes")
 	}
 
+	updated_ts, err := sjson.SetBytes(body, wof_properties.PATH_WOF_LASTMODIFIED, int64(9999999999))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	has_changes, err = HasChanges(ctx, body, updated_ts)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if has_changes {
+		t.Fatal("Did not expect wof:lastmodified-only change to report changes")
+	}
+
+	compact := bytes.ReplaceAll(body, []byte("\n"), []byte(""))
+	has_changes, err = HasChanges(ctx, body, compact)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if has_changes {
+		t.Fatal("Did not expect formatting-only change to report changes")
+	}
+
+	missing_defaults := readFeature(t, "changes-required.geojson")
+	has_changes, err = HasChanges(ctx, missing_defaults, missing_defaults)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if has_changes {
+		t.Fatal("Did not expect identical record missing defaults to report changes")
+	}
 }
 
 func TestCustomPlacetype(t *testing.T) {
@@ -356,6 +394,18 @@ func TestExportChangedWithUnchangedFile(t *testing.T) {
 
 	if changed {
 		t.Error("Exported file should not be changed")
+	}
+
+	compact := bytes.ReplaceAll(body, []byte("\n"), []byte(""))
+
+	changed, _, err = Export(ctx, compact)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if changed {
+		t.Error("Exported file with only whitespace differences should not be changed")
 	}
 }
 

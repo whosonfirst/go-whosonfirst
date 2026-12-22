@@ -2,14 +2,14 @@
 
 This document describes how to move code from `github.com/whosonfirst/go-whosonfirst/v4` to `github.com/whosonfirst/go-whosonfirst/v5`.
 
-The v4 release was deliberately conservative: it merged many `go-whosonfirst-*` packages and only required changes to import paths. The v5 release is the first with intentional breaking changes. They are confined to two packages:
+The v4 release was deliberately conservative: it merged many `go-whosonfirst-*` packages and only required changes to import paths. The v5 release is the first with intentional breaking changes. For library callers they are confined to two packages:
 
 | Package | Summary of the change |
 | --- | --- |
-| [`id`](id/) | New function names (`NewID` is now `NewId`), a different `Provider` interface, and a new default ID source. |
+| [`id`](id/) | New function names (`NewID` is now `NewId`), a different `Provider` interface, and a new unpooled default ID source. |
 | [`spatial/hierarchy`](spatial/hierarchy/) | Result-filter and update callbacks are replaced by a single pluggable `strategy.Strategy`. `PointInPolygonAndUpdate` is replaced by `ResolveAndUpdate`. |
 
-Everything else is source-compatible once import paths are updated (see [Everything else](#everything-else)).
+Several standalone command line tools and their unused `app/` packages were also removed (see [Command line tools](#command-line-tools)). Everything else is source-compatible once import paths are updated (see [Everything else](#everything-else)).
 
 ## Checklist
 
@@ -43,8 +43,8 @@ Everything else is source-compatible once import paths are updated (see [Everyth
 Notes:
 
 * `NewId` now takes a `context.Context`, so the provider can be selected per call.
-* If the context carries no provider, `NewProvider` returns a lazily created default shared by the whole process.
-* `ContextWithProxyProvider` wraps a provider in an in-memory pool of pre-fetched IDs (the equivalent of the v4 `proxy://` default). Pass `nil` to proxy the default provider. The pool is filled before the call returns, and you should `Close` the provider when you are finished with it.
+* If the context carries no provider, `NewProvider` returns a lazily created default shared by the whole process. Unlike v4's `proxy://` default, this provider is **not** pooled: each `NewId` call hits `brooklynintegers://` directly. Do **not** call `Close` on this shared default provider.
+* `ContextWithProxyProvider` wraps a provider in an in-memory pool of pre-fetched IDs (the equivalent of the v4 `proxy://` default). Pass `nil` to proxy the default provider. The pool is filled before the call returns, and you should `Close` the pooled provider when you are finished with it (this also closes the underlying provider).
 * A value in the context that is not an `id.Provider[int64]` makes `NewProvider` return an error.
 * Errors are returned as `0` rather than `-1`.
 
@@ -172,7 +172,7 @@ Removed:
 | `hierarchy_filter.FirstButForgivingSPRResultsFunc` | `forgiving://` strategy |
 | `hierarchy_filter.SingleSPRResultsFunc` | `single://` strategy |
 | `hierarchy.PointInPolygonHierarchyResolverUpdateCallback` | `strategy.Resolution` (applied by the resolver) |
-| `hierarchy.DefaultPointInPolygonHierarchyResolverUpdateCallback()` | Built in. The default `whosonfirst://` strategy writes `wof:parent_id`, `wof:hierarchy` and `wof:country`. |
+| `hierarchy.DefaultPointInPolygonHierarchyResolverUpdateCallback()` | Built in. The default `whosonfirst://` strategy writes `wof:parent_id` and `wof:hierarchy` (respecting `wof:controlled`), and writes `wof:country` only when `wof:parent_id` is not controlled and all candidates agree on a single non-empty value. |
 | `resolver.PointInPolygonAndUpdate(ctx, inputs, results_cb, update_cb, body)` | `resolver.ResolveAndUpdate(ctx, inputs, strategy, body)` |
 
 Added:
@@ -192,10 +192,12 @@ The built-in strategies:
 
 | Scheme | Behaviour |
 | --- | --- |
-| `whosonfirst://` | Default. Port of the Python [py-mapzen-whosonfirst-hierarchy](https://github.com/whosonfirst/py-mapzen-whosonfirst-hierarchy) rules: ambiguous parents (`-3`, `-4`), merged hierarchies, county trimming (`?trim-counties=false` disables it), `wof:controlled`. |
+| `whosonfirst://` | Default. Port of the Python [py-mapzen-whosonfirst-hierarchy](https://github.com/whosonfirst/py-mapzen-whosonfirst-hierarchy) rules: ambiguous parents (`-3`, `-4`), merged hierarchies, county trimming (`?trim-counties=false` disables it), `wof:controlled`. Requires `Context.Id != 0` and a non-empty `Context.Placetype`, and sets `wof:parent_id` to `-1` when no direct parent matched (`ParentsEvaluated && len(Parents) == 0`). |
 | `first://` | First candidate; error if there are none. |
 | `forgiving://` | First candidate; `wof:parent_id` of `-1` if there are none. |
 | `single://` | Exactly one candidate; error otherwise. |
+
+Note that `first://`, `forgiving://`, and `single://` only inspect `Context.Candidates` (ignoring `Context.Parents`) and copy the chosen candidate's `wof:hierarchy` verbatim without appending the record's own `{placetype}_id`.
 
 > **Behaviour change.** If you called `DefaultPointInPolygonHierarchyResolverUpdateCallback` with `FirstSPRResultsFunc` in v4, the equivalent in v5 is `first://`, not the default. The default `whosonfirst://` strategy can produce different (generally better) results for records with several candidate parents, such as `-3`/`-4` parent IDs and merged hierarchies. Pick the strategy that matches the behaviour you need.
 
@@ -467,13 +469,14 @@ See [spatial/hierarchy/README.md](spatial/hierarchy/README.md) for more.
 
 The remaining packages keep their v4 API. Update the import path and nothing else is required, with these minor exceptions:
 
-* `uri` and `sources`: no signature changes. Doc comments were corrected (`IsWOFFile`, `IsAltFile`, `WhosOnFirstDataRepoFromPath`), and `sources` now parses its embedded specification with `encoding/json/v2`, which requires Go 1.27 or later (or the appropriate experiment flag on earlier toolchains).
+* `uri` and `sources`: no signature changes; doc comments were corrected (`IsWOFFile`, `IsAltFile`, `WhosOnFirstDataRepoFromPath`).
+* `encoding/json/v2` is now used throughout the module (40+ files across `cmd/`, `database/`, `export/`, `feature/properties/`, `format/`, `iterate/`, `parquet/`, `placetypes/`, `properties/`, `sources/`, `spatial/`, `spr/`, `validate/`, and `wof/`). This requires Go 1.27 or later (the module declares `go 1.27.5`).
 * Transitive dependencies moved to newer major versions (for example `go-reader/v2`, `go-writer/v3`, `go-http/v5`, `opensearch-go/v4`, `go-github/v93`). If your code implements or registers readers, writers or HTTP handlers directly, make sure you use the matching major versions.
 * Builds no longer need database build tags: SQLite (`modernc.org/sqlite`), Postgres, MySQL and OpenSearch support is compiled in by default.
 
 ## Command line tools
 
-The standalone `wof-sql-index`, `wof-spelunker-index` and `wof-opensearch-index` commands have been retired. Use the kitchen-sink `wof` tool instead:
+Several standalone command line tools have been retired in favor of the kitchen-sink `wof` tool:
 
 | v4 | v5 |
 | --- | --- |
@@ -491,7 +494,7 @@ The standalone `wof-sql-index`, `wof-spelunker-index` and `wof-opensearch-index`
 
 The same flags are generally available (for example `-iterator-uri`, `-writer-uri`, `-spatial-database-uri`, `-latitude`, `-longitude`), but run `wof <subcommand> -h` to confirm before updating scripts. The Makefile targets `cli-export`, `cli-format` and `cli-validate` were removed along with these commands, and `make pip` now runs `wof pip`.
 
-The `app/export`, `app/iterate/emit`, `app/spatial/pip` and `app/spatial/hierarchy/update` packages were removed along with the commands that used them. Use the matching `wof` subcommands (`wof/export`, `wof/emit`, `wof/pip`, `wof/repip`) instead of importing them.
+The `app/export`, `app/iterate/emit`, `app/spatial/pip` and `app/spatial/hierarchy/update` packages were removed along with the commands that used them. `wof/export`, `wof/pip` and `wof/repip` expose `RunWithOptions` if you need a programmatic entry point; `wof/emit` only implements `wof.Command` (`NewEmitCommand` / `Run`).
 
 The `wof pip` and `wof repip` subcommands accept a new `-strategy` flag that takes a strategy URI such as `whosonfirst://` (default), `first://`, `forgiving://` or `single://`.
 

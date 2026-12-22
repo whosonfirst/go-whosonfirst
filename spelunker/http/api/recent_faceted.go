@@ -1,7 +1,7 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -97,8 +97,7 @@ func RecentFacetedHandler(opts *RecentFacetedHandlerOptions) (http.Handler, erro
 
 		rsp.Header().Set("Content-Type", "application/json")
 
-		enc := json.NewEncoder(rsp)
-		err = enc.Encode(facets_rsp)
+		err = json.MarshalWrite(rsp, facets_rsp)
 
 		if err != nil {
 			logger.Error("Failed to encode facets response", "error", err)

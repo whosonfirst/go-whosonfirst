@@ -2,7 +2,8 @@ package pip
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"log/slog"
 	"os"
@@ -122,10 +123,7 @@ func (c *PointInPolygonCommand) Run(ctx context.Context, args []string) error {
 		return err
 	}
 
-	enc := json.NewEncoder(os.Stdout)
-	enc.SetIndent("", "  ")
-
-	err = enc.Encode(res)
+	err = json.MarshalWrite(os.Stdout, res, jsontext.WithIndent("  "))
 
 	if err != nil {
 		return fmt.Errorf("Failed to encode result, %w", err)

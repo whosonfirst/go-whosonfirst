@@ -29,6 +29,12 @@ func Export(ctx context.Context, feature []byte) (bool, []byte, error) {
 		return false, nil, fmt.Errorf("Failed to remove timestamps from input record, %w", err)
 	}
 
+	tmp_feature, err = format.FormatBytes(tmp_feature)
+
+	if err != nil {
+		return false, nil, fmt.Errorf("Failed to format tmp input record, %w", err)
+	}
+
 	is_alt := alt.IsAlt(feature)
 
 	if is_alt {
@@ -46,9 +52,6 @@ func Export(ctx context.Context, feature []byte) (bool, []byte, error) {
 	if err != nil {
 		return false, nil, fmt.Errorf("Failed to format tmp record, %w", err)
 	}
-
-	// Do we really need to care about leading/trailing whitespace for this comparison?
-	// I don't think we need to.
 
 	if bytes.Equal(bytes.TrimSpace(tmp_feature), bytes.TrimSpace(new_feature)) {
 		return false, feature, nil
@@ -102,34 +105,34 @@ func WriteExportIfChanged(ctx context.Context, feature []byte, wr io.Writer) (bo
 	return true, nil
 }
 
-// HasChanges returns a boolean value indicating whether 'old_feature' and 'new_feature' have changes (indepedent of timestamps).
+// HasChanges returns a boolean value indicating whether 'old_feature' and 'new_feature' have changes (independent of wof:lastmodified and formatting).
 func HasChanges(ctx context.Context, old_feature []byte, new_feature []byte) (bool, error) {
 
-	tmp_feature, err := properties.RemoveTimestamps(ctx, old_feature)
+	old_tmp, err := properties.RemoveTimestamps(ctx, old_feature)
 
 	if err != nil {
 		return false, fmt.Errorf("Failed to remove timestamps from input record, %w", err)
 	}
 
-	is_alt := alt.IsAlt(new_feature)
-
-	if is_alt {
-		new_feature, err = PrepareAltFeatureWithoutTimestamps(ctx, new_feature)
-	} else {
-		new_feature, err = PrepareFeatureWithoutTimestamps(ctx, new_feature)
-	}
+	old_tmp, err = format.FormatBytes(old_tmp)
 
 	if err != nil {
-		return false, fmt.Errorf("Failed to prepare new record, %w", err)
+		return false, fmt.Errorf("Failed to format old record, %w", err)
 	}
 
-	new_feature, err = format.FormatBytes(new_feature)
+	new_tmp, err := properties.RemoveTimestamps(ctx, new_feature)
+
+	if err != nil {
+		return false, fmt.Errorf("Failed to remove timestamps from new record, %w", err)
+	}
+
+	new_tmp, err = format.FormatBytes(new_tmp)
 
 	if err != nil {
 		return false, fmt.Errorf("Failed to format new record, %w", err)
 	}
 
-	if bytes.Equal(bytes.TrimSpace(tmp_feature), bytes.TrimSpace(new_feature)) {
+	if bytes.Equal(bytes.TrimSpace(old_tmp), bytes.TrimSpace(new_tmp)) {
 		return false, nil
 	}
 

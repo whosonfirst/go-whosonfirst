@@ -154,8 +154,10 @@ func (t *SPRTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f [
 
 	}
 
-	db_driver := database_sql.Driver(db)
+	return t.insertSPR(tx, database_sql.Driver(db), s, is_alt, alt_label)
+}
 
+func (t *SPRTable) insertSPR(tx *sql.Tx, db_driver string, s spr.StandardPlacesResult, is_alt bool, alt_label string) error {
 	var insert_q string
 
 	switch db_driver {
@@ -207,7 +209,8 @@ func (t *SPRTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f [
 			superseded_by=EXCLUDED.superseded_by,
 			supersedes=EXCLUDED.supersedes,
 			belongsto=EXCLUDED.belongsto,
-			is_alt=EXCLUDED.is_alt`, t.Name())
+			is_alt=EXCLUDED.is_alt,
+			lastmodified=EXCLUDED.lastmodified`, t.Name())
 
 	default:
 

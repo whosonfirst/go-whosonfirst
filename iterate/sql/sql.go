@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 	"iter"
-	"log/slog"
 	"net/url"
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	_ "github.com/whosonfirst/go-whosonfirst/v5/database/sql"
@@ -70,6 +70,9 @@ func NewSQLIterator(ctx context.Context, uri string) (iterate.Iterator, error) {
 		}
 
 		max_procs = int(procs)
+		if max_procs <= 0 {
+			return nil, fmt.Errorf("processes must be positive")
+		}
 	}
 
 	throttle_ch := make(chan bool, max_procs)
@@ -103,163 +106,119 @@ func (it *SQLIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*i
 		it.iterating.Swap(true)
 		defer it.iterating.Swap(false)
 
-		sql_ctx, sql_cancel := context.WithCancel(ctx)
-		defer sql_cancel()
-
 		for _, uri := range uris {
-
-			logger := slog.Default()
-			logger = logger.With("uri", uri)
-
-			db_q := url.Values{}
-			db_q.Set("dsn", uri)
-
-			db_uri := url.URL{}
-			db_uri.Scheme = "sql"
-			db_uri.Host = it.engine
-			db_uri.RawQuery = db_q.Encode()
-
-			conn, err := sfom_sql.OpenWithURI(ctx, db_uri.String())
-
-			if err != nil {
-				logger.Error("Failed to open database connection", "error", err)
-				yield(nil, err)
+			if !it.iterateDatabase(ctx, uri, yield) {
 				return
 			}
-
-			defer conn.Close()
-
-			rows, err := conn.QueryContext(ctx, "SELECT id, body FROM geojson")
-
-			if err != nil {
-
-				logger.Error("Failed to query geojson table", "error", err)
-
-				if !yield(nil, fmt.Errorf("Failed to query 'geojson' table with '%s', %w", uri, err)) {
-					return
-				}
-
-				continue
-			}
-
-			error_ch := make(chan error)
-			done_ch := make(chan bool)
-			rec_ch := make(chan *iterate.Record)
-
-			remaining := 0
-
-			for rows.Next() {
-
-				var wofid int64
-				var body string
-
-				err := rows.Scan(&wofid, &body)
-
-				if err != nil {
-					logger.Error("Failed to scan row", "error", err)
-
-					if !yield(nil, fmt.Errorf("Failed to scan row with '%s', %w", uri, err)) {
-						return
-					}
-
-					continue
-				}
-
-				atomic.AddInt64(&it.seen, 1)
-				remaining += 1
-
-				go func(ctx context.Context, wofid int64, body string) {
-
-					logger := slog.Default()
-					logger = logger.With("uri", uri)
-					logger = logger.With("id", wofid)
-
-					defer func() {
-						done_ch <- true
-					}()
-
-					select {
-					case <-ctx.Done():
-						return
-					default:
-						// pass
-					}
-
-					<-it.throttle
-
-					defer func() {
-						it.throttle <- true
-					}()
-
-					// uri := fmt.Sprintf("sqlite://%s#geojson:%d", path, wofid)
-
-					// see the way we're passing in STDIN and not uri as the path?
-					// that because we call ctx, err := ContextForPath(path) in the
-					// process() method and since uri won't be there nothing will
-					// get indexed - it's not ideal it's just what it is today...
-					// (20171213/thisisaaronland)
-
-					sr := strings.NewReader(body)
-
-					rsc, err := ioutil.NewReadSeekCloser(sr)
-
-					if err != nil {
-						logger.Error("Failed to create ReadSeekCloser", "error", err)
-						rsc.Close()
-						error_ch <- fmt.Errorf("Failed to create ReadSeekCloser for record '%d' with '%s', %w", wofid, uri, err)
-						return
-					}
-
-					if it.filters != nil {
-
-						ok, err := iterate.ApplyFilters(ctx, rsc, it.filters)
-
-						if err != nil {
-							logger.Error("Failed to apply filters", "error", err)
-							rsc.Close()
-							error_ch <- fmt.Errorf("Failed to apply query filters to record '%d' with '%s', %w", wofid, uri, err)
-							return
-						}
-
-						if !ok {
-							rsc.Close()
-							return
-						}
-					}
-
-					rec_ch <- iterate.NewRecord(iterate.STDIN, rsc)
-
-				}(sql_ctx, wofid, body)
-			}
-
-			err = rows.Err()
-
-			if err != nil {
-				logger.Error("Failed to iterate through rows", "error", err)
-				yield(nil, err)
-				return
-			}
-
-			for remaining > 0 {
-				select {
-				case <-done_ch:
-					remaining -= 1
-				case err := <-error_ch:
-					if !yield(nil, err) {
-						return
-					}
-				case rec := <-rec_ch:
-					if !yield(rec, nil) {
-						return
-					}
-				default:
-					// pass
-				}
-
-			}
-
 		}
 	}
+}
+
+func (it *SQLIterator) iterateDatabase(ctx context.Context, uri string, yield func(*iterate.Record, error) bool) bool {
+
+	db_q := url.Values{
+		"dsn": {uri},
+	}
+	
+	db_uri := url.URL{
+		Scheme: "sql",
+		Host: it.engine,
+		RawQuery: db_q.Encode(),
+	}
+	
+	conn, err := sfom_sql.OpenWithURI(ctx, db_uri.String())
+	
+	if err != nil {
+		yield(nil, err)
+		return false
+	}
+	
+	defer conn.Close()
+
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	
+	rows, err := conn.QueryContext(ctx, "SELECT id, body FROM geojson")
+	
+	if err != nil {
+		return yield(nil, fmt.Errorf("Failed to query 'geojson' table with '%s', %w", uri, err))
+	}
+	
+	defer rows.Close()
+
+	type result struct {
+		rec *iterate.Record
+		err error
+	}
+	
+	results := make(chan result)
+	
+	send := func(rec *iterate.Record, err error) {
+		select {
+		case results <- result{rec, err}:
+		case <-ctx.Done():
+			if rec != nil {
+				rec.Body.Close()
+			}
+		}
+	}
+
+	go func() {
+		defer close(results)
+		var workers sync.WaitGroup
+		defer workers.Wait()
+
+		for rows.Next() {
+			var id int64
+			var body string
+			if err := rows.Scan(&id, &body); err != nil {
+				send(nil, fmt.Errorf("Failed to scan row with '%s', %w", uri, err))
+				continue
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-it.throttle:
+			}
+			atomic.AddInt64(&it.seen, 1)
+			workers.Go(func() {
+				defer func() { it.throttle <- true }()
+				rsc, err := ioutil.NewReadSeekCloser(strings.NewReader(body))
+				if err != nil {
+					send(nil, fmt.Errorf("Failed to create reader for record %d, %w", id, err))
+					return
+				}
+				if it.filters != nil {
+					ok, err := iterate.ApplyFilters(ctx, rsc, it.filters)
+					if err != nil || !ok {
+						rsc.Close()
+						if err != nil {
+							send(nil, fmt.Errorf("Failed to filter record %d, %w", id, err))
+						}
+						return
+					}
+				}
+				send(iterate.NewRecord(iterate.STDIN, rsc), nil)
+			})
+		}
+	}()
+
+	for res := range results {
+		if !yield(res.rec, res.err) {
+			cancel()
+			for pending := range results {
+				if pending.rec != nil {
+					pending.rec.Body.Close()
+				}
+			}
+			return false
+		}
+	}
+	if err := rows.Err(); err != nil {
+		yield(nil, err)
+		return false
+	}
+	return true
 }
 
 // Seen returns the total number of records processed so far.

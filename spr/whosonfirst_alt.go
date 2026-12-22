@@ -181,9 +181,9 @@ func (spr *WOFAltStandardPlacesResult) MinLongitude() float64 {
 	return spr.MZMinLongitude
 }
 
-// MaxLatitude returns the stored centroid latitude (MZLatitude), not the bounding box's maximum latitude (MZMaxLatitude).
+// MaxLatitude returns the maximum latitude of the geometry's bounding box.
 func (spr *WOFAltStandardPlacesResult) MaxLatitude() float64 {
-	return spr.MZLatitude
+	return spr.MZMaxLatitude
 }
 
 // MaxLongitude returns the maximum longitude of the geometry's bounding box.

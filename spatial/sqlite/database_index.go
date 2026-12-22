@@ -18,6 +18,8 @@ import (
 	"github.com/paulmach/orb"
 	"github.com/paulmach/orb/planar"
 	database_sql "github.com/sfomuseum/go-database/sql"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/prune"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/geo"
@@ -57,12 +59,18 @@ func (r *SQLiteSpatialDatabase) IndexFeature(ctx context.Context, body []byte) e
 		tables = append(tables, r.geojson_table)
 	}
 
-	err := database_sql.IndexRecord(ctx, r.db, body, tables...)
+	id, err := properties.Id(body)
+	if err != nil {
+		return fmt.Errorf("Failed to derive feature ID, %w", err)
+	}
+
+	err = database_sql.IndexRecord(ctx, r.db, body, tables...)
 
 	if err != nil {
 		return fmt.Errorf("Failed to index record, %w", err)
 	}
 
+	r.gocache.Delete(strconv.FormatInt(id, 10))
 	return nil
 }
 
@@ -75,13 +83,8 @@ func (r *SQLiteSpatialDatabase) RemoveFeature(ctx context.Context, str_id string
 		return fmt.Errorf("Failed to parse string ID '%s', %w", str_id, err)
 	}
 
-	tx, err := r.db.Begin()
-
-	if err != nil {
-		return fmt.Errorf("Failed to create transaction, %w", err)
-	}
-
-	// defer tx.Rollback()
+	r.mu.Lock()
+	defer r.mu.Unlock()
 
 	tables := []database_sql.Table{
 		r.rtree_table,
@@ -92,36 +95,12 @@ func (r *SQLiteSpatialDatabase) RemoveFeature(ctx context.Context, str_id string
 		tables = append(tables, r.geojson_table)
 	}
 
-	for _, t := range tables {
-
-		var q string
-
-		switch t.Name() {
-		case "rtree":
-			q = fmt.Sprintf("DELETE FROM %s WHERE wof_id = ?", t.Name())
-		default:
-			q = fmt.Sprintf("DELETE FROM %s WHERE id = ?", t.Name())
-		}
-
-		stmt, err := tx.Prepare(q)
-
-		if err != nil {
-			return fmt.Errorf("Failed to create query statement for %s, %w", t.Name(), err)
-		}
-
-		_, err = stmt.ExecContext(ctx, id)
-
-		if err != nil {
-			return fmt.Errorf("Failed execute query statement for %s, %w", t.Name(), err)
-		}
+	if err := prune.PruneTablesWithID(ctx, r.db, id, tables...); err != nil {
+		return fmt.Errorf("Failed to remove feature %d, %w", id, err)
 	}
 
-	err = tx.Commit()
-
-	if err != nil {
-		return fmt.Errorf("Failed to commit transaction, %w", err)
-	}
-
+	// Removal also deletes alternate variants whose labels are not known here.
+	r.gocache.Flush()
 	return nil
 }
 
@@ -174,12 +153,7 @@ func (db *SQLiteSpatialDatabase) PointInPolygonWithIterator(ctx context.Context,
 		seen := new(sync.Map)
 		wg := new(sync.WaitGroup)
 
-		// This could be made more elegant by dispatching all the events
-		// in wg.Go below to a separate channel and yielding in the order
-		// those events arrive. It's probably less error-prone than mu.Lock
-		// and mu.Unlock -ing all over the place but it will do for the time
-		// being.
-		mu := new(sync.RWMutex)
+		mu := new(sync.Mutex)
 
 		working := new(atomic.Bool)
 		working.Store(true)
@@ -200,40 +174,22 @@ func (db *SQLiteSpatialDatabase) PointInPolygonWithIterator(ctx context.Context,
 
 				r, err := db.inflatePointInPolygonSpatialIndex(ctx, sp, coord, filters...)
 
-				if err != nil {
-
-					slog.Error("Failed to inflate index", "error", err)
-
-					if working.Load() {
-
-						mu.Lock()
-
-						if !yield(nil, err) {
-							mu.Unlock()
-							working.Swap(false)
-							return
-						}
-
-						mu.Unlock()
-					}
-
+				if err == nil && r == nil {
 					return
 				}
 
-				if r == nil {
+				mu.Lock()
+				defer mu.Unlock()
+				if !working.Load() {
 					return
 				}
-
-				seen.Store(sp.Id, r)
-
-				if working.Load() {
-					mu.Lock()
-					if !yield(r, nil) {
-						mu.Unlock()
+				if err == nil {
+					if _, loaded := seen.LoadOrStore(sp.Id, true); loaded {
 						return
 					}
-
-					mu.Unlock()
+				}
+				if !yield(r, err) {
+					working.Store(false)
 				}
 			})
 		}
@@ -355,17 +311,9 @@ func (db *SQLiteSpatialDatabase) getIntersectsByRect(ctx context.Context, rect *
 	logger = logger.With("query", "intersects by rect")
 	logger = logger.With("center", rect.Center())
 
-	q := fmt.Sprintf("SELECT id, wof_id, is_alt, alt_label, geometry, min_x, min_y, max_x, max_y FROM %s  WHERE min_x <= ? OR max_x >= ?  OR min_y <= ? OR max_y >= ?", db.rtree_table.Name())
+	q := fmt.Sprintf("SELECT id, wof_id, is_alt, alt_label, geometry, min_x, min_y, max_x, max_y FROM %s WHERE min_x <= ? AND max_x >= ? AND min_y <= ? AND max_y >= ?", db.rtree_table.Name())
 
-	// Left returns the left of the bound.
-	// Right returns the right of the bound.
-
-	minx := rect.Left()
-	miny := rect.Bottom()
-	maxx := rect.Right()
-	maxy := rect.Top()
-
-	rows, err := db.db.QueryContext(ctx, q, minx, maxx, miny, maxy)
+	rows, err := db.db.QueryContext(ctx, q, rect.Right(), rect.Left(), rect.Top(), rect.Bottom())
 
 	if err != nil {
 		return nil, fmt.Errorf("SQL query failed, %w", err)
@@ -416,12 +364,18 @@ func (db *SQLiteSpatialDatabase) getIntersectsByRect(ctx context.Context, rect *
 		intersects = append(intersects, i)
 	}
 
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	logger.Debug("Intersects by rect candidates", "r", rect, "count", len(intersects))
 	return intersects, nil
 }
 
 // retrieveSPR retrieves a `spr.StandardPlacesResult` instance from the local database cache identified by 'uri_str'.
 func (r *SQLiteSpatialDatabase) retrieveSPR(ctx context.Context, uri_str string) (spr.StandardPlacesResult, error) {
+
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 
 	c, ok := r.gocache.Get(uri_str)
 

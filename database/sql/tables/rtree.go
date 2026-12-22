@@ -131,8 +131,8 @@ func (t *RTreeTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i 
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
-// IndexFeature inserts or replaces rtree rows for the bounding boxes of record f. Records whose geometry is not a Polygon
-// or MultiPolygon are ignored, as are alt files unless IndexAltFiles is set.
+// IndexFeature replaces a geometry variant's rtree rows, clearing them for non-polygon geometries.
+// Alt files are ignored unless IndexAltFiles is set.
 func (t *RTreeTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	is_alt := alt.IsAlt(f) // this returns a boolean which is interpreted as a float by SQLite
@@ -145,13 +145,6 @@ func (t *RTreeTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f
 
 	if err != nil {
 		return MissingPropertyError(t, "geometry type", err)
-	}
-
-	switch geom_type {
-	case "Polygon", "MultiPolygon":
-		// pass
-	default:
-		return nil
 	}
 
 	wof_id, err := properties.Id(f)
@@ -173,6 +166,16 @@ func (t *RTreeTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f
 		alt_label = label
 	}
 
+	// Each polygon has its own generated row ID, so REPLACE cannot match earlier versions.
+	delete_q := fmt.Sprintf("DELETE FROM %s WHERE wof_id = ? AND is_alt = ? AND alt_label = ?", t.Name())
+	if _, err := tx.ExecContext(ctx, delete_q, wof_id, is_alt, alt_label); err != nil {
+		return database_sql.ExecuteStatementError(t, err)
+	}
+
+	if geom_type != "Polygon" && geom_type != "MultiPolygon" {
+		return nil
+	}
+
 	lastmod := properties.LastModified(f)
 
 	geojson_geom, err := geometry.Geometry(f)
@@ -183,7 +186,7 @@ func (t *RTreeTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f
 
 	orb_geom := geojson_geom.Geometry()
 
-	sql := fmt.Sprintf(`INSERT OR REPLACE INTO %s (
+	sql := fmt.Sprintf(`INSERT INTO %s (
 		id, min_x, max_x, min_y, max_y, wof_id, is_alt, alt_label, geometry, lastmodified
 	) VALUES (
 		NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?

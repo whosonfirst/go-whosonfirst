@@ -98,6 +98,9 @@ func NewConcurrentIterator(ctx context.Context, iterator_uri string, it Iterator
 		}
 
 		max_procs = int(max)
+		if max_procs <= 0 {
+			return nil, fmt.Errorf("_max_procs must be positive")
+		}
 	}
 
 	if q.Has("_retry") {
@@ -293,7 +296,11 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 		defer it.iterating.Swap(false)
 
 		ctx, cancel := context.WithCancel(ctx)
-		defer cancel()
+		var workers sync.WaitGroup
+		defer func() {
+			cancel()
+			workers.Wait()
+		}()
 
 		procs := it.max_procs
 		throttle := make(chan bool, procs)
@@ -302,7 +309,7 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 			throttle <- true
 		}
 
-		done_ch := make(chan bool)
+		done_ch := make(chan bool, len(uris))
 		err_ch := make(chan error)
 		rec_ch := make(chan *Record)
 
@@ -310,7 +317,7 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 
 		for _, uri := range uris {
 
-			go func(uri string) {
+			workers.Go(func() {
 
 				logger := slog.Default()
 				t2 := time.Now()
@@ -319,17 +326,23 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 				attempts := 0
 
 				defer func() {
-					logger.Debug("Run garbage collector")
-					runtime.GC()
+					if ctx.Err() == nil {
+						logger.Debug("Run garbage collector")
+						runtime.GC()
+					}
 
 					logger.Debug("Time to iterate uri", "time", time.Since(t2))
 				}()
 
-				<-throttle
+				defer func() { done_ch <- true }()
+				select {
+				case <-ctx.Done():
+					return
+				case <-throttle:
+				}
 
 				defer func() {
 					throttle <- true
-					done_ch <- true
 				}()
 
 				logger_uri, err := ScrubURI(uri)
@@ -397,7 +410,12 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 							continue
 						}
 
-						rec_ch <- rec
+						select {
+						case rec_ch <- rec:
+						case <-ctx.Done():
+							rec.Body.Close()
+							return ctx.Err()
+						}
 					}
 
 					return nil
@@ -410,6 +428,9 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 					attempts += 1
 					err := do_iter(uri)
 
+					if ctx.Err() != nil {
+						return
+					}
 					if err == nil {
 						logger.Debug("Iteration successful", "attempt", attempts, "max attempts", it.max_attempts, "counter", it_counter.Load())
 						break
@@ -418,16 +439,23 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 						logger.Error("Iterator failed", "attempts", attempts, "max attempts", it.max_attempts, "error", err)
 
 						if it.retry_after == 0 || attempts >= it.max_attempts {
-							err_ch <- err
+							select {
+							case err_ch <- err:
+							case <-ctx.Done():
+							}
 							break
 						}
 
 						tts := it.retry_after * attempts
-						time.Sleep(time.Duration(tts) * time.Second)
+						select {
+						case <-time.After(time.Duration(tts) * time.Second):
+						case <-ctx.Done():
+							return
+						}
 					}
 				}
 
-			}(uri)
+			})
 		}
 
 		for remaining > 0 {
@@ -442,8 +470,9 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 				if !yield(rec, nil) {
 					return
 				}
-			default:
-				// pass
+			case <-ctx.Done():
+				yield(nil, ctx.Err())
+				return
 			}
 		}
 
@@ -451,21 +480,21 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 }
 
 // Seen returns the total number of records processed so far.
-func (it concurrentIterator) Seen() int64 {
+func (it *concurrentIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
 // IsIterating returns a boolean value indicating whether 'it' is still processing documents.
-func (it concurrentIterator) IsIterating() bool {
+func (it *concurrentIterator) IsIterating() bool {
 	return it.iterating.Load()
 }
 
 // Close performs any implementation specific tasks before terminating the iterator.
-func (it concurrentIterator) Close() error {
+func (it *concurrentIterator) Close() error {
 	return it.iterator.Close()
 }
 
-func (it concurrentIterator) shouldYieldRecord(ctx context.Context, rec *Record) (bool, error) {
+func (it *concurrentIterator) shouldYieldRecord(ctx context.Context, rec *Record) (bool, error) {
 
 	if it.include_paths != nil {
 

@@ -11,7 +11,7 @@ import (
 )
 
 // AppendExistentialDetails assigns `mz:is_deprecated` and `mz:is_ceased` properties (1 or 0) to body, derived from whether
-// `edtf:deprecated` and `edtf:cessation` are present and not an unknown EDTF value.
+// `edtf:deprecated` and `edtf:cessation` are present and not an unknown (or, for cessation, open) EDTF value.
 func AppendExistentialDetails(ctx context.Context, body []byte) ([]byte, error) {
 
 	root := gjson.ParseBytes(body)
@@ -37,7 +37,10 @@ func AppendExistentialDetails(ctx context.Context, body []byte) ([]byte, error) 
 
 	if ceased_rsp.Exists() {
 
-		if ceased_rsp.String() != edtf.UNKNOWN && ceased_rsp.String() != edtf.UNKNOWN_2012 {
+		switch ceased_rsp.String() {
+		case edtf.UNKNOWN, edtf.UNKNOWN_2012, edtf.OPEN, edtf.OPEN_2012:
+			// An open-ended cessation date means the record has not ceased
+		default:
 			is_ceased = 1
 		}
 	}

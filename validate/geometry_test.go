@@ -10,7 +10,6 @@ func TestValidateGeometry(t *testing.T) {
 		`{"geometry":{"type":"Point","coordinates":[1,2]}}`,
 		`{"geometry":{"type":"LineString","coordinates":[[0,0],[1,1]]}}`,
 		`{"geometry":{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}}`,
-		`{"geometry":{"type":"Polygon","coordinates":[]}}`,
 		`{"geometry":{"type":"MultiPolygon","coordinates":[[[[0,0],[1,0],[1,1],[0,0]]]]}}`,
 		`{"geometry":{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[1,2]}]}}`,
 	}
@@ -29,6 +28,10 @@ func TestValidateGeometry(t *testing.T) {
 		`{"geometry":{"type":"Polygon","coordinates":[[[0,0],[1]]]}}`,
 		`{"geometry":{"type":"MultiPolygon","coordinates":[[[[0,0],[1,0],[]]]]}}`,
 		`{"geometry":{"type":"GeometryCollection","geometries":[{"type":"Point","coordinates":[]}]}}`,
+		`{"geometry":{"type":"Polygon","coordinates":[]}}`,
+		`{"geometry":{"type":"Polygon","coordinates":[[]]}}`,
+		`{"geometry":{"type":"MultiPoint","coordinates":[]}}`,
+		`{"geometry":{"type":"GeometryCollection","geometries":[]}}`,
 		`not json`,
 	}
 

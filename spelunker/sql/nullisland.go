@@ -7,8 +7,8 @@ import (
 
 	"github.com/aaronland/go-pagination"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // VisitingNullIsland retrieves the list of records that are "visiting Null Island" (have a latitude, longitude value of "0.0, 0.0" in a SQLSpelunker database.

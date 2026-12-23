@@ -22,6 +22,8 @@ import (
 type fileLineWriter struct {
 	file *os.File
 	mu   sync.Mutex
+	// keep_open prevents Close from closing file (for example os.Stdout).
+	keep_open bool
 }
 
 func (w *fileLineWriter) Write(ctx context.Context, path string, r io.ReadSeeker) (int64, error) {
@@ -55,6 +57,9 @@ func (w *fileLineWriter) Flush(ctx context.Context) error {
 }
 
 func (w *fileLineWriter) Close(ctx context.Context) error {
+	if w.keep_open {
+		return nil
+	}
 	return w.file.Close()
 }
 
@@ -63,12 +68,12 @@ func (w *fileLineWriter) SetLogger(ctx context.Context, logger *log.Logger) erro
 }
 
 type featureCollectionWriter struct {
-	out        io.Writer
-	close_fn   func() error
-	mu         sync.Mutex
-	started    bool
-	closed     bool
-	count      int
+	out      io.Writer
+	close_fn func() error
+	mu       sync.Mutex
+	started  bool
+	closed   bool
+	count    int
 }
 
 func (w *featureCollectionWriter) Write(ctx context.Context, path string, r io.ReadSeeker) (int64, error) {
@@ -221,6 +226,11 @@ func (c *EmitCommand) Run(ctx context.Context, args []string) error {
 				close_fn: f.Close,
 			}
 		}
+
+	} else if target == "-" && format == "csv" {
+
+		// The jsonl writer rejects anything which isn't JSON
+		wr = &fileLineWriter{file: os.Stdout, keep_open: true}
 
 	} else if target == "-" {
 

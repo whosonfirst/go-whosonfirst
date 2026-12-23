@@ -146,7 +146,7 @@ func AsFeatureCollection(ctx context.Context, rsp spr.StandardPlacesResults, opt
 
 // AsFeatureCollectionWithJSON reads the records at the paths returned by opts.JSONPathResolver for 'body' and writes them
 // as a FeatureCollection to opts.Writer. It returns an error if the resolver is nil or fails or a record can not be read
-// or written; note that failures creating the underlying writer are currently returned as a nil error.
+// or written.
 func AsFeatureCollectionWithJSON(ctx context.Context, body []byte, opts *AsFeatureCollectionOptions) error {
 
 	r := opts.Reader
@@ -164,13 +164,13 @@ func AsFeatureCollectionWithJSON(ctx context.Context, body []byte, opts *AsFeatu
 	ctx, err = writer.SetIOWriterWithContext(ctx, opts.Writer)
 
 	if err != nil {
-		return nil
+		return err
 	}
 
-	wr, err := writer.NewWriter(ctx, "featurecollection://?writer=io")
+	wr, err := writer.NewWriter(ctx, "featurecollection://?writer=io://")
 
 	if err != nil {
-		return nil
+		return err
 	}
 
 	defer wr.Close(ctx)

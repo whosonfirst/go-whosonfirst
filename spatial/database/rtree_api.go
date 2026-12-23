@@ -53,7 +53,19 @@ func (db *RTreeSpatialDatabase) PointInPolygonWithIterator(ctx context.Context, 
 			return
 		}
 
+		yielded := make(map[string]bool)
+
 		for r, err := range db.inflateResults(ctx, rows, coord, filters...) {
+
+			// A feature may also match on one of its alt geometries
+			if err == nil {
+
+				if yielded[r.Id()] {
+					continue
+				}
+
+				yielded[r.Id()] = true
+			}
 
 			if !yield(r, err) {
 				return
@@ -191,17 +203,17 @@ func (r *RTreeSpatialDatabase) inflateResults(ctx context.Context, possible []rt
 					// pass
 				}
 
-				mu.RLock()
-				_, ok := seen[feature_id]
-				mu.RUnlock()
-
-				if ok {
-					return
-				}
+				// Check and mark atomically, per geometry (the feature and its alts are tested separately)
+				key := feature_id + ":" + sp.AltLabel
 
 				mu.Lock()
-				seen[feature_id] = true
+				checked := seen[key]
+				seen[key] = true
 				mu.Unlock()
+
+				if checked {
+					return
+				}
 
 				cache_item, err := r.retrieveCache(ctx, sp)
 
@@ -288,17 +300,16 @@ func (db *RTreeSpatialDatabase) inflateIntersectsResults(ctx context.Context, po
 					// pass
 				}
 
-				mu.RLock()
-				_, ok := seen[feature_id]
-				mu.RUnlock()
-
-				if ok {
-					return
-				}
+				key := feature_id + ":" + sp.AltLabel
 
 				mu.Lock()
-				seen[feature_id] = true
+				checked := seen[key]
+				seen[key] = true
 				mu.Unlock()
+
+				if checked {
+					return
+				}
 
 				cache_item, err := db.retrieveCache(ctx, sp)
 

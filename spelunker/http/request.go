@@ -10,8 +10,8 @@ import (
 	"github.com/aaronland/go-pagination/countable"
 	"github.com/aaronland/go-pagination/cursor"
 	wof_http "github.com/whosonfirst/go-whosonfirst/v5/http"
-	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // PaginationOptionsFromRequests derives a new `pagination.Options` instance from query parameters present in 'req'.

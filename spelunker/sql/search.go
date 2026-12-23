@@ -7,8 +7,8 @@ import (
 
 	"github.com/aaronland/go-pagination"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // Search retrieves all the Who's On First records that match a search criteria in a SQLSpelunker database.
@@ -95,7 +95,7 @@ func (s *SQLSpelunker) searchQueryWhere(search_opts *spelunker.SearchOptions, fi
 		}
 
 		args := []any{
-			search_opts.Query,
+			quoteSearchTerms(search_opts.Query),
 		}
 
 		return s.assignFilters(where, args, filters)
@@ -108,8 +108,34 @@ func (s *SQLSpelunker) searchQueryWhere(search_opts *spelunker.SearchOptions, fi
 	}
 
 	args := []any{
-		search_opts.Query,
+		quoteSearchTerms(search_opts.Query),
 	}
 
 	return s.assignFilters(where, args, filters)
+}
+
+// quoteSearchTerms quotes each term in 'query' so that punctuation is not parsed as FTS5 query syntax.
+// All terms must match and a trailing "*" still performs a prefix match.
+func quoteSearchTerms(query string) string {
+
+	terms := strings.Fields(query)
+
+	for i, t := range terms {
+
+		suffix := ""
+
+		if len(t) > 1 && strings.HasSuffix(t, "*") {
+			t = strings.TrimSuffix(t, "*")
+			suffix = "*"
+		}
+
+		escaped := strings.ReplaceAll(t, `"`, `""`)
+		terms[i] = fmt.Sprintf(`"%s"%s`, escaped, suffix)
+	}
+
+	if len(terms) == 0 {
+		return `""`
+	}
+
+	return strings.Join(terms, " ")
 }

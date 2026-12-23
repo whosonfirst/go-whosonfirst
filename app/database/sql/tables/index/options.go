@@ -23,6 +23,7 @@ type RunOptions struct {
 	SearchTable       bool
 	NamesTable        bool
 	SupersedesTable   bool
+	GeometriesTable   bool
 	IndexAlt          []string
 	StrictAltFiles    bool
 	DatabaseURI       string
@@ -63,6 +64,7 @@ func RunOptionsFromParsedFlags(args ...string) (*RunOptions, error) {
 		SearchTable:       search,
 		NamesTable:        names,
 		SupersedesTable:   supersedes,
+		GeometriesTable:   geometries,
 		IndexAlt:          index_alt,
 		StrictAltFiles:    strict_alt_files,
 		DatabaseURI:       db_uri,

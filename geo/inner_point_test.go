@@ -174,6 +174,20 @@ func testLabelPlacement(t *testing.T, find func(orb.Geometry) (orb.Point, bool))
 		}
 	})
 
+	t.Run("more than 180 degrees wide", func(t *testing.T) {
+
+		poly := orb.Polygon{
+			{{-100, 0}, {0, 0}, {100, 0}, {100, 2}, {0, 2}, {-100, 2}, {-100, 0}},
+			{{90, 0.5}, {90, 1.5}, {95, 1.5}, {95, 0.5}, {90, 0.5}},
+		}
+
+		pt, ok := find(poly)
+
+		if !ok || !planar.PolygonContains(poly, pt) {
+			t.Fatalf("Expected an interior label, got %v (ok=%t)", pt, ok)
+		}
+	})
+
 	t.Run("island across the antimeridian", func(t *testing.T) {
 
 		islands := orb.MultiPolygon{

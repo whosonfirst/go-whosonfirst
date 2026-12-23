@@ -81,6 +81,19 @@ func TestIsDeprecated(t *testing.T) {
 
 }
 
+func TestIsDeprecatedMissing(t *testing.T) {
+
+	fl, err := IsDeprecated([]byte(`{"properties": {}}`))
+
+	if err != nil {
+		t.Fatalf("Failed to determine if deprecated, %v", err)
+	}
+
+	if fl.IsTrue() || !fl.IsKnown() {
+		t.Fatalf("Expected a missing edtf:deprecated property to be known false, got %d", fl.Flag())
+	}
+}
+
 func TestIsCeased(t *testing.T) {
 
 	body, err := io.ReadAll(ceased)

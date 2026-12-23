@@ -13,7 +13,7 @@ func NewCoordinate(x float64, y float64) (*orb.Point, error) {
 		return nil, errors.New("Invalid latitude")
 	}
 
-	if !IsValidLongitude(y) {
+	if !IsValidLongitude(x) {
 		return nil, errors.New("Invalid longitude")
 	}
 

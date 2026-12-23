@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"strconv"
 	"sync"
 	"time"
 
@@ -169,13 +170,37 @@ func NewSQLiteSpatialDatabase(ctx context.Context, uri string) (database.Spatial
 // instance defined by 'sqlite_db'.
 func NewSQLiteSpatialDatabaseWithDatabase(ctx context.Context, uri string, db *sql.DB) (database.SpatialDatabase, error) {
 
-	rtree_table, err := tables.NewRTreeTableWithDatabase(ctx, db)
+	u, err := url.Parse(uri)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to parse URI, %w", err)
+	}
+
+	index_alt_files := false
+
+	q := u.Query()
+	str_index_alt := q.Get("index_alt_files")
+
+	if str_index_alt != "" {
+
+		index_alt_files, err = strconv.ParseBool(str_index_alt)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to parse 'index_alt_files' parameter, %w", err)
+		}
+	}
+
+	rtree_table, err := tables.NewRTreeTableWithDatabaseAndOptions(ctx, db, &tables.RTreeTableOptions{
+		IndexAltFiles: index_alt_files,
+	})
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to create rtree table, %w", err)
 	}
 
-	spr_table, err := tables.NewSPRTableWithDatabase(ctx, db)
+	spr_table, err := tables.NewSPRTableWithDatabaseAndOptions(ctx, db, &tables.SPRTableOptions{
+		IndexAltFiles: index_alt_files,
+	})
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to create spr table, %w", err)
@@ -184,7 +209,15 @@ func NewSQLiteSpatialDatabaseWithDatabase(ctx context.Context, uri string, db *s
 	// This is so we can satisfy the reader.Reader requirement
 	// in the spatial.SpatialDatabase interface
 
-	geojson_table, err := tables.NewGeoJSONTableWithDatabase(ctx, db)
+	geojson_opts, err := tables.DefaultGeoJSONTableOptions()
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to create geojson table options, %w", err)
+	}
+
+	geojson_opts.IndexAltFiles = index_alt_files
+
+	geojson_table, err := tables.NewGeoJSONTableWithDatabaseAndOptions(ctx, db, geojson_opts)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to create geojson table, %w", err)

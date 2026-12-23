@@ -166,36 +166,44 @@ func (s *OpenSearchSpelunker) hasConcordanceFacetedQuery(namespace string, predi
 	return fmt.Sprintf(`{"query": %s, "aggs": { %s } }`, q, str_aggs)
 }
 
-func (s *OpenSearchSpelunker) hasConcordanceQueryCriteria(namespace string, predicate string, value any, filters []spelunker.Filter) string {
+// wildcardPattern returns "*" for an empty string, otherwise 'v' with wildcard characters escaped.
+func wildcardPattern(v string) string {
 
-	var q string
-
-	str_value := fmt.Sprintf("%v", value)
-
-	// Basically we need to index "magic 8"s...
-
-	switch {
-	case namespace != "" && predicate != "" && str_value != "":
-		field_key := jsonString(fmt.Sprintf("wof:concordances.%s:%s", namespace, predicate))
-		q = fmt.Sprintf(`{ "term": { %s:  { "value": %s, "case_insensitive": true } } }`, field_key, jsonString(str_value))
-	case namespace != "" && predicate != "":
-		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": %s, "case_insensitive": true }  } }`, jsonString(fmt.Sprintf("%s:%s=*", namespace, predicate)))
-	case predicate != "" && str_value != "":
-		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": %s, "case_insensitive": true }  } }`, jsonString(fmt.Sprintf("*:%s=%s", predicate, str_value)))
-	case namespace != "" && str_value != "":
-		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": %s, "case_insensitive": true }  } }`, jsonString(fmt.Sprintf("%s:*=%s", namespace, str_value)))
-	case namespace != "":
-		q = fmt.Sprintf(`{ "prefix": { "wof:concordances_machinetags.keyword":  { "value": %s, "case_insensitive": true }  } }`, jsonString(fmt.Sprintf("%s:*", namespace)))
-	case predicate != "":
-		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": %s, "case_insensitive": true }  } }`, jsonString(fmt.Sprintf("*:%s", predicate)))
-	case value != nil:
-		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": %s, "case_insensitive": true }  } }`, jsonString(fmt.Sprintf("*:*=%s", str_value)))
-	default:
-
+	if v == "" {
+		return "*"
 	}
 
-	slog.Info("Concordance", "namespace", namespace, "predicate", predicate, "value", value)
-	slog.Info(q)
+	v = strings.ReplaceAll(v, `\`, `\\`)
+	v = strings.ReplaceAll(v, `*`, `\*`)
+	v = strings.ReplaceAll(v, `?`, `\?`)
+
+	return v
+}
+
+func (s *OpenSearchSpelunker) hasConcordanceQueryCriteria(namespace string, predicate string, value any, filters []spelunker.Filter) string {
+
+	var str_value string
+
+	if value != nil {
+		str_value = fmt.Sprintf("%v", value)
+	}
+
+	// Concordances are matched against "{NAMESPACE}:{PREDICATE}={VALUE}" machine tags.
+	// Components which are not specified match anything.
+
+	q := `{ "match_none": {} }`
+
+	if namespace != "" || predicate != "" || str_value != "" {
+
+		ns_pattern := wildcardPattern(namespace)
+		pred_pattern := wildcardPattern(predicate)
+		value_pattern := wildcardPattern(str_value)
+
+		tag := fmt.Sprintf("%s:%s=%s", ns_pattern, pred_pattern, value_pattern)
+		q = fmt.Sprintf(`{ "wildcard": { "wof:concordances_machinetags.keyword":  { "value": %s, "case_insensitive": true }  } }`, jsonString(tag))
+	}
+
+	slog.Debug("Concordance", "namespace", namespace, "predicate", predicate, "value", value, "query", q)
 
 	if len(filters) == 0 {
 		return q
@@ -310,6 +318,8 @@ func (s *OpenSearchSpelunker) facetsToAggregations(facets []*spelunker.Facet) st
 			facet_field = "mz:is_current"
 		case "placetypealt":
 			facet_field = "wof:placetype_alt"
+		case "concordances_sources.keyword":
+			facet_field = "wof:concordances_sources.keyword"
 		case "placetype", "country", "repo", "is_ceased", "is_superseded", "is_superseding", "is_alt", "alt_label":
 			facet_field = fmt.Sprintf("wof:%s", name)
 		default:

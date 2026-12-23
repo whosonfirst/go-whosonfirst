@@ -21,8 +21,8 @@ import (
 	"github.com/whosonfirst/go-cache"
 	"github.com/whosonfirst/go-reader/v2"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/client"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 const scroll_duration time.Duration = 5 * time.Minute
@@ -241,8 +241,9 @@ func (s *OpenSearchSpelunker) searchPaginated(ctx context.Context, pg_opts pagin
 			},
 			Body: strings.NewReader(q),
 			Params: opensearchapi.SearchParams{
-				Size: &sz,
-				From: &from,
+				Size:           &sz,
+				From:           &from,
+				TrackTotalHits: true,
 			},
 		}
 
@@ -327,7 +328,8 @@ func (s *OpenSearchSpelunker) countForQuery(ctx context.Context, q string) (int6
 		},
 		Body: strings.NewReader(q),
 		Params: opensearchapi.SearchParams{
-			Size: &sz,
+			Size:           &sz,
+			TrackTotalHits: true,
 		},
 	}
 

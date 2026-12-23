@@ -26,6 +26,7 @@ import (
 	"github.com/tidwall/sjson"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/geo"
 	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
@@ -194,6 +195,22 @@ func (db *PMTilesSpatialDatabase) IntersectsWithIterator(ctx context.Context, ge
 					logger.Error("Failed to derive SPR for feature", "error", err)
 					yield(nil, err)
 					return
+				}
+
+				excluded := false
+
+				for _, f := range filters {
+
+					filter_err := filter.FilterSPR(f, s)
+
+					if filter_err != nil {
+						excluded = true
+						break
+					}
+				}
+
+				if excluded {
+					continue
 				}
 
 				if db.enable_feature_cache {

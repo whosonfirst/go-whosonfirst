@@ -8,8 +8,8 @@ import (
 	"github.com/aaronland/go-pagination"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
 	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // GetPlacetypes retrieves the list of unique placetypes in a Spleunker index in a SQLSpelunker database.

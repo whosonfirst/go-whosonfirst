@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/aaronland/go-pagination"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // GetAlternatePlacetypes retrieves the list of alternate placetype ("wof:placetype_alt") in a SQLSpelunker database.

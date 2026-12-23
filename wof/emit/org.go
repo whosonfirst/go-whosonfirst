@@ -1,4 +1,4 @@
-//go:build !no_iterateor_org
+//go:build !no_iterator_org
 
 package emit
 

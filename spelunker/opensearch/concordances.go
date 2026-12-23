@@ -7,8 +7,8 @@ import (
 
 	"github.com/aaronland/go-pagination"
 	opensearchapi "github.com/opensearch-project/opensearch-go/v4/opensearchapi"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // GetConcordances retrieves the list of unique concordances in a OpenSearchSpelunker index.
@@ -39,6 +39,11 @@ func (s *OpenSearchSpelunker) GetConcordances(ctx context.Context) (*spelunker.F
 		return nil, fmt.Errorf("Failed to facet concordances, %w", err)
 	}
 
+	if len(f) == 0 {
+		return nil, fmt.Errorf("Failed to facet concordances, no results")
+	}
+
+	f[0].Results = spelunker.GroupConcordanceSources(f[0].Results)
 	return f[0], nil
 }
 

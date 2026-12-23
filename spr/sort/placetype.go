@@ -3,6 +3,7 @@ package sort
 import (
 	"context"
 	"fmt"
+	"math"
 	"sort"
 
 	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
@@ -25,22 +26,37 @@ func (s byPlacetype) Swap(i, j int) {
 
 func (s byPlacetype) Less(i, j int) bool {
 
-	i_pt, err := placetypes.GetPlacetypeByName(s[i].Placetype())
+	i_name := s[i].Placetype()
+	j_name := s[j].Placetype()
 
-	if err != nil {
-		return false
+	i_rank := placetypeRank(i_name)
+	j_rank := placetypeRank(j_name)
+
+	if i_rank != j_rank {
+		return i_rank < j_rank
 	}
 
-	j_pt, err := placetypes.GetPlacetypeByName(s[j].Placetype())
-
-	if err != nil {
-		return false
-	}
-
-	return placetypes.IsDescendant(i_pt, j_pt)
+	// Keep results with the same placetype adjacent
+	return i_name < j_name
 }
 
-// PlacetypeSorter implements the `Sorter` interface to sort results by placetype, ordering a descendant placetype before its ancestors.
+// placetypeRank returns the number of ancestors of a placetype, which is always greater for a
+// descendant than for any of its ancestors. Unknown placetypes rank last.
+func placetypeRank(name string) int {
+
+	pt, err := placetypes.GetPlacetypeByName(name)
+
+	if err != nil {
+		return math.MaxInt
+	}
+
+	roles := placetypes.AllRoles()
+	ancestors := placetypes.AncestorsForRoles(pt, roles)
+
+	return len(ancestors)
+}
+
+// PlacetypeSorter implements the `Sorter` interface to sort results by placetype, ordering an ancestor placetype before its descendants.
 type PlacetypeSorter struct {
 	Sorter
 }
@@ -55,7 +71,7 @@ func NewPlacetypeSorter(ctx context.Context, uri string) (Sorter, error) {
 func (s *PlacetypeSorter) Sort(ctx context.Context, results spr.StandardPlacesResults, follow_on_sorters ...Sorter) (spr.StandardPlacesResults, error) {
 
 	to_sort := results.Results()
-	sort.Sort(byPlacetype(to_sort))
+	sort.Stable(byPlacetype(to_sort))
 
 	switch len(follow_on_sorters) {
 	case 0:

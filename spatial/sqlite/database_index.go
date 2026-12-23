@@ -178,7 +178,10 @@ func (db *SQLiteSpatialDatabase) PointInPolygonWithIterator(ctx context.Context,
 					return
 				}
 
-				_, exists := seen.Load(sp.Id)
+				// Rows are per-polygon so de-duplicate on the feature (and alt label)
+				key := sp.FeatureId + ":" + sp.AltLabel
+
+				_, exists := seen.Load(key)
 
 				if exists {
 					return
@@ -196,7 +199,7 @@ func (db *SQLiteSpatialDatabase) PointInPolygonWithIterator(ctx context.Context,
 					return
 				}
 				if err == nil {
-					if _, loaded := seen.LoadOrStore(sp.Id, true); loaded {
+					if _, loaded := seen.LoadOrStore(key, true); loaded {
 						return
 					}
 				}
@@ -266,7 +269,9 @@ func (db *SQLiteSpatialDatabase) IntersectsWithIterator(ctx context.Context, geo
 					return
 				}
 
-				if _, exists := seen.Load(sp.Id); exists {
+				key := sp.FeatureId + ":" + sp.AltLabel
+
+				if _, exists := seen.Load(key); exists {
 					return
 				}
 
@@ -285,7 +290,7 @@ func (db *SQLiteSpatialDatabase) IntersectsWithIterator(ctx context.Context, geo
 					return
 				}
 
-				if _, loaded := seen.LoadOrStore(sp.Id, true); loaded {
+				if _, loaded := seen.LoadOrStore(key, true); loaded {
 					return
 				}
 

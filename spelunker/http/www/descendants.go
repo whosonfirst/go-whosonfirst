@@ -10,9 +10,9 @@ import (
 	"github.com/aaronland/go-pagination"
 	"github.com/aaronland/go-pagination/countable"
 	wof_http "github.com/whosonfirst/go-whosonfirst/v5/http"
-	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 	sp_http "github.com/whosonfirst/go-whosonfirst/v5/spelunker/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 type descendantsHandlerVars struct {

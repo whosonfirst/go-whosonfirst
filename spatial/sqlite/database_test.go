@@ -15,10 +15,10 @@ import (
 	"github.com/paulmach/orb/encoding/wkt"
 	"github.com/paulmach/orb/geojson"
 	sql_spr "github.com/whosonfirst/go-whosonfirst/v5/database/sql/spr"
-	sqlite_spr "github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/geo"
+	sqlite_spr "github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite"
 )
 
 // 1360521545
@@ -85,7 +85,8 @@ func TestIntersectsQuery(t *testing.T) {
 		}
 		// The fixture contains invalid rings, which the spatial index skips.
 		if ok, err := geo.Intersects(poly, geom); err == nil && ok {
-			want[id]++
+			// One result per feature, however many of its polygons match
+			want[id] = 1
 		}
 	}
 	if err := rows.Err(); err != nil {

@@ -21,9 +21,9 @@ type CatalogPropertiesOptions struct {
 // files and cataloging each match in a `sync.Map` instance.
 func CatalogProperties(ctx context.Context, opts *CatalogPropertiesOptions, paths ...string) error {
 
-	for _, path := range paths {
+	for _, root := range paths {
 
-		dir_fs := os.DirFS(path)
+		dir_fs := os.DirFS(root)
 
 		err := fs.WalkDir(dir_fs, ".", func(path string, info fs.DirEntry, err error) error {
 
@@ -39,7 +39,7 @@ func CatalogProperties(ctx context.Context, opts *CatalogPropertiesOptions, path
 				return nil
 			}
 
-			prop, err := properties.NewPropertyFromFile(path)
+			prop, err := properties.NewPropertyFromFile(filepath.Join(root, path))
 
 			if err != nil {
 				slog.Warn("Failed to parse as properties file", "path", path, "error", err)

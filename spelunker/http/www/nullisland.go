@@ -8,9 +8,9 @@ import (
 	"github.com/aaronland/go-http/v5/auth"
 	"github.com/aaronland/go-http/v5/slog"
 	"github.com/aaronland/go-pagination"
-	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 	wof_http "github.com/whosonfirst/go-whosonfirst/v5/spelunker/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 type nullIslandHandlerVars struct {

@@ -11,11 +11,11 @@ import (
 
 	"github.com/opensearch-project/opensearch-go/v4/opensearchapi"
 	iterwriter_app "github.com/whosonfirst/go-whosonfirst/v5/app/iterate/writer"
+	"github.com/whosonfirst/go-whosonfirst/v5/app/spelunker/index/commands"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/client"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/schema/v2"
 	iterwriter "github.com/whosonfirst/go-whosonfirst/v5/iterate/writer"
 	"github.com/whosonfirst/go-writer/v3"
-	"github.com/whosonfirst/go-whosonfirst/v5/app/spelunker/index/commands"
 )
 
 type IndexOpenSearchCommand struct {

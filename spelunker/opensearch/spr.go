@@ -2,6 +2,8 @@ package opensearch
 
 import (
 	"log/slog"
+	"strconv"
+	"strings"
 
 	"github.com/sfomuseum/go-edtf"
 	"github.com/sfomuseum/go-edtf/common"
@@ -120,22 +122,40 @@ func (s *SpelunkerRecordSPR) Longitude() float64 {
 
 // Return the minimum latitude of the bounding box of the place result.
 func (s *SpelunkerRecordSPR) MinLatitude() float64 {
-	return gjson.GetBytes(s.props, "geom:bbox.1").Float()
+	return s.bbox(1)
 }
 
 // Return the minimum longitude of the bounding box of the place result.
 func (s *SpelunkerRecordSPR) MinLongitude() float64 {
-	return gjson.GetBytes(s.props, "geom:bbox.0").Float()
+	return s.bbox(0)
 }
 
 // Return the maximum latitude of the bounding box of the place result.
 func (s *SpelunkerRecordSPR) MaxLatitude() float64 {
-	return gjson.GetBytes(s.props, "geom:bbox.3").Float()
+	return s.bbox(3)
 }
 
 // Return the maximum longitude of the bounding box of the place result.
 func (s *SpelunkerRecordSPR) MaxLongitude() float64 {
-	return gjson.GetBytes(s.props, "geom:bbox.2").Float()
+	return s.bbox(2)
+}
+
+// bbox returns the value at 'idx' of the "min_x,min_y,max_x,max_y" `geom:bbox` property.
+func (s *SpelunkerRecordSPR) bbox(idx int) float64 {
+
+	parts := strings.Split(gjson.GetBytes(s.props, "geom:bbox").String(), ",")
+
+	if len(parts) != 4 {
+		return 0
+	}
+
+	v, err := strconv.ParseFloat(strings.TrimSpace(parts[idx]), 64)
+
+	if err != nil {
+		return 0
+	}
+
+	return v
 }
 
 // Return the Who's On First "existential" flag denoting whether the place result is "current" or not.
@@ -156,6 +176,8 @@ func (s *SpelunkerRecordSPR) IsCeased() flags.ExistentialFlag {
 		switch r.String() {
 		case edtf.UNKNOWN, edtf.UNKNOWN_2012:
 			fl_i = -1
+		case edtf.OPEN, edtf.OPEN_2012:
+			fl_i = 0
 		default:
 			fl_i = 1
 		}
@@ -269,7 +291,7 @@ func (s *SpelunkerRecordSPR) gatherIds(path string) []int64 {
 
 	ids := make([]int64, 0)
 
-	r := gjson.GetBytes(s.props, "wof:superseded_by")
+	r := gjson.GetBytes(s.props, path)
 
 	if !r.Exists() {
 		return ids

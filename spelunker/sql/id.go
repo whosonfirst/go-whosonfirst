@@ -8,10 +8,10 @@ import (
 
 	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/document"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	spr "github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite"
 	"github.com/whosonfirst/go-whosonfirst/v5/uri"
-	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
 // GetRecordForId retrieves properties (or more specifically the "document") for a given ID in a SQLSpelunker database.

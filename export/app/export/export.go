@@ -29,7 +29,7 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 		return fmt.Errorf("Failed to create exporter for '%s', %v", exporter_uri, err)
 	}
 
-	for _, path := range flag.Args() {
+	for _, path := range fs.Args() {
 
 		r, err := os.Open(path)
 

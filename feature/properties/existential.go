@@ -55,11 +55,16 @@ func IsCurrent(body []byte) (flags.ExistentialFlag, error) {
 	return existential.NewKnownUnknownFlag(-1)
 }
 
-// IsDeprecated returns an existential flag derived from "properties.edtf:deprecated": false for "-", unknown for
-// edtf.UNKNOWN, "u" or "uuuu", and true for any other value (including a missing property).
+// IsDeprecated returns an existential flag derived from "properties.edtf:deprecated". Only deprecated records have
+// this property so a missing one is false. It is also false for "-", unknown for edtf.UNKNOWN, "u" or "uuuu", and
+// true for any other value.
 func IsDeprecated(body []byte) (flags.ExistentialFlag, error) {
 
 	rsp := gjson.GetBytes(body, "properties.edtf:deprecated")
+
+	if !rsp.Exists() {
+		return existential.NewKnownUnknownFlag(0)
+	}
 
 	// "-" is not part of the EDTF spec it's just a default
 	// string that we define for use in the switch statements

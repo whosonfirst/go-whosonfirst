@@ -186,6 +186,10 @@ func (p *SpatialApplication) Close(ctx context.Context) error {
 
 // IndexDatabaseWithIterators indexes the application's spatial database using the iterator URIs and sources in "sources".
 func (p *SpatialApplication) IndexDatabaseWithIterators(ctx context.Context, sources map[string][]string) error {
+
+	p.indexing.Add(1)
+	defer p.indexing.Add(-1)
+
 	return database.IndexDatabaseWithIterators(ctx, p.SpatialDatabase, sources)
 }
 

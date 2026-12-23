@@ -8,8 +8,8 @@ import (
 	"context"
 
 	"github.com/aaronland/go-pagination"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // GetTags retrieves the list of unique tags in a Spelunker index in a SQLSpelunker database.

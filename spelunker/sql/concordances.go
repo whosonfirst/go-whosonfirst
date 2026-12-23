@@ -9,9 +9,9 @@ import (
 	"github.com/aaronland/go-pagination"
 	"github.com/aaronland/go-pagination/countable"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	spr "github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite"
-	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
 // GetConcordances retrieves the list of unique concordances in a SQLSpelunker database.
@@ -38,11 +38,8 @@ func (s *SQLSpelunker) GetConcordances(ctx context.Context) (*spelunker.Faceting
 			return nil, fmt.Errorf("Failed to scan row, %w", err)
 		}
 
-		nspred := strings.Split(source, ":")
-		ns := nspred[0]
-
 		f := &spelunker.FacetCount{
-			Key:   ns,
+			Key:   source,
 			Count: count,
 		}
 
@@ -65,7 +62,7 @@ func (s *SQLSpelunker) GetConcordances(ctx context.Context) (*spelunker.Faceting
 
 	faceting := &spelunker.Faceting{
 		Facet:   f,
-		Results: facet_counts,
+		Results: spelunker.GroupConcordanceSources(facet_counts),
 	}
 
 	return faceting, nil
@@ -106,7 +103,8 @@ func (s *SQLSpelunker) HasConcordance(ctx context.Context, pg_opts pagination.Op
 		return nil, nil, err
 	}
 
-	count_col := "id"
+	// A record may have more than one matching concordance
+	count_col := "DISTINCT id"
 
 	if len(filters) == 0 {
 
@@ -128,7 +126,7 @@ func (s *SQLSpelunker) HasConcordance(ctx context.Context, pg_opts pagination.Op
 			str_where,
 		)
 
-		count_col = "spr.id"
+		count_col = "DISTINCT spr.id"
 	}
 
 	if pg_opts != nil {
@@ -274,7 +272,7 @@ func (s *SQLSpelunker) HasConcordanceFaceted(ctx context.Context, namespace stri
 			return nil, fmt.Errorf("Failed to derive facet label, %w", err)
 		}
 
-		q := fmt.Sprintf("SELECT %s.%s AS %s, COUNT(%s.id) AS count FROM %s LEFT JOIN %s ON %s.id = %s.id WHERE %s GROUP BY %s ORDER BY count DESC",
+		q := fmt.Sprintf("SELECT %s.%s AS %s, COUNT(DISTINCT %s.id) AS count FROM %s LEFT JOIN %s ON %s.id = %s.id WHERE %s GROUP BY %s ORDER BY count DESC",
 			tables.SPR_TABLE_NAME,
 			facet_label,
 			facet_label,

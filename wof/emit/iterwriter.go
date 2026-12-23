@@ -42,6 +42,10 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 	counter := int64(0)
 	var parquet_mu sync.Mutex
 
+	// The CSV header has to be written exactly once, ahead of any rows
+	var csv_mu sync.Mutex
+	csv_has_header := false
+
 	iter_cb := func(ctx context.Context, rec *iterate.Record, wr writer.Writer) error {
 
 		new_count := atomic.AddInt64(&counter, 1)
@@ -198,8 +202,12 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 
 				csv_wr := csv.NewWriter(wr)
 
-				if new_count == 1 {
+				csv_mu.Lock()
+				defer csv_mu.Unlock()
+
+				if !csv_has_header {
 					err = csv_wr.Write(fieldnames)
+					csv_has_header = true
 				}
 
 				values := make([]string, 0)

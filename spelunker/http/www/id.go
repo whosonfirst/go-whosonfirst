@@ -12,10 +12,10 @@ import (
 	"github.com/tidwall/gjson"
 	wof_http "github.com/whosonfirst/go-whosonfirst/v5/http"
 	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
-	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 	sp_http "github.com/whosonfirst/go-whosonfirst/v5/spelunker/http"
 	sp_funcs "github.com/whosonfirst/go-whosonfirst/v5/spelunker/http/templates/funcs"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 type idHandlerAncestor struct {

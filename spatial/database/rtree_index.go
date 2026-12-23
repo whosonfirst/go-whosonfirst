@@ -195,7 +195,14 @@ func (r *RTreeSpatialDatabase) RemoveFeature(ctx context.Context, id string) err
 
 func (r *RTreeSpatialDatabase) setCache(ctx context.Context, body []byte) error {
 
-	s, err := spr.WhosOnFirstSPR(body)
+	var err error
+	var s spr.StandardPlacesResult
+
+	if alt.IsAlt(body) {
+		s, err = spr.WhosOnFirstAltSPR(body)
+	} else {
+		s, err = spr.WhosOnFirstSPR(body)
+	}
 
 	if err != nil {
 		return err

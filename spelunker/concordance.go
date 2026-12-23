@@ -2,6 +2,7 @@ package spelunker
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 )
 
@@ -24,6 +25,40 @@ func ParseConcordanceTriple(raw string) (string, string, string) {
 	}
 
 	return ns, pred, value
+}
+
+// GroupConcordanceSources sums the counts of "namespace:predicate" concordance sources by namespace,
+// returning them ordered by count, largest first.
+func GroupConcordanceSources(counts []*FacetCount) []*FacetCount {
+
+	grouped_counts := make([]*FacetCount, 0)
+	lookup := make(map[string]*FacetCount)
+
+	for _, source_count := range counts {
+
+		parts := strings.Split(source_count.Key, ":")
+		ns := parts[0]
+
+		ns_count, exists := lookup[ns]
+
+		if !exists {
+
+			ns_count = &FacetCount{
+				Key: ns,
+			}
+
+			lookup[ns] = ns_count
+			grouped_counts = append(grouped_counts, ns_count)
+		}
+
+		ns_count.Count += source_count.Count
+	}
+
+	sort.SliceStable(grouped_counts, func(i, j int) bool {
+		return grouped_counts[i].Count > grouped_counts[j].Count
+	})
+
+	return grouped_counts
 }
 
 // Concordance implements the `MachineTag` interface for records from external sources that Who's On First records have concordances with.

@@ -59,6 +59,7 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 		Search:          search,
 		Names:           names,
 		Supersedes:      supersedes,
+		Geometries:      geometries,
 		SpatialTables:   spatial_tables,
 		SpelunkerTables: spelunker_tables,
 		All:             all,

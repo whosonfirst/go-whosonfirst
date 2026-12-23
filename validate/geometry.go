@@ -52,6 +52,10 @@ func validateGeometryObject(g *geometryObject) error {
 		depth = 3
 	case "GeometryCollection":
 
+		if len(g.Geometries) == 0 {
+			return fmt.Errorf("GeometryCollection has no geometries")
+		}
+
 		for i := range g.Geometries {
 
 			err := validateGeometryObject(&g.Geometries[i])
@@ -88,6 +92,11 @@ func validatePositions(v any, depth int) error {
 	}
 
 	if depth > 0 {
+
+		// Empty geometries would otherwise be assigned a made-up centroid and bounding box
+		if len(list) == 0 {
+			return fmt.Errorf("coordinates array is empty")
+		}
 
 		for _, child := range list {
 

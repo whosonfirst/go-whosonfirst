@@ -210,7 +210,7 @@ func main() {
 	var exclude_placetype multi.MultiString
 	flag.Var(&exclude_placetype, "exclude-placetype", "...")
 
-	mode := flag.String("mode", "repo", "...")
+	mode := flag.String("mode", "repo://", "...")
 
 	as_json := flag.Bool("json", false, "...")
 	as_markdown := flag.Bool("markdown", false, "...")

@@ -20,7 +20,7 @@ import (
 
 func main() {
 
-	database_uri := flag.String("database-uri", "sql://sqlite3?dsn=:memory:", "...")
+	database_uri := flag.String("database-uri", "sql://sqlite?dsn=:memory:", "...")
 
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Loads archived finding aid CSV data into a SQL database.\n")

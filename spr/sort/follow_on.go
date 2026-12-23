@@ -10,42 +10,34 @@ import (
 // ApplyFollowOnSortersKeyFunc returns the grouping key for a result, used to decide which results are sorted together by the follow-on sorters.
 type ApplyFollowOnSortersKeyFunc func(context.Context, spr.StandardPlacesResult) (string, error)
 
-// ApplyFollowOnSorters groups 'results' by the key returned by 'key_func' and sorts each group using the first of
-// 'follow_on_sorters' (passing the remaining sorters along to it), returning the concatenated results. It assumes
-// 'results' are already ordered so that results sharing a key are adjacent, and at least one sorter must be provided.
+// ApplyFollowOnSorters groups consecutive 'results' with the same 'key_func' key and sorts each group using the first of
+// 'follow_on_sorters' (passing the remaining sorters along to it), returning the concatenated results. 'results' should
+// already be ordered so that results sharing a key are adjacent, and at least one sorter must be provided.
 // It returns an error if 'key_func' or a sorter fails.
 func ApplyFollowOnSorters(ctx context.Context, results []spr.StandardPlacesResult, key_func ApplyFollowOnSortersKeyFunc, follow_on_sorters ...Sorter) ([]spr.StandardPlacesResult, error) {
 
-	count_follow_on := len(follow_on_sorters)
-
 	next_sorter := follow_on_sorters[0]
-	var other_sorters []Sorter
+	other_sorters := follow_on_sorters[1:]
 
-	if count_follow_on > 1 {
-		other_sorters = follow_on_sorters[1:]
-	}
-
-	tmp := make(map[string][]spr.StandardPlacesResult)
-	final := make([]spr.StandardPlacesResult, 0)
+	final := make([]spr.StandardPlacesResult, 0, len(results))
+	group := make([]spr.StandardPlacesResult, 0)
 
 	last_key := ""
 
-	doNextSort := func(key string) error {
+	doNextSort := func() error {
 
-		_results, _ := tmp[key]
+		if len(group) == 0 {
+			return nil
+		}
 
-		key_results := NewSortedStandardPlacesResults(_results)
-
-		key_sorted, err := next_sorter.Sort(ctx, key_results, other_sorters...)
+		sorted, err := next_sorter.Sort(ctx, NewSortedStandardPlacesResults(group), other_sorters...)
 
 		if err != nil {
-			return fmt.Errorf("Failed to apply next sorter to placetype '%s', %w", key, err)
+			return fmt.Errorf("Failed to apply next sorter to '%s', %w", last_key, err)
 		}
 
-		for _, key_s := range key_sorted.Results() {
-			final = append(final, key_s)
-		}
-
+		final = append(final, sorted.Results()...)
+		group = make([]spr.StandardPlacesResult, 0)
 		return nil
 	}
 
@@ -59,32 +51,22 @@ func ApplyFollowOnSorters(ctx context.Context, results []spr.StandardPlacesResul
 
 		if key != last_key {
 
-			if last_key != "" {
+			err := doNextSort()
 
-				err := doNextSort(last_key)
-
-				if err != nil {
-					return nil, fmt.Errorf("Failed to perform next sort for %s, %w", key, err)
-				}
+			if err != nil {
+				return nil, err
 			}
 
 			last_key = key
 		}
 
-		_results, ok := tmp[key]
-
-		if !ok {
-			_results = make([]spr.StandardPlacesResult, 0)
-		}
-
-		_results = append(_results, s)
-		tmp[key] = _results
+		group = append(group, s)
 	}
 
-	err := doNextSort(last_key)
+	err := doNextSort()
 
 	if err != nil {
-		return nil, fmt.Errorf("Failed to perform next sort for %s, %w", last_key, err)
+		return nil, err
 	}
 
 	return final, nil

@@ -11,9 +11,9 @@ import (
 	"github.com/aaronland/go-pagination"
 	"github.com/aaronland/go-pagination/countable"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	spr "github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite"
-	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -314,8 +314,10 @@ func (s *SQLSpelunker) assignFilters(where []string, args []any, filters []spelu
 			switch v {
 			case 0:
 				where = append(where, fmt.Sprintf("%s.is_deprecated != 1", tables.SPR_TABLE_NAME))
-			default:
+			case 1:
 				where = append(where, fmt.Sprintf("%s.is_deprecated = 1", tables.SPR_TABLE_NAME))
+			default:
+				where = append(where, fmt.Sprintf("%s.is_deprecated = -1", tables.SPR_TABLE_NAME))
 			}
 		default:
 			return nil, nil, fmt.Errorf("Invalid or unsupported filter scheme, %s", f.Scheme())

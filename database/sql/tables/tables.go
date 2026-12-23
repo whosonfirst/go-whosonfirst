@@ -309,7 +309,7 @@ func InitTables(ctx context.Context, db *sql.DB, opts *InitTablesOptions) ([]dat
 			return nil, fmt.Errorf("failed to create '%s' table options because %v", GEOMETRIES_TABLE_NAME, err)
 		}
 
-		if slices.Contains(opts.IndexAlt, CONCORDANCES_TABLE_NAME) || slices.Contains(opts.IndexAlt, index_alt_all) {
+		if slices.Contains(opts.IndexAlt, GEOMETRIES_TABLE_NAME) || slices.Contains(opts.IndexAlt, index_alt_all) {
 			geometries_opts.IndexAltFiles = true
 		}
 

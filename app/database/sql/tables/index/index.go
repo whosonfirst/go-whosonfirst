@@ -130,6 +130,7 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		Search:          opts.SearchTable,
 		Names:           opts.NamesTable,
 		Supersedes:      opts.SupersedesTable,
+		Geometries:      opts.GeometriesTable,
 		SpatialTables:   opts.SpatialTables,
 		SpelunkerTables: opts.SpelunkerTables,
 		All:             opts.AllTables,

@@ -12,9 +12,9 @@ import (
 	"github.com/aaronland/go-pagination"
 	"github.com/dustin/go-humanize"
 	"github.com/sfomuseum/iso8601duration"
-	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 	wof_http "github.com/whosonfirst/go-whosonfirst/v5/spelunker/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 type recentHandlerVars struct {

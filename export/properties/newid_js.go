@@ -1,0 +1,11 @@
+package properties
+
+import (
+	"context"
+	"errors"
+)
+
+// The ID provider depends on packages which can not be compiled for JavaScript (WASM) targets.
+func newWOFId(ctx context.Context) (int64, error) {
+	return 0, errors.New("Minting new wof:id values is not supported on this platform, record must already have a wof:id property")
+}

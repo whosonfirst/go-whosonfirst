@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"os"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/git"
 	_ "github.com/whosonfirst/go-whosonfirst/v5/app/spelunker"
 	_ "github.com/whosonfirst/go-whosonfirst/v5/app/spelunker/index/commands/opensearch"
 	_ "github.com/whosonfirst/go-whosonfirst/v5/app/spelunker/index/commands/sql"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/git"
 
 	"github.com/whosonfirst/go-whosonfirst/v5/app/spelunker/index/commands"
 )

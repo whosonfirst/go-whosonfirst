@@ -43,15 +43,14 @@ func (fl *Float64RangeFlag) Max() float64 {
 	return fl.max
 }
 
-// MatchesAny returns true if any of 'others' has a Max greater than or equal to this flag's Min
-// (and a Min less than or equal to its own Max).
+// MatchesAny returns true if any of 'others' overlaps this range (bounds are inclusive).
 func (fl *Float64RangeFlag) MatchesAny(others ...RangeFlag) bool {
 
 	matches := false
 
 	for _, o := range others {
 
-		if o.Max() >= fl.Min() && o.Min() <= o.Max() {
+		if o.Max() >= fl.Min() && o.Min() <= fl.Max() {
 			matches = true
 			break
 		}
@@ -60,15 +59,14 @@ func (fl *Float64RangeFlag) MatchesAny(others ...RangeFlag) bool {
 	return matches
 }
 
-// MatchesAll returns true only if every one of 'others' has a Max greater than or equal to this flag's Min
-// (and a Min less than or equal to its own Max).
+// MatchesAll returns true only if every one of 'others' overlaps this range (bounds are inclusive).
 func (fl *Float64RangeFlag) MatchesAll(others ...RangeFlag) bool {
 
 	matches := 0
 
 	for _, o := range others {
 
-		if o.Max() < fl.Min() || o.Min() > o.Max() {
+		if o.Max() < fl.Min() || o.Min() > fl.Max() {
 			break
 		} else {
 			matches += 1

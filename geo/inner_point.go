@@ -41,15 +41,27 @@ func FindInnerPoint(geom orb.Geometry) (orb.Point, bool) {
 
 		// Unwrap each island independently so a distant island cannot split the mainland.
 		cloned := poly.Clone()
-		ref := cloned[0][0].X()
+		var shell orb.Bound
 
 		for i, ring := range cloned {
-			for j, pt := range ring {
-				diff := pt.X() - ref
-				if diff < -180 {
-					ring[j][0] += 360
-				} else if diff > 180 {
-					ring[j][0] -= 360
+
+			unwrapRing(ring)
+
+			if i == 0 {
+				shell = ring.Bound()
+			} else if len(ring) > 0 {
+
+				// Move holes in to the same "world" as the shell
+				var shift float64
+
+				if ring[0].X() < shell.Min.X() {
+					shift = 360
+				} else if ring[0].X() > shell.Max.X() {
+					shift = -360
+				}
+
+				for j := range ring {
+					ring[j][0] += shift
 				}
 			}
 
@@ -79,6 +91,33 @@ func FindInnerPoint(geom orb.Geometry) (orb.Point, bool) {
 	}
 
 	return pt, ok
+}
+
+// unwrapRing makes the longitudes of a ring crossing the antimeridian continuous. Each edge
+// is considered on its own so that rings more than 180 degrees wide are preserved. Edges
+// spanning a full 360 degrees (for example along the South Pole) are left as-is.
+func unwrapRing(ring orb.Ring) {
+
+	if len(ring) == 0 {
+		return
+	}
+
+	var offset float64
+	prev := ring[0].X()
+
+	for j, pt := range ring {
+
+		diff := pt.X() - prev
+
+		if diff > 180 && diff < 360 {
+			offset -= 360
+		} else if diff < -180 && diff > -360 {
+			offset += 360
+		}
+
+		prev = pt.X()
+		ring[j][0] += offset
+	}
 }
 
 func labelPoint(poly orb.Polygon, area float64) (orb.Point, bool) {

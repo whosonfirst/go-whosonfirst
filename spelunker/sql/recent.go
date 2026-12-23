@@ -8,8 +8,8 @@ import (
 
 	"github.com/aaronland/go-pagination"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
 // GetRecent retrieves all the Who's On First records that have been modified with a window of time in a SQLSpelunker database.

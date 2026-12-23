@@ -119,40 +119,40 @@ func (it *SQLIterator) iterateDatabase(ctx context.Context, uri string, yield fu
 	db_q := url.Values{
 		"dsn": {uri},
 	}
-	
+
 	db_uri := url.URL{
-		Scheme: "sql",
-		Host: it.engine,
+		Scheme:   "sql",
+		Host:     it.engine,
 		RawQuery: db_q.Encode(),
 	}
-	
+
 	conn, err := sfom_sql.OpenWithURI(ctx, db_uri.String())
-	
+
 	if err != nil {
 		yield(nil, err)
 		return false
 	}
-	
+
 	defer conn.Close()
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	
+
 	rows, err := conn.QueryContext(ctx, "SELECT id, body FROM geojson")
-	
+
 	if err != nil {
 		return yield(nil, fmt.Errorf("Failed to query 'geojson' table with '%s', %w", uri, err))
 	}
-	
+
 	defer rows.Close()
 
 	type result struct {
 		rec *iterate.Record
 		err error
 	}
-	
+
 	results := make(chan result)
-	
+
 	send := func(rec *iterate.Record, err error) {
 		select {
 		case results <- result{rec, err}:

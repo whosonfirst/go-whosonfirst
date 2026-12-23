@@ -86,28 +86,58 @@ func setUpperLower(feature []byte, edtfStr string, upperPath string, lowerPath s
 		return nil, err
 	}
 
-	lowerTime, err := dt.Lower()
+	// Intervals like "2019/.." or "/2019" have no date at one end
 
-	if err != nil {
-		return nil, err
+	start_date := dt.Start.Lower
+	no_lower := start_date.Timestamp == nil && (start_date.Open || start_date.Unknown)
+
+	if no_lower {
+
+		feature, err = sjson.DeleteBytes(feature, lowerPath)
+
+		if err != nil {
+			return nil, RemovePropertyFailed(lowerPath, err)
+		}
+
+	} else {
+
+		lower_time, err := dt.Lower()
+
+		if err != nil {
+			return nil, err
+		}
+
+		feature, err = sjson.SetBytes(feature, lowerPath, lower_time.Format(dateFmt))
+
+		if err != nil {
+			return nil, SetPropertyFailed(lowerPath, err)
+		}
 	}
 
-	feature, err = sjson.SetBytes(feature, lowerPath, lowerTime.Format(dateFmt))
+	end_date := dt.End.Upper
+	no_upper := end_date.Timestamp == nil && (end_date.Open || end_date.Unknown)
 
-	if err != nil {
-		return nil, SetPropertyFailed(lowerPath, err)
-	}
+	if no_upper {
 
-	upperTime, err := dt.Upper()
+		feature, err = sjson.DeleteBytes(feature, upperPath)
 
-	if err != nil {
-		return nil, err
-	}
+		if err != nil {
+			return nil, RemovePropertyFailed(upperPath, err)
+		}
 
-	feature, err = sjson.SetBytes(feature, upperPath, upperTime.Format(dateFmt))
+	} else {
 
-	if err != nil {
-		return nil, SetPropertyFailed(upperPath, err)
+		upper_time, err := dt.Upper()
+
+		if err != nil {
+			return nil, err
+		}
+
+		feature, err = sjson.SetBytes(feature, upperPath, upper_time.Format(dateFmt))
+
+		if err != nil {
+			return nil, SetPropertyFailed(upperPath, err)
+		}
 	}
 
 	return feature, nil

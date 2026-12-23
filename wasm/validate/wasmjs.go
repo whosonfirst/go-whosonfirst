@@ -1,17 +1,17 @@
 //go:build wasmjs
 
-package wasm
+package validate
 
 import (
 	"fmt"
 	"syscall/js"
 
-	"github.com/whosonfirst/go-whosonfirst/v5/validate"
+	wof_validate "github.com/whosonfirst/go-whosonfirst/v5/validate"
 )
 
 // ValidateFunc returns a JavaScript function that takes a GeoJSON string and returns a Promise. The Promise
 // resolves if the data passes validate.ValidateWithOptions using 'opts' and is rejected with an error message otherwise.
-func ValidateFunc(opts *validate.Options) js.Func {
+func ValidateFunc(opts *wof_validate.Options) js.Func {
 
 	return js.FuncOf(func(this js.Value, args []js.Value) interface{} {
 
@@ -24,7 +24,7 @@ func ValidateFunc(opts *validate.Options) js.Func {
 
 			go func() {
 
-				err := validate.ValidateWithOptions([]byte(geojson_data), opts)
+				err := wof_validate.ValidateWithOptions([]byte(geojson_data), opts)
 
 				if err != nil {
 					reject.Invoke(fmt.Sprintf("Failed to export data, %v", err))

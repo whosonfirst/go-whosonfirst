@@ -320,7 +320,7 @@ func (spec *WOFPlacetypeSpecification) IsDescendant(a *WOFPlacetype, b *WOFPlace
 }
 
 // Children returns the immediate child placetypes of 'pt', of any role. Children which are also descended
-// from one of their siblings are ordered after those that are not.
+// from one of their siblings are ordered after those that are not, and are otherwise ordered by name.
 func (spec *WOFPlacetypeSpecification) Children(pt *WOFPlacetype) []*WOFPlacetype {
 
 	key := fmt.Sprintf("%d_children", pt.Id)
@@ -343,6 +343,11 @@ func (spec *WOFPlacetypeSpecification) Children(pt *WOFPlacetype) []*WOFPlacetyp
 			}
 		}
 	}
+
+	// The catalog is a map so sort the children to give them a stable order, which sortChildren preserves
+	slices.SortFunc(children, func(a *WOFPlacetype, b *WOFPlacetype) int {
+		return strings.Compare(a.Name, b.Name)
+	})
 
 	sorted := sortChildren(pt, children)
 

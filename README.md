@@ -20,7 +20,18 @@ Since these packages were first started Go has gotten better at excluding unused
 
 #### v5
 
-The "v5" version number reflects breaking changes to the [id](id) and [spatial/hierarchy](spatial/hierarchy) packages.
+The "v5" version number reflects breaking changes to the [id](id) and [spatial/hierarchy](spatial/hierarchy) packages, and to the WebAssembly packages.
+
+The WebAssembly packages now live under [wasm](wasm), and their package names have changed to match:
+
+| v4 | v5 |
+| --- | --- |
+| `export/wasm` | `wasm/export` |
+| `format/wasm` | `wasm/format` |
+| `placetypes/wasm` | `wasm/placetypes` |
+| `validate/wasm` | `wasm/validate` |
+
+See [UPGRADING.md](UPGRADING.md#webassembly-packages) for how to update your code.
 
 #### v4
 
@@ -51,12 +62,12 @@ Run `make cli` to build `wof` and the standalone tools included in the Makefile'
 | [`derivatives`](derivatives/) | Registers record providers for generating derivative representations. `derivatives/http` parses requests and `derivatives/http/api` serves responses; `derivatives/image` and `derivatives/svg` render raster images and SVG. |
 | [`edtf`](edtf/) | Updates legacy Extended Date/Time Format (EDTF) values in Who's On First records. |
 | [`errors`](errors/) | The package at this path is named `derivatives`; it defines `ErrNotImplemented` and `ErrNotFound`. |
-| [`export`](export/) | Prepares and validates records for storage. `HasChanges` compares two records without applying defaults. `WriteExportIfChanged` writes only when export changes the record. Both ignore formatting and `wof:lastmodified` differences. `export/properties` prepares individual properties, `export/app/export` provides a CLI runner, and `export/wasm` exposes record preparation to JavaScript. |
+| [`export`](export/) | Prepares and validates records for storage. `HasChanges` compares two records without applying defaults. `WriteExportIfChanged` writes only when export changes the record. Both ignore formatting and `wof:lastmodified` differences. `export/properties` prepares individual properties, `export/app/export` provides a CLI runner. |
 | [`feature`](feature/) | Defines feature-property errors. `feature/alt` handles alternate geometry records, `feature/constants` defines reserved IDs, and `feature/geometry` and `feature/properties` interpret record geometries and properties. |
 | [`fetch`](fetch/) | Retrieves Who's On First records by ID and can recursively fetch their ancestors. |
 | [`findingaid`](findingaid/) | Represents the repositories in a finding aid, which maps record IDs to their repositories. `findingaid/provider` supplies iterator sources, `findingaid/producer` builds the mappings (including SQL and document-store writers), `findingaid/resolver` looks them up, and `findingaid/reader` uses them to read records. |
 | [`flags`](flags/) | Defines filter interfaces for Who's On First queries. The `custom`, `date`, `existential`, `geometry`, and `placetypes` subpackages implement filters for custom values, dates, record status, geometries, and place types. |
-| [`format`](format/) | Formats Who's On First GeoJSON documents for storage. `format/wasm` exposes the formatter to JavaScript. |
+| [`format`](format/) | Formats Who's On First GeoJSON documents for storage. |
 | [`geo`](geo/) | Finds a point inside an `orb` geometry. |
 | [`geojson`](geojson/) | Configures the JSON encoder and decoder used by `orb`'s GeoJSON package. |
 | [`github`](github/) | Groups GitHub API helpers: `github/client` configures clients, `github/organizations` lists and creates organization repositories, `github/repositories` lists changed files in commits, and `github/util` provides a legacy client helper. |
@@ -66,7 +77,7 @@ Run `make cli` to build `wof` and the standalone tools included in the Makefile'
 | [`iterate`](iterate/) | Defines record iterators and implementations for local sources. The `bucket`, `git` (including `git/github`), `reader`, and `sql` subpackages add blob storage, Git and GitHub, reader-backed, and SQL sources. `iterate/filters` selects records, `iterate/flags` configures iterators from the CLI, `iterate/writer` forwards records to writers, and `iterate/fixtures` supports tests. |
 | [`names`](names/) | Processes multilingual record names. `names/tags` parses Who's On First language tags, and `names/utils` converts between those tags and RFC 5646. |
 | [`parquet`](parquet/) | Converts Who's On First GeoJSON features to Parquet rows, writes them, and finds records by ID in Parquet files. |
-| [`placetypes`](placetypes/) | Defines place types and their hierarchical relationships. `placetypes/draw` graphs the relationships with Graphviz, `placetypes/filter` selects place types, and `placetypes/wasm` exposes lookup, validation, and relationship queries to JavaScript. |
+| [`placetypes`](placetypes/) | Defines place types and their hierarchical relationships. `placetypes/draw` graphs the relationships with Graphviz, and `placetypes/filter` selects place types. |
 | [`properties`](properties/) | Reads machine-readable Who's On First property definitions. `properties/index` catalogs and indexes directories of those definitions. |
 | [`reader`](reader/) | Reads records by ID through a `go-reader` backend as bytes, streams, or GeoJSON features. |
 | [`sources`](sources/) | Looks up metadata about the data sources cited in Who's On First records. |
@@ -75,7 +86,8 @@ Run `make cli` to build `wof` and the standalone tools included in the Makefile'
 | [`spr`](spr/) | Defines standard places results (SPRs), compact summaries of Who's On First records. `spr/geojson` converts results to GeoJSON, `spr/sort` orders them, `spr/sqlite` queries them from SQLite, and `spr/util` converts a result to a string-valued map. |
 | [`travel`](travel/) | Follows record links such as parents, hierarchy entries, and supersession links. `travel/traveler` provides handlers for individual relationship types. |
 | [`uri`](uri/) | Parses and constructs record paths and URIs for primary records and alternate geometries. |
-| [`validate`](validate/) | Checks record properties and GeoJSON syntax. `validate/wasm` exposes validation to JavaScript. |
+| [`validate`](validate/) | Checks record properties and GeoJSON syntax. |
+| [`wasm`](wasm/) | WebAssembly bindings for preparing, formatting and validating records and querying placetypes, for JavaScript and WASI hosts. |
 | [`wof`](wof/) | Registers and constructs subcommands for `cmd/wof`. |
 | [`writer`](writer/) | Writes GeoJSON features or bytes through a `go-writer` backend, optionally applying a custom exporter. |
 

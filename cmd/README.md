@@ -10,6 +10,7 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-edit-wasm`](wof-edit-wasm/README.md) | Registers JavaScript functions for preparing, formatting, and validating records and looking up placetypes in the wof editor. |
 | [`wof-edtf-find-invalid`](wof-edtf-find-invalid/README.md) | Scans Who's On First records for invalid Extended Date/Time Format properties. |
 | [`wof-edtf-update-unknown-uncertain`](wof-edtf-update-unknown-uncertain/README.md) | Updates legacy open and unknown Extended Date/Time Format values and writes changed records to a configured writer. |
+| [`wof-export-wasi`](wof-export-wasi/README.md) | WASI module for preparing Who's On First records. |
 | [`wof-fetch-records`](wof-fetch-records/README.md) | Fetches Who's On First records by ID and can also retrieve their ancestors. |
 | [`wof-findingaid-create-dynamodb-import`](wof-findingaid-create-dynamodb-import/README.md) | Converts finding aid archives into data for DynamoDB import. |
 | [`wof-findingaid-create-dynamodb-tables`](wof-findingaid-create-dynamodb-tables/README.md) | Creates the DynamoDB tables used by the Who's On First finding aid. |
@@ -20,6 +21,7 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-findingaid-resolve`](wof-findingaid-resolve/README.md) | Looks up the repository containing each requested Who's On First ID. |
 | [`wof-findingaid-resolverd`](wof-findingaid-resolverd/README.md) | Exposes a Who's On First finding aid resolver over HTTP. |
 | [`wof-findingaid-sources`](wof-findingaid-sources/README.md) | Lists iterator sources supplied by a finding aid provider. |
+| [`wof-format-wasi`](wof-format-wasi/README.md) | WASI module for the Who's On First GeoJSON formatter. |
 | [`wof-format-wasm`](wof-format-wasm/README.md) | Registers the Who's On First GeoJSON formatter as a JavaScript function. |
 | [`wof-inner-point`](wof-inner-point/README.md) | Computes a point within a GeoJSON geometry and prints it as a GeoJSON feature. |
 | [`wof-iterate-count`](wof-iterate-count/README.md) | Counts records from one or more sources using a configured iterator. |
@@ -43,6 +45,7 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-placetypes-descendants`](wof-placetypes-descendants/README.md) | Lists descendant placetypes, with optional role filtering. |
 | [`wof-placetypes-is-valid`](wof-placetypes-is-valid/README.md) | Checks whether a name identifies a known Who's On First placetype. |
 | [`wof-placetypes-render-spec`](wof-placetypes-render-spec/README.md) | Renders the placetype specification as a graph. |
+| [`wof-placetypes-wasi`](wof-placetypes-wasi/README.md) | WASI module for listing and validating placetypes and following their relationships. |
 | [`wof-placetypes-wasm`](wof-placetypes-wasm/README.md) | Registers JavaScript functions for listing and validating placetypes and following their relationships. |
 | [`wof-properties-index`](wof-properties-index/README.md) | Scans Who's On First records and creates missing property definition files. |
 | [`wof-properties-report`](wof-properties-report/README.md) | Generates a CSV report of Who's On First property definitions. |
@@ -56,4 +59,6 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-sql-prune`](wof-sql-prune/README.md) | Removes selected Who's On First records from SQL tables. |
 | [`wof-travel-belongsto`](wof-travel-belongsto/README.md) | Finds records with matching wof:belongsto values and reports the results. |
 | [`wof-travel-id`](wof-travel-id/README.md) | Follows selected record relationships from Who's On First IDs. |
+| [`wof-validate-wasi`](wof-validate-wasi/README.md) | WASI module for the Who's On First record validator. |
 | [`wof-validate-wasm`](wof-validate-wasm/README.md) | Registers the Who's On First record validator as a JavaScript function. |
+| [`wof-wasi`](wof-wasi/README.md) | WASI module with all of the export, format, placetypes and validate functions. |

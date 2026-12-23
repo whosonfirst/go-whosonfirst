@@ -53,6 +53,7 @@ require (
 	github.com/sfomuseum/iso8601duration v1.1.0
 	github.com/srwiley/oksvg v0.1.0
 	github.com/srwiley/rasterx v0.0.0-20261128054241-78f2104be592
+	github.com/tetratelabs/wazero v1.10.1
 	github.com/tidwall/geojson v1.4.6
 	github.com/tidwall/gjson v1.22.1
 	github.com/tidwall/pretty v1.3.2
@@ -205,7 +206,6 @@ require (
 	github.com/skeema/knownhosts v1.3.1 // indirect
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e // indirect
 	github.com/spiffe/go-spiffe/v2 v2.9.0 // indirect
-	github.com/tetratelabs/wazero v1.10.1 // indirect
 	github.com/tidwall/geoindex v1.4.4 // indirect
 	github.com/tidwall/match v1.2.2 // indirect
 	github.com/tidwall/rtree v1.3.1 // indirect

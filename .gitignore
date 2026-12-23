@@ -6,3 +6,4 @@ bin
 *.parquet
 *.db
 .DS_Store
+.doccache

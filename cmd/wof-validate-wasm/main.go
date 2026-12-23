@@ -6,7 +6,7 @@ import (
 	"syscall/js"
 
 	"github.com/whosonfirst/go-whosonfirst/v5/validate"
-	"github.com/whosonfirst/go-whosonfirst/v5/validate/wasm"	
+	wasm "github.com/whosonfirst/go-whosonfirst/v5/wasm/validate"	
 )
 
 func main() {

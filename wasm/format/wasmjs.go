@@ -1,12 +1,12 @@
 //go:build wasmjs
 
-package wasm
+package format
 
 import (
 	"fmt"
 	"syscall/js"
 
-	"github.com/whosonfirst/go-whosonfirst/v5/format"
+	wof_format "github.com/whosonfirst/go-whosonfirst/v5/format"
 )
 
 // FormatFunc returns a `js.Func` that takes a Who's On First GeoJSON string as its first argument and returns a Promise.
@@ -23,7 +23,7 @@ func FormatFunc() js.Func {
 			resolve := args[0]
 			reject := args[1]
 
-			feature_fmt, err := format.FormatBytes([]byte(feature_str))
+			feature_fmt, err := wof_format.FormatBytes([]byte(feature_str))
 
 			if err != nil {
 				msg := fmt.Sprintf("Failed to format feature, %v", err)

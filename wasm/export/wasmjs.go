@@ -1,14 +1,11 @@
 //go:build wasmjs
 
-package wasm
+package export
 
 import (
 	"context"
         "fmt"
         "syscall/js"
-
-        "github.com/whosonfirst/go-whosonfirst/v5/export"
-	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"	
 )
 
 // PrepareWithoutTimestampsFunc returns a JavaScript function that takes a feature (string) and returns a Promise resolving to
@@ -28,17 +25,8 @@ func PrepareWithoutTimestampsFunc() js.Func {
                         reject := args[1]
 
 			feature := []byte(feature_str)
-			
-			is_alt := alt.IsAlt(feature)
 
-			var feature_prepped []byte
-			var err error
-			
-			if is_alt {
-				feature_prepped, err = export.PrepareAltFeatureWithoutTimestamps(ctx, []byte(feature_str))				
-			} else {
-				feature_prepped, err = export.PrepareFeatureWithoutTimestamps(ctx, []byte(feature_str))
-			}
+			feature_prepped, err := PrepareWithoutTimestamps(ctx, feature)
 			
                         if err != nil {
                                 msg := fmt.Sprintf("Failed to prepare feature, %v", err)

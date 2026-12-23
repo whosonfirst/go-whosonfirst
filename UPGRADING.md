@@ -2,12 +2,13 @@
 
 This document describes how to move code from `github.com/whosonfirst/go-whosonfirst/v4` to `github.com/whosonfirst/go-whosonfirst/v5`.
 
-The principal API changes in v5 are in two packages:
+The principal API changes in v5 are:
 
 | Package | Summary of the change |
 | --- | --- |
 | [`id`](id/) | New function names (`NewID` is now `NewId`), a different `Provider` interface, and a new unpooled default ID source. |
 | [`spatial/hierarchy`](spatial/hierarchy/) | Result-filter and update callbacks are replaced by a single pluggable `strategy.Strategy`. `PointInPolygonAndUpdate` is replaced by `ResolveAndUpdate`. |
+| [WebAssembly packages](#webassembly-packages) | The `*/wasm` packages moved under [`wasm/`](wasm/) and were renamed. |
 
 Most other packages require only an import path update. Review the [export behaviour](#export), [dependency changes](#dependencies) and [retired commands and application packages](#command-line-tools) before migrating.
 
@@ -27,7 +28,7 @@ Most other packages require only an import path update. Review the [export behav
    ```
 
    On Linux with GNU `sed`, use `sed -i` without the empty string argument.
-3. Update incompatible calls and imports, including `id`, `spatial/hierarchy/filter`, removed `app/` packages and any exposed dependency types.
+3. Update incompatible calls and imports, including `id`, `spatial/hierarchy/filter`, the [WebAssembly packages](#webassembly-packages), removed `app/` packages and any exposed dependency types.
 4. Run `go mod tidy`, then `go mod vendor` if you vendor dependencies. Run `go test ./...` in your module.
 5. Update scripts using retired commands. In particular, **`wof export` overwrites input files by default**. Use `wof export -stdout` to retain the old output behaviour.
 
@@ -499,6 +500,39 @@ See [spatial/hierarchy/README.md](spatial/hierarchy/README.md) for more.
 * `HasChanges` formats both documents for comparison without applying defaults or allocating IDs. It ignores `wof:lastmodified`, but differences in `wof:created` still count.
 * `Export` returns the original bytes without updating `wof:lastmodified` when only formatting differs. `WriteExportIfChanged` writes nothing in that case. Use `format.FormatBytes` if you need formatted output regardless of changes.
 * `AssignPropertiesIfChanged` skips explicit assignments to `properties.wof:lastmodified`, even when other properties change. Use `AssignProperties` to set it explicitly.
+
+## WebAssembly packages
+
+All of the WebAssembly packages have moved under [`wasm/`](wasm/). Their package names, which were all `wasm`, now match the directory names. The old import paths have been removed.
+
+| v4 import path | v5 import path | v5 package name |
+| --- | --- | --- |
+| `.../v4/export/wasm` | `.../v5/wasm/export` | `export` |
+| `.../v4/format/wasm` | `.../v5/wasm/format` | `format` |
+| `.../v4/placetypes/wasm` | `.../v5/wasm/placetypes` | `placetypes` |
+| `.../v4/validate/wasm` | `.../v5/wasm/validate` | `validate` |
+
+Rewriting `/v4/` to `/v5/` in your imports is not enough for these packages. You also need to change the path and either update the package qualifier or import the package with an alias. The new names are the same as those of the packages they wrap, so you will need an alias if you import both:
+
+```go
+// v4
+import "github.com/whosonfirst/go-whosonfirst/v4/format/wasm"
+
+format_func := wasm.FormatFunc()
+```
+
+```go
+// v5
+import wasm "github.com/whosonfirst/go-whosonfirst/v5/wasm/format"
+
+format_func := wasm.FormatFunc()
+```
+
+The names and signatures of the functions which return a `js.Func` have not changed. Neither have the JavaScript function names registered by the `cmd/wof-*-wasm` commands, or the output paths of the `make wasmjs` targets.
+
+WebAssembly builds can not create new `wof:id` values. A record passed to the function returned by `PrepareWithoutTimestampsFunc` must already have a `wof:id` property.
+
+v5 also adds WASI (`wasip1`) exports to these packages, for use from languages other than Go. See [wasm/README.md](wasm/README.md).
 
 ## Dependencies
 

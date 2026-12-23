@@ -1,6 +1,7 @@
 package placetypes
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -25,6 +26,47 @@ func TestGraphPlacetypes(t *testing.T) {
 
 	if err != nil {
 		t.Fatalf("Failed to sort placetypes graph, %v", err)
+	}
+}
+
+func TestChildrenOrder(t *testing.T) {
+
+	// "alpha" is also a child of "delta" so it is ordered after its siblings despite its name
+	body := []byte(`{
+		"1":{"id":1,"name":"planet","role":"common","parent":[]},
+		"2":{"id":2,"name":"echo","role":"common","parent":[1]},
+		"3":{"id":3,"name":"delta","role":"common","parent":[1]},
+		"4":{"id":4,"name":"charlie","role":"common","parent":[1]},
+		"5":{"id":5,"name":"bravo","role":"common","parent":[1]},
+		"6":{"id":6,"name":"alpha","role":"common","parent":[1,3]}
+	}`)
+
+	expected := []string{"bravo", "charlie", "delta", "echo", "alpha"}
+
+	// Map iteration order is random and results are cached so check a number of new specifications
+	for range 20 {
+
+		spec, err := NewWOFPlacetypeSpecification(body)
+
+		if err != nil {
+			t.Fatalf("Failed to create specification, %v", err)
+		}
+
+		planet, err := spec.GetPlacetypeByName("planet")
+
+		if err != nil {
+			t.Fatalf("Failed to get placetype, %v", err)
+		}
+
+		names := make([]string, 0)
+
+		for _, pt := range spec.Children(planet) {
+			names = append(names, pt.Name)
+		}
+
+		if !slices.Equal(names, expected) {
+			t.Fatalf("Unexpected order, got %v want %v", names, expected)
+		}
 	}
 }
 

@@ -160,6 +160,28 @@ spec-placetypes:
 
 # WASM
 
+wasip1:
+	@for name in export format placetypes validate; do \
+		GOOS=wasip1 GOARCH=wasm \
+			go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -buildmode=c-shared \
+			-o wasm/dist/wof_$$name.wasm \
+			cmd/wof-$$name-wasi/main.go || exit 1; \
+	done
+	GOOS=wasip1 GOARCH=wasm \
+		go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -buildmode=c-shared \
+		-o wasm/dist/wof.wasm \
+		cmd/wof-wasi/main.go
+
+# TinyGo builds are much smaller. Do not add export or format (or the combined module, which includes them): compiled
+# with TinyGo they panic when loaded, pending an upstream change to the MongoDB BSON package. See wasm/README.md.
+wasip1-tinygo:
+	@mkdir -p wasm/dist
+	@for name in placetypes validate; do \
+		tinygo build -target wasip1 -buildmode=c-shared -no-debug \
+			-o wasm/dist/wof_$$name.wasm \
+			cmd/wof-$$name-wasi/main.go || exit 1; \
+	done
+
 wasmjs-format:
 	GOOS=js GOARCH=wasm \
 		go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -tags wasmjs \

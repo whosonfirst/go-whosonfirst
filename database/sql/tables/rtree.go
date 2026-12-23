@@ -16,8 +16,9 @@ import (
 // RTREE_TABLE_NAME is the name of the rtree table.
 const RTREE_TABLE_NAME string = "rtree"
 
-// RTreeTableOptions configures an RTreeTable. IndexAltFiles enables indexing of alt geometry files.
+// RTreeTableOptions configures an RTreeTable.
 type RTreeTableOptions struct {
+	// IndexAltFiles enables indexing of alt geometry files.
 	IndexAltFiles bool
 }
 
@@ -33,9 +34,13 @@ func DefaultRTreeTableOptions() (*RTreeTableOptions, error) {
 
 // RTreeTable is a SQLite R*Tree table of the bounding boxes of Who's On First polygon and multipolygon geometries.
 type RTreeTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
-	name    string
+	// name is the table name.
+	name string
+	// options controls which records are indexed.
 	options *RTreeTableOptions
 }
 
@@ -104,7 +109,7 @@ func (t *RTreeTable) Schema(db *sql.DB) (string, error) {
 
 		3.1.1. Column naming details
 
-		In the argments to "rtree" in the CREATE VIRTUAL TABLE statement, the names of the columns are taken from the first token of each argument. All subsequent tokens within each argument are silently ignored. This means, for example, that if you try to give a column a type affinity or add a constraint such as UNIQUE or NOT NULL or DEFAULT to a column, those extra tokens are accepted as valid, but they do not change the behavior of the rtree. In an RTREE virtual table, the first column always has a type affinity of INTEGER and all other data columns have a type affinity of NUMERIC.
+		In the arguments to "rtree" in the CREATE VIRTUAL TABLE statement, the names of the columns are taken from the first token of each argument. All subsequent tokens within each argument are silently ignored. This means, for example, that if you try to give a column a type affinity or add a constraint such as UNIQUE or NOT NULL or DEFAULT to a column, those extra tokens are accepted as valid, but they do not change the behavior of the rtree. In an RTREE virtual table, the first column always has a type affinity of INTEGER and all other data columns have a type affinity of NUMERIC.
 
 		Recommended practice is to omit any extra tokens in the rtree specification. Let each argument to "rtree" be a single ordinary label that is the name of the corresponding column, and omit all other tokens from the argument list.
 
@@ -216,7 +221,7 @@ func (t *RTreeTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f
 
 		// Store the geometry for each bounding box so we can use it to do
 		// raycasting and filter points in any interior rings. For example in
-		// whosonfirst/go-whosopnfirst/v4/spatial-sqlite
+		// whosonfirst/go-whosonfirst-spatial-sqlite
 
 		bbox := poly.Bound()
 

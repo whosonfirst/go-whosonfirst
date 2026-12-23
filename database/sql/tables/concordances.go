@@ -15,16 +15,23 @@ const CONCORDANCES_TABLE_NAME string = "concordances"
 
 // ConcordancesTable indexes the `wof:concordances` of Who's On First records.
 type ConcordancesTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
+	// name is the table name.
 	name string
 }
 
 // ConcordancesRow is a row in the concordances table.
 type ConcordancesRow struct {
-	Id           int64
-	OtherID      string
-	OtherSource  string
+	// Id is the Who's On First ID of the record.
+	Id int64
+	// OtherID is the identifier of the record in the other source.
+	OtherID string
+	// OtherSource is the name of the other source.
+	OtherSource string
+	// LastModified is the Unix timestamp when the record was last modified.
 	LastModified int64
 }
 

@@ -8,6 +8,7 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// verbose is the value of the -verbose flag.
 var verbose bool
 
 // DefaultFlagSet returns the flag.FlagSet for the "index" command.

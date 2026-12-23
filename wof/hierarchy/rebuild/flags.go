@@ -9,12 +9,22 @@ import (
 	"github.com/sfomuseum/go-flags/multi"
 )
 
+// iterator_uri is the value of the -iterator-uri flag.
 var iterator_uri string
+
+// exporter_uri is the value of the -exporter-uri flag.
 var exporter_uri string
+
+// writer_uri is the value of the -writer-uri flag.
 var writer_uri string
+
+// parent_reader_uri is the value of the -parent-reader-uri flag.
 var parent_reader_uri string
+
+// verbose is the value of the -verbose flag.
 var verbose bool
 
+// parent_ids holds the values of the -parent-id flags.
 var parent_ids multi.MultiInt64
 
 // DefaultFlagSet returns the flag.FlagSet for the "rebuild-hierarchy" command.

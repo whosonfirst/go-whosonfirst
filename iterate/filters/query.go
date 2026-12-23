@@ -11,6 +11,7 @@ import (
 
 // QueryFilters implements the `Filters` interface for filtering documents using `aaronland/go-json-query` query strings.
 type QueryFilters struct {
+	// Filters is the embedded interface; it is left nil and its methods are implemented by QueryFilters.
 	Filters
 	// Include is a `aaronland/go-json-query.QuerySet` instance containing rules that must match for a document to be considered for further processing.
 	Include *query.QuerySet
@@ -49,6 +50,9 @@ func NewQueryFiltersFromURI(ctx context.Context, uri string) (Filters, error) {
 //   - `?exclude=` Zero or more `aaronland/go-json-query`	query strings containing rules that if matched will prevent a document from being considered for further processing.
 //   - `?include_mode=` A valid `aaronland/go-json-query` query mode string for testing inclusion rules.
 //   - `?exclude_mode=` A valid `aaronland/go-json-query` query mode string for testing exclusion rules.
+//
+// Both modes default to "ALL", which is also used if the value is not recognized. It returns an error if a
+// query string can not be unescaped or parsed.
 func NewQueryFiltersFromQuery(ctx context.Context, q url.Values) (Filters, error) {
 
 	f := &QueryFilters{}
@@ -108,7 +112,7 @@ func NewQueryFiltersFromQuery(ctx context.Context, q url.Values) (Filters, error
 	return f, nil
 }
 
-// querySetFromStrings() will return a `query.QuerySet` instance derive from 'mode' and 'flags'.
+// querySetFromStrings() will return a `query.QuerySet` instance derived from 'mode' and 'flags'.
 func querySetFromStrings(ctx context.Context, mode string, flags ...string) (*query.QuerySet, error) {
 
 	var query_flags query.QueryFlags

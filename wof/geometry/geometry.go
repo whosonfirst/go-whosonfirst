@@ -18,6 +18,7 @@ import (
 
 // GeometryCommand is the wof.Command that displays or updates the geometry of records.
 type GeometryCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by GeometryCommand.
 	wof.Command
 }
 
@@ -146,6 +147,8 @@ func (c *GeometryCommand) Run(ctx context.Context, args []string) error {
 	return nil
 }
 
+// deriveSourceGeometry returns the geometry of the GeoJSON Feature in the local file 'source'. 'format' is
+// currently ignored.
 func (c *GeometryCommand) deriveSourceGeometry(ctx context.Context, source string, format string) (*geojson.Geometry, error) {
 
 	// To do: Support alternate sources (STDIN, etc) and formats (WKB, etc)

@@ -13,6 +13,7 @@ import (
 
 // StdoutProducer is a Producer that prints "{id} {repo}" lines to STDOUT.
 type StdoutProducer struct {
+	// Producer is the embedded interface; it is left nil and its methods are implemented by StdoutProducer.
 	Producer
 }
 

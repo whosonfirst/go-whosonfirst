@@ -57,6 +57,7 @@ func ScrubURI(uri string) (string, error) {
 	return u.String(), nil
 }
 
+// isSensitiveParam reports whether 'k' matches (case-insensitively) one of the names in sensitive_params.
 func isSensitiveParam(k string) bool {
 
 	k = strings.ToLower(k)

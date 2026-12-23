@@ -101,8 +101,8 @@ func IsDeprecated(body []byte) (flags.ExistentialFlag, error) {
 	return existential.NewKnownUnknownFlag(1)
 }
 
-// IsCeased returns an existential flag derived from "properties.edtf:cessation": false for edtf.OPEN or an empty/missing
-// value, unknown for edtf.UNKNOWN, "u" or "uuuu", and true for any other value.
+// IsCeased returns an existential flag derived from "properties.edtf:cessation": false for edtf.OPEN, unknown for
+// edtf.UNKNOWN (an empty or missing value), "u" or "uuuu", and true for any other value.
 func IsCeased(body []byte) (flags.ExistentialFlag, error) {
 
 	rsp := gjson.GetBytes(body, "properties.edtf:cessation")

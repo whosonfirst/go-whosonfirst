@@ -13,6 +13,7 @@ func init() {
 
 // RepoIterator implements the `Iterator` interface for crawling records in a Who's On First style data directory.
 type RepoIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by RepoIterator.
 	Iterator
 	// iterator is the underlying `DirectoryIterator` instance for crawling records.
 	iterator Iterator
@@ -43,7 +44,8 @@ func NewRepoIterator(ctx context.Context, uri string) (Iterator, error) {
 	return it, nil
 }
 
-// Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in 'uris'.
+// Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in the "data" subdirectory
+// of each of 'uris'.
 func (it *RepoIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*Record, error] {
 
 	data_uris := make([]string, len(uris))

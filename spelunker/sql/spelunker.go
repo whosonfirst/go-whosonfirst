@@ -11,9 +11,12 @@ import (
 
 // SQLSpelunker implements the `spelunker.Spelunker` interface for Who's On First records stored in a `database/sql`-backed relational database.
 type SQLSpelunker struct {
+	// Spelunker is the embedded interface that `SQLSpelunker` satisfies; it is not assigned.
 	spelunker.Spelunker
+	// engine is the name of the `database/sql` driver used to open 'db'.
 	engine string
-	db     *db_sql.DB
+	// db is the underlying database handle.
+	db *db_sql.DB
 }
 
 func init() {
@@ -21,7 +24,7 @@ func init() {
 	spelunker.RegisterSpelunker(ctx, "sql", NewSQLSpelunker)
 }
 
-// NewSQLSpelunker returns an implementation of the `spelunker.Spelunker` interface for Who's On First records stored in a `database/sql`-backed relational database.
+// NewSQLSpelunker returns an implementation of the `spelunker.Spelunker` interface for Who's On First records stored in a `database/sql`-backed relational database
 // derived from 'uri' which is expected to take the form of:
 //
 //	sql://{DATABASE_ENGINE}?dsn={DATABASE_ENGINE_DSN}

@@ -12,6 +12,7 @@ import (
 
 // IndexCommand is the wof.Command that indexes records in a database.
 type IndexCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by IndexCommand.
 	wof.Command
 }
 
@@ -20,6 +21,7 @@ func init() {
 	wof.RegisterCommand(ctx, "index", NewIndexCommand)
 }
 
+// usage prints the valid index targets to STDOUT and exits the process with status 0.
 func usage() {
 
 	fmt.Println("Usage: wof index [TARGET] [OPTIONS]")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -122,6 +123,51 @@ func TestTravelID(t *testing.T) {
 	}
 
 	if count != expected {
+		t.Fatalf("Unexpected count: %d", count)
+	}
+}
+
+func TestTravelFeatureSingletonConcurrent(t *testing.T) {
+
+	ctx := context.Background()
+
+	opts, err := DefaultTravelOptions()
+
+	if err != nil {
+		t.Fatalf("Failed to create default travel options, %v", err)
+	}
+
+	count := int32(0)
+
+	opts.Singleton = true
+	opts.Callback = func(ctx context.Context, body []byte, step int64) error {
+		atomic.AddInt32(&count, 1)
+		return nil
+	}
+
+	tr, err := NewTraveler(opts)
+
+	if err != nil {
+		t.Fatalf("Failed to create new traveler, %v", err)
+	}
+
+	wg := new(sync.WaitGroup)
+
+	for i := 0; i < 20; i++ {
+
+		wg.Go(func() {
+
+			err := tr.TravelFeature(ctx, []byte(`{"properties":{"wof:id":1}}`))
+
+			if err != nil {
+				t.Errorf("Failed to travel feature, %v", err)
+			}
+		})
+	}
+
+	wg.Wait()
+
+	if count != 1 {
 		t.Fatalf("Unexpected count: %d", count)
 	}
 }

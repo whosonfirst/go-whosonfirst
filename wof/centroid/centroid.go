@@ -16,6 +16,7 @@ import (
 
 // CentroidCommand is the wof.Command that emits the centroid of records as CSV.
 type CentroidCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by CentroidCommand.
 	wof.Command
 }
 

@@ -8,7 +8,9 @@ import (
 
 // MultiProducer is a Producer that fans out to multiple child producers.
 type MultiProducer struct {
+	// Producer is the embedded interface; it is left nil and its methods are implemented by MultiProducer.
 	Producer
+	// producers are the child producers.
 	producers []Producer
 }
 

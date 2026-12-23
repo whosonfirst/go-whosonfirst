@@ -15,31 +15,42 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
+// hasPlacetypeHandlerVars are the variables passed to the "placetype" template.
 type hasPlacetypeHandlerVars struct {
-	PageTitle        string
-	URIs             *wof_http.URIs
-	Placetype        *placetypes.WOFPlacetype
-	Places           []spr.StandardPlacesResult
-	Pagination       pagination.Results
-	PaginationURL    string
-	FacetsURL        string
+	// PageTitle is the title of the page.
+	PageTitle string
+	// URIs are the URIs for this Spelunker instance.
+	URIs *wof_http.URIs
+	// Placetype is the placetype whose records are being listed.
+	Placetype *placetypes.WOFPlacetype
+	// Places are the records on the current page of results.
+	Places []spr.StandardPlacesResult
+	// Pagination are the pagination details for 'Places'.
+	Pagination pagination.Results
+	// PaginationURL is the base URL for pagination links.
+	PaginationURL string
+	// FacetsURL is the URL of the faceting API endpoint.
+	FacetsURL string
+	// FacetsContextURL is the base URL for links that apply a facet as a filter.
 	FacetsContextURL string
-	OpenGraph        *OpenGraph
+	// OpenGraph is the OpenGraph metadata for the page.
+	OpenGraph *OpenGraph
 }
 
-// PlacetypeHandlerOptions  defines configuration options for the `PlacetypeHandler` method.
+// HasPlacetypeHandlerOptions defines configuration options for the `HasPlacetypeHandler` method.
 type HasPlacetypeHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
-	// An instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface.
+	// Authenticator is an instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface. It is not currently used.
 	Authenticator auth.Authenticator
-	// An `html/template.Template` instance containing the named template "placetype".
+	// Templates is an `html/template.Template` instance containing the named template "placetype".
 	Templates *template.Template
 	// URIs are the `wof_http.URIs` details for this Spelunker instance.
 	URIs *wof_http.URIs
 }
 
-// PlacetypeHandler returns an `http.Handler` instance to display webpage listing Who's On First records with a given placetype.
+// HasPlacetypeHandler returns an `http.Handler` instance to display a webpage listing Who's On First records with the placetype
+// named by the "placetype" path value. It returns an error if the "placetype" template can not be found.
 func HasPlacetypeHandler(opts *HasPlacetypeHandlerOptions) (http.Handler, error) {
 
 	t := opts.Templates.Lookup("placetype")

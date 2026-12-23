@@ -30,7 +30,7 @@ func (s *SQLSpelunker) Search(ctx context.Context, pg_opts pagination.Options, s
 	return s.querySearchWithFilters(ctx, pg_opts, str_where, args...)
 }
 
-// SearchFaceted retrieves faceted properties for records match a search criteria in a SQLSpelunker database.
+// SearchFaceted retrieves faceted properties for records that match a search criteria in a SQLSpelunker database.
 func (s *SQLSpelunker) SearchFaceted(ctx context.Context, search_opts *spelunker.SearchOptions, filters []spelunker.Filter, facets []*spelunker.Facet) ([]*spelunker.Faceting, error) {
 
 	q_where, q_args, err := s.searchQueryWhere(search_opts, filters)
@@ -86,6 +86,8 @@ func (s *SQLSpelunker) SearchFaceted(ctx context.Context, search_opts *spelunker
 	return results, nil
 }
 
+// searchQueryWhere returns the WHERE conditions and arguments for a full-text search of the `search` table,
+// constrained by 'filters'.
 func (s *SQLSpelunker) searchQueryWhere(search_opts *spelunker.SearchOptions, filters []spelunker.Filter) ([]string, []any, error) {
 
 	if len(filters) == 0 {

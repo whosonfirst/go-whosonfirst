@@ -9,8 +9,8 @@ import (
 	gosql "database/sql"
 )
 
-// CreateDB opens and pings the database described by 'uri' (sql://{ENGINE}?dsn={DSN}), applies performance PRAGMAs for
-// SQLite and creates the "sources" and "catalog" tables if they don't exist. It returns the database and the engine name.
+// CreateDB opens and pings the database described by 'uri' (sql://{ENGINE}?dsn={DSN}), applies performance PRAGMAs if the
+// engine is "sqlite3" and creates the "sources" and "catalog" tables if they don't exist. It returns the database and the engine name.
 func CreateDB(ctx context.Context, uri string) (*gosql.DB, string, error) {
 
 	u, err := url.Parse(uri)

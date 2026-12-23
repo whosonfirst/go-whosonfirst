@@ -11,6 +11,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
+// setupCommon creates the Spelunker instance and derivatives provider, recording any failure in setupCommonError.
 func setupCommon() {
 
 	ctx := context.Background()
@@ -27,6 +28,7 @@ func setupCommon() {
 	pr = spelunker.NewDerivativesProvider(sp)
 }
 
+// setupAPI performs the common setup and configures CORS (allowing all origins), recording any failure in setupAPIError.
 func setupAPI() {
 
 	setupCommonOnce.Do(setupCommon)
@@ -49,6 +51,8 @@ func setupAPI() {
 	})
 }
 
+// setupWWW performs the common setup, creates the authenticator and parses the HTML templates,
+// recording any failure in setupWWWError.
 func setupWWW() {
 
 	ctx := context.Background()

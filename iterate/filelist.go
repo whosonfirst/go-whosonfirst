@@ -15,8 +15,9 @@ func init() {
 	MustRegisterIterator(context.Background(), "filelist", NewFileListIterator)
 }
 
-// FileListIterator implements the `Iterator` interface for crawling records listed in a "file list" (a plain text newline-delimted list of files).
+// FileListIterator implements the `Iterator` interface for crawling records listed in a "file list" (a plain text newline-delimited list of files).
 type FileListIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by FileListIterator.
 	Iterator
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
@@ -28,7 +29,7 @@ type FileListIterator struct {
 
 // NewFileListIterator returns a new `FileListIterator` instance configured by 'uri' in the form of:
 //
-//	file://?{PARAMETERS}
+//	filelist://?{PARAMETERS}
 //
 // Where {PARAMETERS} may be:
 //
@@ -91,7 +92,7 @@ func (it *FileListIterator) Iterate(ctx context.Context, uris ...string) iter.Se
 
 				select {
 				case <-ctx.Done():
-					break
+					return
 				default:
 					// pass
 				}

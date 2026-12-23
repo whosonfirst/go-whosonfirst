@@ -8,6 +8,7 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// editor is the value of the -editor flag.
 var editor string
 
 // DefaultFlagSet returns the flag.FlagSet for the "open" command.

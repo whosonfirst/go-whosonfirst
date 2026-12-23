@@ -13,12 +13,16 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spr/geojson"
 )
 
+// timingsIntersectsHandler is the timings label for the whole request.
 const timingsIntersectsHandler string = "PIP handler"
 
+// timingsIntersectsQuery is the timings label for executing the query.
 const timingsIntersectsQuery string = "PIP handler query"
 
+// timingsIntersectsFeatureCollection is the timings label for writing a GeoJSON FeatureCollection.
 const timingsIntersectsFeatureCollection string = "PIP handler feature collection"
 
+// timingsIntersectsProperties is the timings label for appending properties to results.
 const timingsIntersectsProperties string = "PIP handler properties"
 
 // IntersectsHandlerOptions defines options for IntersectsHandler.

@@ -14,17 +14,26 @@ import (
 
 // Indexer indexes documents in a single OpenSearch index, either one at a time or using a bulk indexer.
 type Indexer struct {
-	client               *opensearchapi.Client
-	index                string
-	bulk_indexer         opensearchutil.BulkIndexer
+	// client is the OpenSearch API client used to index documents.
+	client *opensearchapi.Client
+	// index is the name of the OpenSearch index that documents are written to.
+	index string
+	// bulk_indexer is the bulk indexer used to queue documents. It is nil for a non-bulk Indexer.
+	bulk_indexer opensearchutil.BulkIndexer
+	// bulk_indexer_verbose records BulkIndexerOptions.Verbose. It is not otherwise used.
 	bulk_indexer_verbose bool
 }
 
 // BulkIndexerOptions configures the number of workers and flush interval of a bulk Indexer.
 type BulkIndexerOptions struct {
-	Workers       int
+	// Workers is the number of bulk indexer workers. Zero means the number of CPUs.
+	Workers int
+	// FlushInterval is how often queued documents are flushed. Zero means the opensearchutil default.
 	FlushInterval time.Duration
-	Verbose       bool // Deprecated. Remove in v5
+	// Verbose has no effect.
+	//
+	// Deprecated: Verbose will be removed in a future release.
+	Verbose bool
 }
 
 // NewIndexer returns an Indexer that indexes each document immediately (with a refresh) rather than in bulk.

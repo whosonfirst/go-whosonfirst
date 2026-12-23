@@ -14,7 +14,8 @@ import (
 	spr "github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite"
 )
 
-// GetConcordances retrieves the list of unique concordances in a SQLSpelunker database.
+// GetConcordances retrieves the list of concordance namespaces in a SQLSpelunker database, with the number
+// of concordances for each.
 func (s *SQLSpelunker) GetConcordances(ctx context.Context) (*spelunker.Faceting, error) {
 
 	facet_counts := make([]*spelunker.FacetCount, 0)
@@ -68,7 +69,8 @@ func (s *SQLSpelunker) GetConcordances(ctx context.Context) (*spelunker.Faceting
 	return faceting, nil
 }
 
-// HasConcordance retrieve the list of records with a given concordance in a SQLSpelunker database.
+// HasConcordance retrieves the list of records with a given concordance in a SQLSpelunker database. At least
+// one of 'namespace' or 'predicate' is required. An empty string 'value' matches any value.
 func (s *SQLSpelunker) HasConcordance(ctx context.Context, pg_opts pagination.Options, namespace string, predicate string, value any, filters []spelunker.Filter) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	var q string
@@ -226,6 +228,7 @@ func (s *SQLSpelunker) HasConcordance(ctx context.Context, pg_opts pagination.Op
 }
 
 // HasConcordanceFaceted retrieves faceted properties for records with a given concordance in a SQLSpelunker database.
+// 'namespace', 'predicate' and 'value' are interpreted as they are by HasConcordance.
 func (s *SQLSpelunker) HasConcordanceFaceted(ctx context.Context, namespace string, predicate string, value any, filters []spelunker.Filter, facets []*spelunker.Facet) ([]*spelunker.Faceting, error) {
 
 	where := make([]string, 0)

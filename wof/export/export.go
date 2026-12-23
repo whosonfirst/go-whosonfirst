@@ -24,7 +24,9 @@ type RunOptions struct {
 
 // ExportCommand is the wof.Command that exports records using a Who's On First exporter.
 type ExportCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by ExportCommand.
 	wof.Command
+	// exporter is the Exporter used by Run.
 	exporter export.Exporter
 }
 

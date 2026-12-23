@@ -1,4 +1,5 @@
-// fetch is a command line tool to retrieve one or more Who's on First records and, optionally, their ancestors.
+// wof-fetch-records is a command line tool to retrieve one or more Who's on First records and, optionally, their ancestors.
+
 package main
 
 import (

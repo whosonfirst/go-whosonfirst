@@ -11,11 +11,12 @@ import (
 
 // FindingAidHandlerOptions defines options for invoking the `FindingAidHandler` method.
 type FindingAidHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
 }
 
-// FindingAidHandler returns an `http.Handler` for deriving the Who's On First repository for a given record.
+// FindingAidHandler returns an `http.Handler` for deriving the Who's On First repository for a given record,
+// returned as plain text.
 func FindingAidHandler(opts *FindingAidHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

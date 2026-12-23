@@ -23,10 +23,11 @@ func init() {
 	iterate.MustRegisterIterator(context.Background(), "sql", NewSQLIterator)
 }
 
-// SQLIterator implements the `Iterator` interface for crawling records in `database/sql` databases with a "geojson" table as defined by the `whosonfirst/go-whosonfirst-database` package.
+// SQLIterator implements the `Iterator` interface for crawling records in `database/sql` databases with a "geojson" table as defined by the `whosonfirst/go-whosonfirst/v5/database/sql` package.
 type SQLIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by SQLIterator.
 	iterate.Iterator
-	// The `database/sql` engine (driver) to use for database connections.
+	// engine is the `database/sql` engine (driver) to use for database connections.
 	engine string
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
@@ -98,7 +99,8 @@ func NewSQLIterator(ctx context.Context, uri string) (iterate.Iterator, error) {
 	return it, nil
 }
 
-// Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in 'uris'.
+// Iterate will return an `iter.Seq2[*Record, error]` for each record in the "geojson" table of each database in 'uris',
+// which are database DSNs. The `Path` of every record is `iterate.STDIN` and records are not yielded in any particular order.
 func (it *SQLIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*iterate.Record, error] {
 
 	return func(yield func(rec *iterate.Record, err error) bool) {
@@ -114,6 +116,8 @@ func (it *SQLIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*i
 	}
 }
 
+// iterateDatabase yields the records of the database whose DSN is 'uri'. It returns false if iteration
+// should stop.
 func (it *SQLIterator) iterateDatabase(ctx context.Context, uri string, yield func(*iterate.Record, error) bool) bool {
 
 	db_q := url.Values{

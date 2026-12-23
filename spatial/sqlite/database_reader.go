@@ -14,7 +14,7 @@ import (
 )
 
 // Read implements the whosonfirst/go-reader interface so that the database itself can be used as a
-// reader.Reader instance (reading features from the `geojson` table.
+// reader.Reader instance (reading features from the `geojson` table).
 func (r *SQLiteSpatialDatabase) Read(ctx context.Context, str_uri string) (io.ReadSeekCloser, error) {
 
 	id, uri_args, err := uri.ParseURI(str_uri)
@@ -61,7 +61,8 @@ func (r *SQLiteSpatialDatabase) Read(ctx context.Context, str_uri string) (io.Re
 	return fh, nil
 }
 
-// Exists returns a boolean value indicating whether 'str_uri` exists.
+// Exists returns a boolean value indicating whether 'str_uri` exists. Only the ID is checked; any alternate
+// geometry label in 'str_uri' is ignored.
 func (r *SQLiteSpatialDatabase) Exists(ctx context.Context, str_uri string) (bool, error) {
 
 	id, _, err := uri.ParseURI(str_uri)

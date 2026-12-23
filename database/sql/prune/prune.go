@@ -11,7 +11,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
-// PruneTables will remove all the records in 'to_prune'
+// PruneTables will remove all the records in 'to_prune', in a single transaction.
 func PruneTables(ctx context.Context, db *sql.DB, to_prune ...database_sql.Table) error {
 
 	return pruneTables(ctx, db, nil, to_prune...)
@@ -22,6 +22,7 @@ func PruneTablesWithID(ctx context.Context, db *sql.DB, id int64, to_prune ...da
 	return pruneTables(ctx, db, &id, to_prune...)
 }
 
+// pruneTables deletes the rows matching 'id', or every row if 'id' is nil, from 'to_prune' in a single transaction.
 func pruneTables(ctx context.Context, db *sql.DB, id *int64, to_prune ...database_sql.Table) error {
 	tx, err := db.BeginTx(ctx, nil)
 

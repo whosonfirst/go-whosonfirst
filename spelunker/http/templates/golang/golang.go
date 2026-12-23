@@ -9,10 +9,12 @@ import (
 	"text/template"
 )
 
+// FS contains the embedded ".golang" templates.
+//
 //go:embed *.golang
 var FS embed.FS
 
-// LoadTemplates instantiates ".golang" templates.
+// LoadTemplates parses the ".golang" templates in `FS`.
 func LoadTemplates(ctx context.Context) (*template.Template, error) {
 
 	return sfomuseum_text.LoadTemplatesMatching(ctx, "*.golang", FS)

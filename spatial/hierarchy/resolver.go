@@ -27,7 +27,7 @@ type PointInPolygonHierarchyResolverOptions struct {
 	// PlacetypesDefinition is an optional `go-whosonfirst-placetypes.Definition` instance used to resolve custom or bespoke placetypes.
 	PlacetypesDefinition placetypes.Definition
 	// SkipPlacetypeFilter is an optional boolean flag to signal whether or not point-in-polygon operations should be performed using
-	// the list of known ancestors for a given placetype. If you are using a custom placetypes defintion (see whosonfirst/go-whosonfirst-placetypes)
+	// the list of known ancestors for a given placetype. If you are using a custom placetypes definition (see whosonfirst/go-whosonfirst-placetypes)
 	// and do not enable this flag you will need to manually re-assign the `wof:placetype` property of each record being ingested in to your spatial
 	// database to take the form of "{CUSTOM_PLACETYPE}#{CUSTOM_PLACETYPE_DEFINITION_URI}". This is necessary because by the time placetype filtering
 	// occurs the code is working with `whosonfirst/go-whosonfirst-spr.StandardPlacesResult` instances which only have access to a generic `Placetype`
@@ -57,9 +57,9 @@ type PointInPolygonHierarchyResolver struct {
 	roles []string
 }
 
-// NewPointInPolygonHierarchyResolver returns a `PointInPolygonHierarchyResolver` instance for 'spatial_db' and 'ms_client'.
-// The former is used to perform point in polygon operations and the latter is used to determine a "reverse geocoding" centroid
-// to use for point-in-polygon operations.
+// NewPointInPolygonHierarchyResolver returns a `PointInPolygonHierarchyResolver` instance configured by 'opts'.
+// `opts.Database` is used to perform point-in-polygon operations and, unless changed with `SetReader`, to read ancestor records.
+// If `opts.PlacetypesDefinition` is nil the "whosonfirst://" definition is used.
 func NewPointInPolygonHierarchyResolver(ctx context.Context, opts *PointInPolygonHierarchyResolverOptions) (*PointInPolygonHierarchyResolver, error) {
 
 	var pt_def placetypes.Definition
@@ -168,8 +168,9 @@ func (t *PointInPolygonHierarchyResolver) ResolveAndUpdate(ctx context.Context, 
 	return has_changed, body, nil
 }
 
-// PointInPolygon will perform a point-in-polygon (reverse geocoding) operation for 'body' using zero or more 'inputs' as query filters.
-// This is known to not work as expected if the `wof:placetype` property is "common". There needs to be a way to a) retrieve placetypes
+// PointInPolygon will perform a point-in-polygon (reverse geocoding) operation for the centroid of 'body' using 'inputs' as query filters.
+// The record's placetype property is required; see `PointInPolygonWithPoint` for how it is used.
+// This is known to not work as expected if the `wof:placetype` property is "custom". There needs to be a way to a) retrieve placetypes
 // using a custom `WOFPlacetypeSpecification` and b) specify an alternate property to retrieve placetypes from if `wof:placetype=custom`.
 func (t *PointInPolygonHierarchyResolver) PointInPolygon(ctx context.Context, inputs *filter.SPRInputs, body []byte) ([]spr.StandardPlacesResult, error) {
 
@@ -222,8 +223,10 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygon(ctx context.Context, in
 	return t.PointInPolygonWithPoint(ctx, inputs, coord, pt_str)
 }
 
-// PointInPolygonWithPoint will perform a point-in-polygon (reverse geocoding) operation for 'pt' using zero or more 'inputs' as query filters.
-// This is known to not work as expected if the `wof:placetype` property is "common". There needs to be a way to a) retrieve placetypes
+// PointInPolygonWithPoint will perform a point-in-polygon (reverse geocoding) operation for 'coord' using 'inputs' as query filters.
+// Results are those of the first ancestor placetype of 'pt_str' (for the resolver's roles) with any matches. With `SkipPlacetypeFilter`
+// 'pt_str' is ignored and all matches are returned. 'inputs' (which may be nil) is not modified.
+// This is known to not work as expected if the `wof:placetype` property is "custom". There needs to be a way to a) retrieve placetypes
 // using a custom `WOFPlacetypeSpecification` and b) specify an alternate property to retrieve placetypes from if `wof:placetype=custom`.
 func (t *PointInPolygonHierarchyResolver) PointInPolygonWithPoint(ctx context.Context, inputs *filter.SPRInputs, coord *orb.Point, pt_str string) ([]spr.StandardPlacesResult, error) {
 
@@ -231,6 +234,10 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonWithPoint(ctx context.Co
 	logger = logger.With("point", coord)
 
 	if t.skip_placetype_filter {
+
+		if inputs == nil {
+			inputs = &filter.SPRInputs{}
+		}
 
 		spr_filter, err := filter.NewSPRFilterFromInputs(inputs)
 
@@ -399,10 +406,6 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonContext(ctx context.Cont
 
 		slog.Debug("SkipPlacetypeFilter enabled; running unfiltered point-in-polygon", "id", c.Id, "placetype", c.Placetype, "latitude", coord.Y(), "longitude", coord.X())
 
-		if inputs == nil {
-			inputs = &filter.SPRInputs{}
-		}
-
 		possible, err := t.PointInPolygonWithPoint(ctx, inputs, coord, "")
 
 		if err != nil {
@@ -498,8 +501,7 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonForPlacetype(ctx context
 		return nil, fmt.Errorf("Failed to create new coordinate, %w", err)
 	}
 
-	// Shallow-copy 'inputs' because we overwrite Placetypes below and callers (and PointInPolygonWithPoint, which
-	// mutates its inputs) may share one SPRInputs across many records.
+	// Shallow-copy 'inputs' because we overwrite Placetypes below and callers may share one SPRInputs across many records.
 	pt_inputs := &filter.SPRInputs{}
 
 	if inputs != nil {
@@ -538,7 +540,10 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonFunc(inputs *filter.SPRI
 	}
 }
 
-// PointInPolygonCentroid derives an *orb.Point (or "centroid") to use for point-in-polygon operations.
+// PointInPolygonCentroid derives an *orb.Point (or "centroid") to use for point-in-polygon operations. The first of the
+// "reversegeo", "lbl" or "mps" latitude and longitude property pairs is used if present. Otherwise it is the point itself,
+// the center of a MultiPoint's bounding box or, for (Multi)Polygons, the point from `geo.FindInnerPoint` (falling back to
+// the bounding box center). Other geometry types are an error.
 func (t *PointInPolygonHierarchyResolver) PointInPolygonCentroid(ctx context.Context, body []byte) (*orb.Point, error) {
 
 	f, err := geojson.UnmarshalFeature(body)

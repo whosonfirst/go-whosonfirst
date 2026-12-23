@@ -8,7 +8,9 @@ import (
 
 // PlacetypesFilter filters placetypes using required (include) and forbidden (exclude) sets.
 type PlacetypesFilter struct {
-	required  map[string]*placetypes.WOFPlacetype
+	// required is the set of placetypes to include, keyed by name. If empty, any placetype not forbidden is allowed.
+	required map[string]*placetypes.WOFPlacetype
+	// forbidden is the set of placetypes to exclude, keyed by name.
 	forbidden map[string]*placetypes.WOFPlacetype
 }
 

@@ -18,7 +18,9 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// IndexOpenSearchCommand is a commands.Command that indexes records in an OpenSearch Spelunker database.
 type IndexOpenSearchCommand struct {
+	// Command is the embedded interface. It is always nil; IndexOpenSearchCommand implements Run itself.
 	commands.Command
 }
 
@@ -27,11 +29,13 @@ func init() {
 	commands.RegisterCommand(ctx, "opensearch", NewIndexOpenSearchCommand)
 }
 
+// NewIndexOpenSearchCommand returns a new IndexOpenSearchCommand. cmd is ignored and the returned error is always nil.
 func NewIndexOpenSearchCommand(ctx context.Context, cmd string) (commands.Command, error) {
 	c := &IndexOpenSearchCommand{}
 	return c, nil
 }
 
+// Run parses args and indexes the records from the sources named by the remaining arguments in OpenSearch.
 func (c *IndexOpenSearchCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

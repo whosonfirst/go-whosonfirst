@@ -15,6 +15,7 @@ import (
 )
 
 // GetRecordForId retrieves properties (or more specifically the "document") for a given ID in a SQLSpelunker database.
+// The document is derived from the GeoJSON record for 'id'; 'uri_args' is ignored.
 func (s *SQLSpelunker) GetRecordForId(ctx context.Context, id int64, uri_args *uri.URIArgs) ([]byte, error) {
 
 	// TBD - replace this with a dedicated "spelunker" table
@@ -30,7 +31,8 @@ func (s *SQLSpelunker) GetRecordForId(ctx context.Context, id int64, uri_args *u
 	return document.PrepareSpelunkerV2Document(ctx, body)
 }
 
-// GetSPRForId retrieves the `spr.StandardPlaceResult` instance for a given ID in a SQLSpelunker database.
+// GetSPRForId retrieves the `spr.StandardPlacesResult` instance for a given ID in a SQLSpelunker database.
+// 'uri_args' is ignored.
 func (s *SQLSpelunker) GetSPRForId(ctx context.Context, id int64, uri_args *uri.URIArgs) (wof_spr.StandardPlacesResult, error) {
 
 	cols := s.sprQueryColumnsAll(ctx)
@@ -45,7 +47,9 @@ func (s *SQLSpelunker) GetSPRForId(ctx context.Context, id int64, uri_args *uri.
 	return spr.RetrieveSPRWithRow(ctx, rsp)
 }
 
-// GetFeatureForId retrieves the GeoJSON Feature record for a given ID in a SQLSpelunker database.
+// GetFeatureForId retrieves the GeoJSON Feature record for a given ID in a SQLSpelunker database. If 'uri_args'
+// is not nil and describes an alternate geometry then the record with the matching alt label is returned.
+// `spelunker.ErrNotFound` is returned if there is no matching record.
 func (s *SQLSpelunker) GetFeatureForId(ctx context.Context, id int64, uri_args *uri.URIArgs) ([]byte, error) {
 
 	q := fmt.Sprintf("SELECT body FROM %s WHERE id = ?", tables.GEOJSON_TABLE_NAME)
@@ -54,7 +58,7 @@ func (s *SQLSpelunker) GetFeatureForId(ctx context.Context, id int64, uri_args *
 		id,
 	}
 
-	if uri_args.IsAlternate {
+	if uri_args != nil && uri_args.IsAlternate {
 
 		alt_geom := uri_args.AltGeom
 		label, err := alt_geom.String()
@@ -70,6 +74,7 @@ func (s *SQLSpelunker) GetFeatureForId(ctx context.Context, id int64, uri_args *
 	return s.getById(ctx, q, args...)
 }
 
+// getById returns the single column value selected by 'q', or `spelunker.ErrNotFound` if there are no rows.
 func (s *SQLSpelunker) getById(ctx context.Context, q string, args ...any) ([]byte, error) {
 
 	var body []byte

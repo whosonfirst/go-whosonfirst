@@ -1,3 +1,3 @@
-// Package sql opens SQL databases for Who's On First tools and registers driver
-// implementations selected at build time.
+// Package sql registers the SQL database drivers used by Who's On First tools:
+// MySQL, PostgreSQL and SQLite (modernc.org/sqlite).
 package sql

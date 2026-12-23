@@ -12,8 +12,10 @@ import (
 
 // Counter maintains named int32 counters, guarded by a mutex.
 type Counter struct {
+	// lookup maps counter names to their values.
 	lookup map[string]int32
-	mu     *sync.RWMutex
+	// mu guards lookup.
+	mu *sync.RWMutex
 }
 
 // NewCounter returns a new, empty, Counter.

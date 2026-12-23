@@ -24,14 +24,18 @@ func PlacetypesFunc() js.Func {
 			pt, err := placetypes.Placetypes()
 			
 			if err != nil {
-				reject.Invoke(fmt.Printf("Failed to derive placetypes, %v\n", err))
+				msg := fmt.Sprintf("Failed to derive placetypes, %v", err)
+				fmt.Println(msg)
+				reject.Invoke(msg)
 				return nil
 			}
 			
 			enc_pt, err := json.Marshal(pt, json.Deterministic(true))
 			
 			if err != nil {
-				reject.Invoke(fmt.Printf("Failed to encode placetypes, %v\n", err))
+				msg := fmt.Sprintf("Failed to encode placetypes, %v", err)
+				fmt.Println(msg)
+				reject.Invoke(msg)
 				return nil
 			}
 			
@@ -87,7 +91,7 @@ func ChildrenFunc() js.Func {
 			pt, err := placetypes.GetPlacetypeByName(pt_name)
 			
 			if err != nil {
-				reject.Invoke("Invalid placetype, %w", err)
+				reject.Invoke(fmt.Sprintf("Invalid placetype, %v", err))
 				return nil
 			}
 
@@ -95,7 +99,7 @@ func ChildrenFunc() js.Func {
 			enc_ch, err := json.Marshal(ch, json.Deterministic(true))
 
 			if err != nil {
-				reject.Invoke("Failed to marshal response, %w", err)
+				reject.Invoke(fmt.Sprintf("Failed to marshal response, %v", err))
 				return nil
 			}
 			
@@ -133,7 +137,7 @@ func DescendantsFunc() js.Func {
 			pt, err := placetypes.GetPlacetypeByName(pt_name)
 			
 			if err != nil {
-				reject.Invoke("Invalid placetype, %w", err)
+				reject.Invoke(fmt.Sprintf("Invalid placetype, %v", err))
 				return nil
 			}
 
@@ -148,7 +152,7 @@ func DescendantsFunc() js.Func {
 			enc_d, err := json.Marshal(d, json.Deterministic(true))
 
 			if err != nil {
-				reject.Invoke("Failed to marshal response, %w", err)
+				reject.Invoke(fmt.Sprintf("Failed to marshal response, %v", err))
 				return nil
 			}
 			
@@ -186,7 +190,7 @@ func AncestorsFunc() js.Func {
 			pt, err := placetypes.GetPlacetypeByName(pt_name)
 			
 			if err != nil {
-				reject.Invoke("Invalid placetype, %w", err)
+				reject.Invoke(fmt.Sprintf("Invalid placetype, %v", err))
 				return nil
 			}
 
@@ -201,7 +205,7 @@ func AncestorsFunc() js.Func {
 			enc_d, err := json.Marshal(d, json.Deterministic(true))
 
 			if err != nil {
-				reject.Invoke("Failed to marshal response, %w", err)
+				reject.Invoke(fmt.Sprintf("Failed to marshal response, %v", err))
 				return nil
 			}
 			

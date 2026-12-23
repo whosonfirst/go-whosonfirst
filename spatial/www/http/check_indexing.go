@@ -6,7 +6,7 @@ import (
 	app "github.com/whosonfirst/go-whosonfirst/v5/spatial/application"
 )
 
-// CheckIndexingHandler() returns a `http.Handler` that will check with 'app.Iterator' is currently
+// CheckIndexingHandler returns a `http.Handler` that will check whether the application 'app' is currently
 // indexing records. If it is the handler will return an HTTP 503 error. If it is not it will pass
 // the request on to 'next'.
 func CheckIndexingHandler(app *app.SpatialApplication, next gohttp.Handler) gohttp.Handler {

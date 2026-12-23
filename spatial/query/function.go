@@ -10,9 +10,9 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
-// SpatialFunction in an interface for spatial functions
+// SpatialFunction is an interface for spatial functions.
 type SpatialFunction interface {
-	// Execute performs a specific spatial function
+	// Execute performs a specific spatial function.
 	Execute(context.Context, database.SpatialDatabase, orb.Geometry, ...spatial.Filter) (spr.StandardPlacesResults, error)
 }
 

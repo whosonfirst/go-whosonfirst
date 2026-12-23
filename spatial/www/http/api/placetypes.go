@@ -24,7 +24,7 @@ func NewPlacetypesHandler() (http.Handler, error) {
 
 		rsp.Header().Set("Content-Type", "application/json")
 
-		err = json.MarshalWrite(rsp, pt_list, json.Deterministic(true))
+		err := json.MarshalWrite(rsp, pt_list, json.Deterministic(true))
 
 		if err != nil {
 			logger.Error("Failed to marshal placetypes", "error", err)

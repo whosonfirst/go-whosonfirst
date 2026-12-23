@@ -19,6 +19,7 @@ type PropertiesResponse map[string]any
 
 // PropertiesResponseResults is a list of PropertiesResponse, one per place.
 type PropertiesResponseResults struct {
+	// Properties are the response properties for each place.
 	Properties []*PropertiesResponse `json:"places"` // match spr response
 }
 

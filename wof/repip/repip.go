@@ -38,6 +38,7 @@ type RunOptions struct {
 
 // RePointInPolygonCommand is the wof.Command that performs point-in-polygon and wof:hierarchy updates on records.
 type RePointInPolygonCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by RePointInPolygonCommand.
 	wof.Command
 }
 

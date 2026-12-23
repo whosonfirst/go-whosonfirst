@@ -31,8 +31,10 @@ func init() {
 
 // PMTilesResults is a StandardPlacesResults backed by a slice of results.
 type PMTilesResults struct {
+	// StandardPlacesResults is embedded to satisfy the interface; it is never set.
 	spr.StandardPlacesResults `json:"-"`
-	Places                    []spr.StandardPlacesResult `json:"places"`
+	// Places is the list of results.
+	Places []spr.StandardPlacesResult `json:"places"`
 }
 
 // Results returns the list of places.
@@ -40,27 +42,45 @@ func (r *PMTilesResults) Results() []spr.StandardPlacesResult {
 	return r.Places
 }
 
-// PMTilesSpatialDatabase is a read-only SpatialDatabase that answers queries by loading the PMTiles tiles
-// covering a geometry in to temporary, per-tile, spatial databases.
+// PMTilesSpatialDatabase is a read-only SpatialDatabase backed by PMTiles. Point-in-polygon queries are answered by
+// loading the tile containing the point in to a temporary, per-tile, spatial database; intersects queries test
+// the features of the tiles covering the geometry directly.
 type PMTilesSpatialDatabase struct {
+	// SpatialDatabase is embedded to satisfy the interface; it is never set.
 	database.SpatialDatabase
-	server                           *pmtiles.Server
-	database                         string
-	layer                            string
-	enable_feature_cache             bool
-	cache_manager                    cache.CacheManager
-	zoom                             int
-	spatial_database_uri             string
-	spatial_databases_ttl            int
-	spatial_databases_counter        *Counter
-	spatial_databases_releaser       map[string]time.Time
-	spatial_databases_cache          map[string]database.SpatialDatabase
-	spatial_databases_cache_mutex    *sync.RWMutex
+	// server reads tiles from the PMTiles databases.
+	server *pmtiles.Server
+	// database is the name of the PMTiles database.
+	database string
+	// layer is the name of the tile layer holding features.
+	layer string
+	// enable_feature_cache determines whether features are stored in cache_manager.
+	enable_feature_cache bool
+	// cache_manager is the feature cache; it is nil unless enable_feature_cache is true.
+	cache_manager cache.CacheManager
+	// zoom is the zoom level of the tiles queried.
+	zoom int
+	// spatial_database_uri is the template URI for per-tile spatial databases; "{dbname}" in its DSN is replaced.
+	spatial_database_uri string
+	// spatial_databases_ttl is the interval, in seconds, between prunes of per-tile spatial databases.
+	spatial_databases_ttl int
+	// spatial_databases_counter counts the active uses of each per-tile spatial database.
+	spatial_databases_counter *Counter
+	// spatial_databases_releaser maps database names to the time after which they may be discarded.
+	spatial_databases_releaser map[string]time.Time
+	// spatial_databases_cache maps database names to per-tile spatial databases.
+	spatial_databases_cache map[string]database.SpatialDatabase
+	// spatial_databases_cache_mutex guards spatial_databases_cache.
+	spatial_databases_cache_mutex *sync.RWMutex
+	// spatial_databases_releaser_mutex guards spatial_databases_releaser.
 	spatial_databases_releaser_mutex *sync.RWMutex
 
-	spatial_databases_ticker      *time.Ticker
+	// spatial_databases_ticker triggers pruneSpatialDatabases.
+	spatial_databases_ticker *time.Ticker
+	// spatial_databases_ticker_done stops the pruning goroutine.
 	spatial_databases_ticker_done chan bool
 
+	// count_pip counts the point-in-polygon queries performed.
 	count_pip int64
 }
 

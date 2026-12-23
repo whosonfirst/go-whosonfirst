@@ -1,3 +1,3 @@
-// Package main implements wof-sql-prune, which removes selected Who's On First
-// records from SQL tables.
+// Package main implements wof-sql-prune, which deletes all the records from
+// selected Who's On First SQL tables.
 package main

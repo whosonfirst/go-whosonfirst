@@ -22,7 +22,7 @@ type Iterator interface {
 // registry maps URI schemes to Iterator initialization functions.
 var registry = roster.NewRegistry[Iterator]()
 
-// IteratorInitializationFunc is a function used to create a Iterator from a URI.
+// IteratorInitializationFunc is a function used to create an Iterator from a URI.
 type IteratorInitializationFunc = roster.Factory[Iterator]
 
 // MustRegisterIterator is like RegisterIterator but panics if registration fails.

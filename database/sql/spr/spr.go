@@ -16,48 +16,74 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
-// Results is a struct that implements the `whosonfirst/go-whosonfirst-spr.StandardPlacesResults`
-// interface for returning a list of `StandardPlacesResults.StandardPlacesResults` instances.
+// Results is a struct that implements the `spr.StandardPlacesResults`
+// interface for returning a list of `spr.StandardPlacesResult` instances.
 type Results struct {
+	// StandardPlacesResults is embedded to declare the interface; it is left nil.
 	wof_spr.StandardPlacesResults `json:"-"`
-	// Places are the list of `StandardPlacesResults.StandardPlacesResults` instances contained by the struct.
+	// Places are the list of `spr.StandardPlacesResult` instances contained by the struct.
 	Places []wof_spr.StandardPlacesResult `json:"places"`
 }
 
-// Results returns a list of `StandardPlacesResults.StandardPlacesResults` instances.
+// Results returns a list of `spr.StandardPlacesResult` instances.
 func (r *Results) Results() []wof_spr.StandardPlacesResult {
 	return r.Places
 }
 
-// StandardPlacesResult is a struct that implements the `whosonfirst/go-whosonfirst-spr.StandardPlacesResult`
-// interface for records stored in a  database and which have been indexed by the `whosonfirst/go-whosonfirst-sqlite-features`
-// package.
+// StandardPlacesResult is a struct that implements the `spr.StandardPlacesResult`
+// interface for records stored in a SQL database and which have been indexed in an spr table
+// (see the database/sql/tables package).
 type StandardPlacesResult struct {
+	// StandardPlacesResult is embedded to declare the interface; it is left nil.
 	wof_spr.StandardPlacesResult `json:"-"`
-	WOFId                        string  `json:"wof:id"`
-	WOFParentId                  string  `json:"wof:parent_id"`
-	WOFName                      string  `json:"wof:name"`
-	WOFCountry                   string  `json:"wof:country"`
-	WOFPlacetype                 string  `json:"wof:placetype"`
-	MZLatitude                   float64 `json:"mz:latitude"`
-	MZLongitude                  float64 `json:"mz:longitude"`
-	MZMinLatitude                float64 `json:"mz:min_latitude"`
-	MZMinLongitude               float64 `json:"mz:min_longitude"`
-	MZMaxLatitude                float64 `json:"mz:max_latitude"`
-	MZMaxLongitude               float64 `json:"mz:max_longitude"`
-	MZIsCurrent                  int64   `json:"mz:is_current"`
-	MZIsDeprecated               int64   `json:"mz:is_deprecated"`
-	MZIsCeased                   int64   `json:"mz:is_ceased"`
-	MZIsSuperseded               int64   `json:"mz:is_superseded"`
-	MZIsSuperseding              int64   `json:"mz:is_superseding"`
-	EDTFInception                string  `json:"edtf:inception"`
-	EDTFCessation                string  `json:"edtf:cessation"`
-	WOFSupersedes                []int64 `json:"wof:supersedes"`
-	WOFSupersededBy              []int64 `json:"wof:superseded_by"`
-	WOFBelongsTo                 []int64 `json:"wof:belongsto"`
-	WOFPath                      string  `json:"wof:path"`
-	WOFRepo                      string  `json:"wof:repo"`
-	WOFLastModified              int64   `json:"wof:lastmodified"`
+	// WOFId is the Who's On First ID of the record.
+	WOFId string `json:"wof:id"`
+	// WOFParentId is the Who's On First ID of the record's parent.
+	WOFParentId string `json:"wof:parent_id"`
+	// WOFName is the name of the record.
+	WOFName string `json:"wof:name"`
+	// WOFCountry is the country code of the record.
+	WOFCountry string `json:"wof:country"`
+	// WOFPlacetype is the placetype of the record.
+	WOFPlacetype string `json:"wof:placetype"`
+	// MZLatitude is the latitude of the record's centroid.
+	MZLatitude float64 `json:"mz:latitude"`
+	// MZLongitude is the longitude of the record's centroid.
+	MZLongitude float64 `json:"mz:longitude"`
+	// MZMinLatitude is the minimum latitude of the record's bounding box.
+	MZMinLatitude float64 `json:"mz:min_latitude"`
+	// MZMinLongitude is the minimum longitude of the record's bounding box.
+	MZMinLongitude float64 `json:"mz:min_longitude"`
+	// MZMaxLatitude is the maximum latitude of the record's bounding box.
+	MZMaxLatitude float64 `json:"mz:max_latitude"`
+	// MZMaxLongitude is the maximum longitude of the record's bounding box.
+	MZMaxLongitude float64 `json:"mz:max_longitude"`
+	// MZIsCurrent is the "is current" existential flag value: 1, 0 or -1 (unknown).
+	MZIsCurrent int64 `json:"mz:is_current"`
+	// MZIsDeprecated is the "is deprecated" existential flag value: 1, 0 or -1 (unknown).
+	MZIsDeprecated int64 `json:"mz:is_deprecated"`
+	// MZIsCeased is the "is ceased" existential flag value: 1, 0 or -1 (unknown).
+	MZIsCeased int64 `json:"mz:is_ceased"`
+	// MZIsSuperseded is the "is superseded" existential flag value: 1, 0 or -1 (unknown).
+	MZIsSuperseded int64 `json:"mz:is_superseded"`
+	// MZIsSuperseding is the "is superseding" existential flag value: 1, 0 or -1 (unknown).
+	MZIsSuperseding int64 `json:"mz:is_superseding"`
+	// EDTFInception is the EDTF inception date string.
+	EDTFInception string `json:"edtf:inception"`
+	// EDTFCessation is the EDTF cessation date string.
+	EDTFCessation string `json:"edtf:cessation"`
+	// WOFSupersedes lists the IDs of the records that this record supersedes.
+	WOFSupersedes []int64 `json:"wof:supersedes"`
+	// WOFSupersededBy lists the IDs of the records that supersede this record.
+	WOFSupersededBy []int64 `json:"wof:superseded_by"`
+	// WOFBelongsTo lists the IDs of the record's ancestors.
+	WOFBelongsTo []int64 `json:"wof:belongsto"`
+	// WOFPath is the relative path of the record, derived from its ID.
+	WOFPath string `json:"wof:path"`
+	// WOFRepo is the name of the repository containing the record.
+	WOFRepo string `json:"wof:repo"`
+	// WOFLastModified is the Unix timestamp when the record was last modified.
+	WOFLastModified int64 `json:"wof:lastmodified"`
 }
 
 // Id returns the wof:id of the record.
@@ -208,9 +234,6 @@ func RetrieveSPR(ctx context.Context, spr_db *sql.DB, spr_table database_sql.Tab
 		alt_label,
 	}
 
-	// supersedes and superseding need to be added here pending
-	// https://github.com/whosonfirst/go-whosonfirst-sqlite-features/issues/14
-
 	db_driver := database_sql.Driver(spr_db)
 
 	var q string
@@ -262,11 +285,10 @@ func RetrieveSPRWithRows(ctx context.Context, rows *sql.Rows) (wof_spr.StandardP
 	return retrieveSPRWithScanner(ctx, rows)
 }
 
-// We go to the trouble of all this indirection because neither *sql.Row or *sql.Rows implement
-// the sql.Scanner interface.
-// The latter expects: Scan(src interface{}) error
-// But the former pxpect: Scan(src ...interface{}) error
-
+// retrieveSPRWithScanner scans 'scanner', which must be a *sql.Row or *sql.Rows, into a StandardPlacesResult.
+//
+// We go to the trouble of all this indirection because neither *sql.Row nor *sql.Rows implement
+// the sql.Scanner interface, which expects Scan(src any) error rather than Scan(dest ...any) error.
 func retrieveSPRWithScanner(ctx context.Context, scanner any) (wof_spr.StandardPlacesResult, error) {
 
 	switch scanner.(type) {
@@ -300,9 +322,7 @@ func retrieveSPRWithScanner(ctx context.Context, scanner any) (wof_spr.StandardP
 	var is_superseded int64
 	var is_superseding int64
 
-	// supersedes and superseding and belongsto need to be added here pending
-	// https://github.com/whosonfirst/go-whosonfirst-sqlite-features/issues/14
-
+	// These are stored as comma-separated lists of IDs
 	var str_supersedes string
 	var str_superseded_by string
 	var str_belongs_to string
@@ -311,9 +331,6 @@ func retrieveSPRWithScanner(ctx context.Context, scanner any) (wof_spr.StandardP
 	var alt_label string
 
 	var lastmodified int64
-
-	// supersedes and superseding need to be added here pending
-	// https://github.com/whosonfirst/go-whosonfirst-sqlite-features/issues/14
 
 	var scanner_err error
 
@@ -423,11 +440,13 @@ func retrieveSPRWithScanner(ctx context.Context, scanner any) (wof_spr.StandardP
 	return s, nil
 }
 
+// existentialFlag returns the existential flag for 'i'; values other than 0 and 1 are unknown.
 func existentialFlag(i int64) flags.ExistentialFlag {
 	fl, _ := existential.NewKnownUnknownFlag(i)
 	return fl
 }
 
+// stringToInt64 parses a comma-separated list of integers. A blank string yields an empty slice.
 func stringToInt64(str string) ([]int64, error) {
 
 	str = strings.Trim(str, " ")

@@ -11,8 +11,9 @@ func init() {
 	MustRegisterIterator(context.Background(), "cwd", NewCwdIterator)
 }
 
-// CwdIterator implements the `Iterator` interface for crawling records in a Who's On First style data directory.
+// CwdIterator implements the `Iterator` interface for crawling records in the current working directory.
 type CwdIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by CwdIterator.
 	Iterator
 	// iterator is the underlying `DirectoryIterator` instance for crawling records.
 	iterator Iterator
@@ -43,7 +44,8 @@ func NewCwdIterator(ctx context.Context, uri string) (Iterator, error) {
 	return it, nil
 }
 
-// Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in 'uris'.
+// Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in the current working directory.
+// The 'uris' argument is ignored.
 func (it *CwdIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*Record, error] {
 
 	cwd, err := os.Getwd()

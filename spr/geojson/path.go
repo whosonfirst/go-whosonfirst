@@ -69,7 +69,7 @@ func WhosOnFirstIdSPRPathResolverFunc() SPRPathResolver {
 func WhosOnFirstSpatialSPRPathResolverFunc() SPRPathResolver {
 
 	// really we should be using methods in go-whosonfirst-spatial
-	// but I don't want to create that depedency cycle (yet)
+	// but I don't want to create that dependency cycle (yet)
 	// (20201222/thisisaaronland)
 
 	fn := func(ctx context.Context, r spr.StandardPlacesResult) (string, error) {

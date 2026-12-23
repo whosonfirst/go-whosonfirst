@@ -13,7 +13,8 @@ import (
 	"golang.org/x/text/message"
 )
 
-// Name returns the full name for a source identified by its prefix. If not full name can be found returns the prefix itself.
+// NameForSource returns the full name for the source identified by the prefix of 'source', which may be in
+// "prefix" or "prefix:predicate" form. If no matching source can be found the prefix itself is returned.
 func NameForSource(source string) string {
 
 	nspred := strings.Split(source, ":")
@@ -28,13 +29,13 @@ func NameForSource(source string) string {
 	return src.Fullname
 }
 
-// FormatNumbers returns the string-formatted value of 'i' using the `language.English` printer.
+// FormatNumber returns the string-formatted value of 'i' using the `language.English` printer.
 func FormatNumber(i int64) string {
 	p := message.NewPrinter(language.English)
 	return p.Sprintf("%d", i)
 }
 
-// AppendPagination appends pagination query parameters (k=v) to 'uri'.
+// AppendPagination sets the pagination query parameter 'k' to 'v' in 'uri', returning "#" if 'uri' can not be parsed.
 func AppendPagination(uri string, k string, v any) string {
 
 	u, err := url.Parse(uri)
@@ -51,7 +52,8 @@ func AppendPagination(uri string, k string, v any) string {
 	return u.String()
 }
 
-// IsAPlacetype returns 'pt' prefixed with 'a' or 'an'.
+// IsAPlacetype returns 'pt' prefixed with 'a' or 'an'. "custom" yields "a custom placetype" and an empty
+// string is returned unchanged.
 func IsAPlacetype(pt string) string {
 
 	if pt == "custom" {

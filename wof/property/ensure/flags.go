@@ -9,25 +9,46 @@ import (
 	"github.com/sfomuseum/go-flags/multi"
 )
 
+// iterator_uri is the value of the -iterator-uri flag.
 var iterator_uri string
+
+// exporter_uri is the value of the -exporter-uri flag.
 var exporter_uri string
+
+// writer_uri is the value of the -writer-uri flag.
 var writer_uri string
+
+// verbose is the value of the -verbose flag.
 var verbose bool
 
+// str_properties holds the values of the -string-property flags.
 var str_properties multi.KeyValueString
+
+// str_properties_from is the value of the -string-property-from flag.
 var str_properties_from string
 
+// int_properties holds the values of the -int-property flags.
 var int_properties multi.KeyValueInt64
+
+// int_properties_from is the value of the -int-property-from flag.
 var int_properties_from string
 
+// float_properties holds the values of the -float-property flags.
 var float_properties multi.KeyValueFloat64
+
+// float_properties_from is the value of the -float-property-from flag.
 var float_properties_from string
 
+// bool_properties holds the values of the -boolean-property flags.
 var bool_properties multi.KeyValueBool
+
+// bool_properties_from is the value of the -bool-property-from flag.
 var bool_properties_from string
 
+// geom_property is the value of the -geometry-property flag.
 var geom_property multi.KeyValueStringFlag
 
+// if_missing is the value of the -if-missing flag.
 var if_missing bool
 
 // DefaultFlagSet returns the flag.FlagSet for the "ensure-property" command.

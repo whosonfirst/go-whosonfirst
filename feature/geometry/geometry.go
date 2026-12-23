@@ -7,7 +7,8 @@ import (
 	"github.com/tidwall/gjson"
 )
 
-// Geometry() will return a `paulmach/orb/geojson.Geometry` instance derived from 'body'.
+// Geometry returns a `paulmach/orb/geojson.Geometry` instance derived from 'body'. It returns an error if the
+// "geometry" member is missing or can't be unmarshaled.
 func Geometry(body []byte) (*geojson.Geometry, error) {
 
 	rsp := gjson.GetBytes(body, "geometry")

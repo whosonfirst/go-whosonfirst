@@ -15,12 +15,13 @@ import (
 
 // HasConcordanceFacetedHandlerOptions defines options for invoking the `HasConcordanceFacetedHandler` method.
 type HasConcordanceFacetedHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
 	// Authenticator auth.Authenticator
 }
 
 // HasConcordanceFacetedHandler returns an `http.Handler` for returning faceted results for a partial or complete concordance.
+// The "facet" query parameter is required.
 func HasConcordanceFacetedHandler(opts *HasConcordanceFacetedHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

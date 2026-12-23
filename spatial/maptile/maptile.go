@@ -19,7 +19,8 @@ import (
 
 // PointInPolygonCandidateFeaturesFromTile will derive the bounds of map tile 't' and use that geometry
 // to perform an "intersects" query against database 'db'. The result set will then be transformed in to
-// GeoJSON FeatureCollection where each feature's geometry will be trim to extent of map tile 't'.
+// GeoJSON FeatureCollection where each feature's geometry will be trimmed to the extent of map tile 't'. Note that
+// q.Geometry is overwritten. Records which cannot be found in 'db' are skipped.
 func PointInPolygonCandidateFeaturesFromTile(ctx context.Context, db database.SpatialDatabase, q *query.SpatialQuery, t *orb_maptile.Tile) (*geojson.FeatureCollection, error) {
 
 	tile_bounds := t.Bound()

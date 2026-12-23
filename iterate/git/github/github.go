@@ -1,4 +1,5 @@
 package github
 
-// DEFAULT_BRANCH is the branch used by the GitHub iterators when a URI does not specify a "branch" parameter.
+// DEFAULT_BRANCH is the conventional default branch name. GitHubAPIIterator does not use it: when a URI has no
+// "branch" parameter the repository's own default branch is read.
 const DEFAULT_BRANCH string = "main"

@@ -13,7 +13,9 @@ import (
 // SpelunkerDerivativesProvider implements the `go-whosonfirst/v5/derivatives.Provider` interface
 // retrieving records from a `Spelunker` instance.
 type SpelunkerDerivativesProvider struct {
+	// Provider is the embedded interface that `SpelunkerDerivativesProvider` satisfies; it is not assigned.
 	derivatives.Provider
+	// spelunker is the `Spelunker` instance records are retrieved from.
 	spelunker Spelunker
 }
 
@@ -28,7 +30,7 @@ func NewDerivativesProvider(sp Spelunker) derivatives.Provider {
 	return pr
 }
 
-// GetFeatures returns an `io.ReadSeekCloser` for the record derived from 'id' and 'uri_args'.
+// GetFeature returns an `io.ReadSeekCloser` for the record derived from 'id' and 'uri_args'.
 func (pr *SpelunkerDerivativesProvider) GetFeature(ctx context.Context, id int64, uri_args *uri.URIArgs) (io.ReadSeekCloser, error) {
 
 	body, err := pr.spelunker.GetFeatureForId(ctx, id, uri_args)

@@ -32,30 +32,44 @@ func init() {
 }
 
 // SQLiteSpatialDatabase is a struct that implements the `database.SpatialDatabase` for performing
-// spatial queries on data stored in a SQLite databases from tables defined by the `whosonfirst/go-whosonfirst-sqlite-features/tables`
-// package.
+// spatial queries on data stored in a SQLite databases from tables defined by the
+// `whosonfirst/go-whosonfirst/v5/database/sql/tables` package.
 type SQLiteSpatialDatabase struct {
+	// SpatialDatabase is embedded to satisfy the interface; it is never set.
 	database.SpatialDatabase
-	mu            *sync.RWMutex
-	db            *sql.DB
-	rtree_table   database_sql.Table
-	spr_table     database_sql.Table
+	// mu serializes indexing and removal against SPR retrieval.
+	mu *sync.RWMutex
+	// db is the underlying SQLite database.
+	db *sql.DB
+	// rtree_table is the table used for spatial (rtree) queries.
+	rtree_table database_sql.Table
+	// spr_table is the table of standard places results.
+	spr_table database_sql.Table
+	// geojson_table is the table of GeoJSON documents.
 	geojson_table database_sql.Table
-	gocache       *gocache.Cache
-	dsn           string
-	is_tmp        bool
-	tmp_path      string
+	// gocache caches SPR records by feature path.
+	gocache *gocache.Cache
+	// dsn is not currently set or used.
+	dsn string
+	// is_tmp is true if the database is a temporary file which is removed by Disconnect.
+	is_tmp bool
+	// tmp_path is the path of the temporary database file, if any.
+	tmp_path string
 }
 
 // RTreeSpatialIndex is a struct representing an RTree based spatial index
 type RTreeSpatialIndex struct {
-	geometry  string
-	bounds    orb.Bound
-	Id        string
+	// geometry is the polygon, encoded as WKT (or JSON coordinates in older databases).
+	geometry string
+	// bounds is the bounding box of the polygon.
+	bounds orb.Bound
+	// Id is the feature ID and rtree row ID, joined by "#".
+	Id string
+	// FeatureId is the Who's On First ID of the feature.
 	FeatureId string
-	// A boolean flag indicating whether the feature associated with the index is an alternate geometry.
+	// IsAlt is a boolean flag indicating whether the feature associated with the index is an alternate geometry.
 	IsAlt bool
-	// The label for the feature (associated with the index) if it is an alternate geometry.
+	// AltLabel is the label for the feature (associated with the index) if it is an alternate geometry.
 	AltLabel string
 }
 
@@ -74,15 +88,16 @@ func (sp RTreeSpatialIndex) Path() string {
 	return sp.FeatureId
 }
 
-// SQLiteResults is a struct that implements the `whosonfirst/go-whosonfirst-spr.StandardPlacesResults`
+// SQLiteResults is a struct that implements the `spr.StandardPlacesResults`
 // interface for rows matching a spatial query.
 type SQLiteResults struct {
+	// StandardPlacesResults is embedded to satisfy the interface; it is never set.
 	spr.StandardPlacesResults `json:"-"`
-	// Places is the list of `whosonfirst/go-whosonfirst-spr.StandardPlacesResult` instances returned for a spatial query.
+	// Places is the list of `spr.StandardPlacesResult` instances returned for a spatial query.
 	Places []spr.StandardPlacesResult `json:"places"`
 }
 
-// Results returns a `whosonfirst/go-whosonfirst-spr.StandardPlacesResults` instance for rows matching a spatial query.
+// Results returns the list of `spr.StandardPlacesResult` instances for rows matching a spatial query.
 func (r *SQLiteResults) Results() []spr.StandardPlacesResult {
 	return r.Places
 }
@@ -97,8 +112,9 @@ func NewSQLiteSpatialDatabaseWriter(ctx context.Context, uri string) (writer.Wri
 	return NewSQLiteSpatialDatabase(ctx, uri)
 }
 
-// NewSQLiteSpatialDatabase returns a new `whosonfirst/go-whosonfirst-spatial/database.database.SpatialDatabase`
-// instance for performing spatial operations derived from 'uri'.
+// NewSQLiteSpatialDatabase returns a new `database.SpatialDatabase` instance for performing spatial operations
+// derived from 'uri', which is of the form "sqlite://{driver}?dsn={dsn}" with an optional "index_alt_files"
+// boolean parameter. A DSN of "{tmp}" uses a temporary file which is removed by Disconnect.
 func NewSQLiteSpatialDatabase(ctx context.Context, uri string) (database.SpatialDatabase, error) {
 
 	u, err := url.Parse(uri)
@@ -165,9 +181,9 @@ func NewSQLiteSpatialDatabase(ctx context.Context, uri string) (database.Spatial
 	return spatial_db, nil
 }
 
-// NewSQLiteSpatialDatabaseWithDatabase returns a new `whosonfirst/go-whosonfirst-spatial/database.database.SpatialDatabase`
-// instance for performing spatial operations derived from 'uri' and an existing `aaronland/go-sqlite/database.SQLiteDatabase`
-// instance defined by 'sqlite_db'.
+// NewSQLiteSpatialDatabaseWithDatabase returns a new `database.SpatialDatabase` instance for performing spatial
+// operations using the existing database 'db'. 'uri' is only consulted for its "index_alt_files" parameter.
+// Tables are created if necessary.
 func NewSQLiteSpatialDatabaseWithDatabase(ctx context.Context, uri string, db *sql.DB) (database.SpatialDatabase, error) {
 
 	u, err := url.Parse(uri)

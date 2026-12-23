@@ -1,4 +1,4 @@
-# go-whosonfirst-names
+# go-whosonfirst/v5/names
 
 Go package for working with names and RFC 5646 language tags in Who's On First documents.
 

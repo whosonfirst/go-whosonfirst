@@ -13,12 +13,12 @@ import (
 
 // CatalogPropertiesOptions is a struct containing configuration data for the `CatalogProperties` method.
 type CatalogPropertiesOptions struct {
-	// Lookup is a `sync.Map` instance whose keys are the names of properties that have already been encountered (crawl property definition files).
+	// Lookup is a `sync.Map` instance in which the fully-qualified name ("prefix:name") of each property found is stored as a key. It must not be nil.
 	Lookup *sync.Map
 }
 
-// CatalogProperties() will crawl one or more directories containing Who's On First style property definition
-// files and cataloging each match in a `sync.Map` instance.
+// CatalogProperties crawls one or more directories containing Who's On First style property definition
+// (".json") files and catalogs each property in opts.Lookup. Files that can't be parsed are logged and skipped.
 func CatalogProperties(ctx context.Context, opts *CatalogPropertiesOptions, paths ...string) error {
 
 	for _, root := range paths {

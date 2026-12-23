@@ -11,20 +11,25 @@ import (
 	wof_http "github.com/whosonfirst/go-whosonfirst/v5/spelunker/http"
 )
 
+// concordancesHandlerVars are the variables passed to the "concordances" template.
 type concordancesHandlerVars struct {
+	// PageTitle is the title of the page.
 	PageTitle string
-	URIs      *wof_http.URIs
-	Facets    []*spelunker.FacetCount
+	// URIs are the URIs for this Spelunker instance.
+	URIs *wof_http.URIs
+	// Facets are the concordance namespaces and their counts.
+	Facets []*spelunker.FacetCount
+	// OpenGraph is the OpenGraph metadata for the page.
 	OpenGraph *OpenGraph
 }
 
-// ConcordanceHandlerOptions defines configuration options for the `ConcordancesHandler` method.
+// ConcordancesHandlerOptions defines configuration options for the `ConcordancesHandler` method.
 type ConcordancesHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
-	// An instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface.
+	// Authenticator is an instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface. It is not currently used.
 	Authenticator auth.Authenticator
-	// An `html/template.Template` instance containing the named template "concordances".
+	// Templates is an `html/template.Template` instance containing the named template "concordances".
 	Templates *template.Template
 	// URIs are the `wof_http.URIs` details for this Spelunker instance.
 	URIs *wof_http.URIs

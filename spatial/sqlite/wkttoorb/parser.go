@@ -10,6 +10,7 @@ import (
 
 // Parser parses WKT tokens produced by a Lexer in to orb geometries.
 type Parser struct {
+	// Lexer supplies the tokens to parse.
 	*Lexer
 }
 
@@ -44,6 +45,7 @@ func (p *Parser) Parse() (orb.Geometry, error) {
 	}
 }
 
+// parsePoint parses the remainder of a POINT, up to the end of input. An EMPTY point is returned as (0, 0).
 func (p *Parser) parsePoint() (point orb.Point, err error) {
 	t, err := p.scanToken()
 	if err != nil {
@@ -101,6 +103,7 @@ func (p *Parser) parsePoint() (point orb.Point, err error) {
 	return point, nil
 }
 
+// parseLineString parses the remainder of a LINESTRING (or flat-form MULTIPOINT), up to the end of input.
 func (p *Parser) parseLineString() (line orb.LineString, err error) {
 	line = make([]orb.Point, 0)
 	t, err := p.scanToken()
@@ -141,6 +144,8 @@ func (p *Parser) parseLineString() (line orb.LineString, err error) {
 	return line, nil
 }
 
+// parseLineStringText parses comma-separated coordinates up to and including the closing ")". ttype is the
+// dimension keyword (Z, M or ZM) or LeftParen for two-dimensional coordinates.
 func (p *Parser) parseLineStringText(ttype tokenType) (line orb.LineString, err error) {
 	line = make([]orb.Point, 0)
 	for {
@@ -170,6 +175,7 @@ func (p *Parser) parseLineStringText(ttype tokenType) (line orb.LineString, err 
 	return line, nil
 }
 
+// parsePolygon parses the remainder of a POLYGON (or MULTILINESTRING), up to the end of input.
 func (p *Parser) parsePolygon() (poly orb.Polygon, err error) {
 	poly = make([]orb.Ring, 0)
 	t, err := p.scanToken()
@@ -210,6 +216,8 @@ func (p *Parser) parsePolygon() (poly orb.Polygon, err error) {
 	return poly, nil
 }
 
+// parsePolygonText parses comma-separated rings up to and including the closing ")". ttype is as for
+// parseLineStringText.
 func (p *Parser) parsePolygonText(ttype tokenType) (poly orb.Polygon, err error) {
 	poly = make([]orb.Ring, 0)
 	for {
@@ -239,6 +247,7 @@ func (p *Parser) parsePolygonText(ttype tokenType) (poly orb.Polygon, err error)
 	return poly, nil
 }
 
+// parseMultiPolygon parses the remainder of a MULTIPOLYGON, up to the end of input.
 func (p *Parser) parseMultiPolygon() (multi orb.MultiPolygon, err error) {
 	multi = make([]orb.Polygon, 0)
 	t, err := p.scanToken()
@@ -279,6 +288,8 @@ func (p *Parser) parseMultiPolygon() (multi orb.MultiPolygon, err error) {
 	return multi, nil
 }
 
+// parseMultiPolygonText parses comma-separated polygons up to and including the closing ")". ttype is as for
+// parseLineStringText.
 func (p *Parser) parseMultiPolygonText(ttype tokenType) (multi orb.MultiPolygon, err error) {
 	multi = make([]orb.Polygon, 0)
 	for {
@@ -308,6 +319,7 @@ func (p *Parser) parseMultiPolygonText(ttype tokenType) (multi orb.MultiPolygon,
 	return multi, nil
 }
 
+// parseCoord parses two numbers as a point.
 func (p *Parser) parseCoord() (point orb.Point, err error) {
 	t1, err := p.scanToken()
 	if err != nil {
@@ -336,6 +348,7 @@ func (p *Parser) parseCoord() (point orb.Point, err error) {
 	return orb.Point{c1, c2}, nil
 }
 
+// parseCoordDrop1 parses a point followed by one extra (Z or M) value, which is discarded.
 func (p *Parser) parseCoordDrop1() (point orb.Point, err error) {
 	point, err = p.parseCoord()
 	if err != nil {
@@ -354,6 +367,7 @@ func (p *Parser) parseCoordDrop1() (point orb.Point, err error) {
 	return point, nil
 }
 
+// parseCoordDrop2 parses a point followed by two extra (Z and M) values, which are discarded.
 func (p *Parser) parseCoordDrop2() (point orb.Point, err error) {
 	point, err = p.parseCoord()
 	if err != nil {

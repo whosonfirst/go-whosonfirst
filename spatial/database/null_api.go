@@ -11,7 +11,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
-// PointInPolygon performs a point-in-polygon operation to retrieve matching records from the index.
+// PointInPolygon always returns empty results.
 func (db *NullSpatialDatabase) PointInPolygon(context.Context, *orb.Point, ...spatial.Filter) (spr.StandardPlacesResults, error) {
 	return NewNullResults(), nil
 }
@@ -21,12 +21,12 @@ func (db *NullSpatialDatabase) PointInPolygonWithIterator(context.Context, *orb.
 	return func(yield func(spr.StandardPlacesResult, error) bool) {}
 }
 
-// Intersects performs a intersects operation (as in intersecting geometries) to retrieve matching records from the index.
+// Intersects always returns empty results.
 func (db *NullSpatialDatabase) Intersects(context.Context, orb.Geometry, ...spatial.Filter) (spr.StandardPlacesResults, error) {
 	return NewNullResults(), nil
 }
 
-// IntersectsWithIterator performs a intersects operation (as in intersecting geometries) yielding matching records in an iterator.
+// IntersectsWithIterator returns an empty sequence of intersects results.
 func (db *NullSpatialDatabase) IntersectsWithIterator(context.Context, orb.Geometry, ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 	return func(yield func(spr.StandardPlacesResult, error) bool) {}
 }

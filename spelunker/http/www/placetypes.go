@@ -11,26 +11,32 @@ import (
 	wof_http "github.com/whosonfirst/go-whosonfirst/v5/spelunker/http"
 )
 
+// placetypesHandlerVars are the variables passed to the "placetypes" template.
 type placetypesHandlerVars struct {
+	// PageTitle is the title of the page.
 	PageTitle string
-	URIs      *wof_http.URIs
-	Facets    []*spelunker.FacetCount
+	// URIs are the URIs for this Spelunker instance.
+	URIs *wof_http.URIs
+	// Facets are the placetypes and their record counts.
+	Facets []*spelunker.FacetCount
+	// OpenGraph is the OpenGraph metadata for the page.
 	OpenGraph *OpenGraph
 }
 
-// PlacetypesHandlerOptions  defines configuration options for the `PlacetypesHandler` method.
+// PlacetypesHandlerOptions defines configuration options for the `PlacetypesHandler` method.
 type PlacetypesHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
-	// An instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface.
+	// Authenticator is an instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface. It is not currently used.
 	Authenticator auth.Authenticator
-	// An `html/template.Template` instance containing the named template "placetypes".
+	// Templates is an `html/template.Template` instance containing the named template "placetypes".
 	Templates *template.Template
 	// URIs are the `wof_http.URIs` details for this Spelunker instance.
 	URIs *wof_http.URIs
 }
 
-// PlacetypesHandler returns an `http.Handler` instance to display webpage listing all the placetypes in Spelunker index.
+// PlacetypesHandler returns an `http.Handler` instance to display a webpage listing all the placetypes in the Spelunker index.
+// It returns an error if the "placetypes" template can not be found.
 func PlacetypesHandler(opts *PlacetypesHandlerOptions) (http.Handler, error) {
 
 	t := opts.Templates.Lookup("placetypes")

@@ -13,6 +13,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/derivatives/svg"
 )
 
+// maxImageDimension is the largest width or height, in pixels, that FeatureToImage will rasterize.
 const maxImageDimension = 16384
 
 // Options defines options for rendering a feature as an image.

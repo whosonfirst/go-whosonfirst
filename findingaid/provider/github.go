@@ -15,8 +15,11 @@ import (
 
 // GitHubProvider is a Provider that derives sources from the repositories of a GitHub organization.
 type GitHubProvider struct {
+	// Provider is the embedded interface; it is left nil and its methods are implemented by GitHubProvider.
 	Provider
-	org  string
+	// org is the name of the GitHub organization.
+	org string
+	// opts are the options used to filter the organization's repositories.
 	opts *organizations.ListOptions
 }
 

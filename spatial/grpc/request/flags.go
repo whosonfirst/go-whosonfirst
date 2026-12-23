@@ -4,6 +4,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc/spatial"
 )
 
+// existentialIntFlagsToProtobufExistentialFlags converts existential flag integers to protobuf values: 0 is FALSE,
+// 1 is TRUE and anything else is UNKNOWN.
 func existentialIntFlagsToProtobufExistentialFlags(int_flags []int64) []spatial.ExistentialFlag {
 
 	sp_flags := make([]spatial.ExistentialFlag, len(int_flags))
@@ -27,6 +29,8 @@ func existentialIntFlagsToProtobufExistentialFlags(int_flags []int64) []spatial.
 	return sp_flags
 }
 
+// protobufExistentalFlagsToExistentialIntFlags converts protobuf existential flags to integers: FALSE is 0,
+// TRUE is 1 and anything else is -1.
 func protobufExistentalFlagsToExistentialIntFlags(sp_flags []spatial.ExistentialFlag) []int64 {
 
 	int_flags := make([]int64, len(sp_flags))

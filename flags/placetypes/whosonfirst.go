@@ -11,8 +11,8 @@ import (
 	wof_placetypes "github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 )
 
-// placetype_definitions is a local cache of go-whosonfirst-placetypes.Definition instances.
-// It is used in by the NewPlacetypeFlag so we don't have to incur the overhead of populating
+// placetype_definitions is a local cache of placetypes.Definition instances, keyed by definition URI.
+// It is used by NewPlacetypeFlag so we don't have to incur the overhead of populating
 // placetype relationships multiple times.
 var placetype_definitions *sync.Map
 
@@ -29,7 +29,9 @@ func init() {
 		def, err := wof_placetypes.NewDefinition(ctx, def_uri)
 
 		if err != nil {
-			panic(err)
+			// NewPlacetypeFlag will try again and return the error to its caller
+			slog.Error("Failed to load placetype definition", "uri", def_uri, "error", err)
+			return
 		}
 
 		placetype_definitions.Store(def_uri, def)
@@ -38,8 +40,12 @@ func init() {
 
 // PlacetypeFlag is a PlacetypeFlag for a placetype defined in a placetype definition (by default "whosonfirst://").
 type PlacetypeFlag struct {
+	// PlacetypeFlag is the embedded interface; it is left nil and its methods are implemented by the
+	// enclosing struct.
 	flags.PlacetypeFlag
-	pt             *wof_placetypes.WOFPlacetype
+	// pt is the placetype the flag is for.
+	pt *wof_placetypes.WOFPlacetype
+	// definition_uri is the URI of the placetype definition that pt was retrieved from.
 	definition_uri string
 }
 

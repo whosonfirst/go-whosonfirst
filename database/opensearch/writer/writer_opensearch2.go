@@ -31,19 +31,28 @@ func init() {
 // index using the github.com/opensearch-project/opensearch-go/v4 package. "V2" represents OpenSearch v2.x whereas
 // "v4" represents the "opensearch-go/v4" package. I also find it confusing.
 type OpensearchV2Writer struct {
-	wof_writer.Writer // whosonfirst/go-writer.Writer interface
-	DocumentWriter    // whosonfirst/go-whosonfirst-opensearch/writer.DocumentWriter interface
-	client            *opensearchapi.Client
-	index             string
-	indexer           opensearchutil.BulkIndexer
-	index_alt_files   bool
-	prepare_funcs     []document.PrepareDocumentFunc
-	logger            *log.Logger
-	waitGroup         *sync.WaitGroup
+	// Writer is embedded to declare the whosonfirst/go-writer.Writer interface; it is left nil.
+	wof_writer.Writer
+	// DocumentWriter is embedded to declare the DocumentWriter interface; it is left nil.
+	DocumentWriter
+	// client is the OpenSearch API client.
+	client *opensearchapi.Client
+	// index is the name of the OpenSearch index that documents are written to.
+	index string
+	// indexer is the bulk indexer. It is nil when bulk indexing is disabled.
+	indexer opensearchutil.BulkIndexer
+	// index_alt_files signals whether alternate geometry files should be indexed.
+	index_alt_files bool
+	// prepare_funcs are applied, in order, to each document before it is indexed.
+	prepare_funcs []document.PrepareDocumentFunc
+	// logger is the logger assigned by SetLogger. It is not otherwise used.
+	logger *log.Logger
+	// waitGroup tracks pending writes so that Close can wait for them.
+	waitGroup *sync.WaitGroup
 }
 
 // NewOpensearchV2Writer returns a new `OpensearchV2Writer` instance for writing documents to an
-// Opensearch index using the github.com/opensearch-project/opensearch-go/v2 package configured by 'uri' which
+// Opensearch index using the github.com/opensearch-project/opensearch-go/v4 package configured by 'uri' which
 // is expected to take the form of:
 //
 //	opensearch://{OPENSEARCH_HOST}:{OPENSEARCH_PORT}/{OPENSEARCH_INDEX}?{QUERY_PARAMETERS}
@@ -52,13 +61,16 @@ type OpensearchV2Writer struct {
 // Where {QUERY_PARAMETERS} may be one or more of the following:
 //
 //   - `debug` - A boolean value to configure the underlying OpenSearch client to write request and response bodies to STDOUT.
-//   - `insecure` - A boolean value to disable TLS "InsecureSkipVerify" checks (for custom certificate authorities and the like).
+//   - `insecure` - A boolean value to disable TLS certificate verification, by enabling "InsecureSkipVerify" (for custom certificate authorities and the like).
 //   - `require-tls` – A boolean value to ensure that all connections are made over HTTPS even if the OpenSearch port is not 443.
 //   - `username` – The OpenSearch username for authenticated connections.
 //   - `password` – The OpenSearch password for authenticated connections.
-//   - `aws-credentials-uri` – A a valid `aaronland/go-aws-auth` URI used to create a Golang AWS authentication config used to sign requests to an AWS-hosted OpenSearch instance.
-//   - ?bulk-index={BOOLEAN}. If true then writes will be performed using a "bulk indexer". Default is true.
-//   - ?workers={INT}. The number of users to enable for bulk indexing. Default is 10.
+//   - `aws-credentials-uri` – A valid `aaronland/go-aws-auth` URI used to create a Golang AWS authentication config used to sign requests to an AWS-hosted OpenSearch instance.
+//   - `bulk-index` – A boolean value signaling that writes should be performed using a "bulk indexer". Default is true.
+//   - `workers` – The number of workers to use for bulk indexing. Default is 10.
+//   - `index-alt-files` – A boolean value signaling that alternate geometry files should be indexed. Default is false.
+//
+// Documents are prepared with document.PrepareSpelunkerV2Document before being indexed.
 func NewOpensearchV2Writer(ctx context.Context, uri string) (wof_writer.Writer, error) {
 
 	os_client_opts, err := wof_client.ClientOptionsFromURI(ctx, uri)
@@ -172,7 +184,10 @@ func NewOpensearchV2Writer(ctx context.Context, uri string) (wof_writer.Writer, 
 	return wr, nil
 }
 
-// Write copies the content of 'fh' to the Opensearch index defined in `NewOpensearchV2Writer`.
+// Write reads a Who's On First document from r, applies the prepare functions and indexes the result in the
+// Opensearch index defined in `NewOpensearchV2Writer`. The document ID is the `wof:id` value, suffixed with
+// "-{ALT_LABEL}" for alternate geometries, which are skipped unless alternate file indexing is enabled. The
+// path argument is only used in log and error messages. The returned byte count is always 0.
 func (wr *OpensearchV2Writer) Write(ctx context.Context, path string, r io.ReadSeeker) (int64, error) {
 
 	logger := slog.Default()
@@ -324,6 +339,9 @@ func (wr *OpensearchV2Writer) Write(ctx context.Context, path string, r io.ReadS
 	err = wr.indexer.Add(ctx, bulk_item)
 
 	if err != nil {
+		// The item was never queued so neither of its callbacks will be invoked
+		wr.waitGroup.Done()
+
 		logger.Error("Failed to add record to bulk indexer", "error", err)
 		return 0, fmt.Errorf("Failed to add bulk item for %s, %w", path, err)
 	}
@@ -371,13 +389,13 @@ func (wr *OpensearchV2Writer) Flush(ctx context.Context) error {
 	return nil
 }
 
-// SetLogger assigns 'logger' to 'wr'.
+// SetLogger assigns 'logger' to 'wr'. The logger is stored but Write logs using the default slog logger.
 func (wr *OpensearchV2Writer) SetLogger(ctx context.Context, logger *log.Logger) error {
 	wr.logger = logger
 	return nil
 }
 
-// AppendPrepareFunc will append 'fn' to the list of `go-whosonfirst-elasticsearch/document.PrepareDocumentFunc` functions
+// AppendPrepareFunc will append 'fn' to the list of `document.PrepareDocumentFunc` functions
 // to be applied to each document written.
 func (wr *OpensearchV2Writer) AppendPrepareFunc(ctx context.Context, fn document.PrepareDocumentFunc) error {
 	wr.prepare_funcs = append(wr.prepare_funcs, fn)

@@ -19,13 +19,18 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// fileLineWriter is a writer.Writer that appends each record to a file, ensuring it ends with a newline.
 type fileLineWriter struct {
+	// file is the destination for all records.
 	file *os.File
-	mu   sync.Mutex
+	// mu serializes writes to file.
+	mu sync.Mutex
 	// keep_open prevents Close from closing file (for example os.Stdout).
 	keep_open bool
 }
 
+// Write writes the content of 'r' to the file, adding a trailing newline if missing, and returns the number
+// of bytes written. 'path' is ignored.
 func (w *fileLineWriter) Write(ctx context.Context, path string, r io.ReadSeeker) (int64, error) {
 	body, err := io.ReadAll(r)
 	if err != nil {
@@ -48,14 +53,17 @@ func (w *fileLineWriter) Write(ctx context.Context, path string, r io.ReadSeeker
 	return int64(n), nil
 }
 
+// WriterURI returns the name of the underlying file; 'path' is ignored.
 func (w *fileLineWriter) WriterURI(ctx context.Context, path string) string {
 	return w.file.Name()
 }
 
+// Flush is a no-op and returns nil.
 func (w *fileLineWriter) Flush(ctx context.Context) error {
 	return nil
 }
 
+// Close closes the underlying file unless keep_open is true.
 func (w *fileLineWriter) Close(ctx context.Context) error {
 	if w.keep_open {
 		return nil
@@ -63,19 +71,29 @@ func (w *fileLineWriter) Close(ctx context.Context) error {
 	return w.file.Close()
 }
 
+// SetLogger is a no-op and returns nil.
 func (w *fileLineWriter) SetLogger(ctx context.Context, logger *log.Logger) error {
 	return nil
 }
 
+// featureCollectionWriter is a writer.Writer that wraps records in a GeoJSON FeatureCollection.
 type featureCollectionWriter struct {
-	out      io.Writer
+	// out is the destination for the FeatureCollection.
+	out io.Writer
+	// close_fn, if not nil, is called by Close to close out.
 	close_fn func() error
-	mu       sync.Mutex
-	started  bool
-	closed   bool
-	count    int
+	// mu serializes writes to out and guards the fields below.
+	mu sync.Mutex
+	// started is true once the opening of the FeatureCollection has been written.
+	started bool
+	// closed is true once Close has been called.
+	closed bool
+	// count is the number of features written.
+	count int
 }
 
+// Write appends the content of 'r' as the next feature in the collection and returns the number of bytes
+// written, including any surrounding syntax. 'path' is ignored.
 func (w *featureCollectionWriter) Write(ctx context.Context, path string, r io.ReadSeeker) (int64, error) {
 	body, err := io.ReadAll(r)
 	if err != nil {
@@ -114,14 +132,18 @@ func (w *featureCollectionWriter) Write(ctx context.Context, path string, r io.R
 	return total, nil
 }
 
+// WriterURI returns the value of 'path'.
 func (w *featureCollectionWriter) WriterURI(ctx context.Context, path string) string {
 	return path
 }
 
+// Flush is a no-op and returns nil.
 func (w *featureCollectionWriter) Flush(ctx context.Context) error {
 	return nil
 }
 
+// Close terminates the FeatureCollection (writing an empty one if nothing was written) and then calls close_fn,
+// if set. Subsequent calls do nothing.
 func (w *featureCollectionWriter) Close(ctx context.Context) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -153,12 +175,14 @@ func (w *featureCollectionWriter) Close(ctx context.Context) error {
 	return close_err
 }
 
+// SetLogger is a no-op and returns nil.
 func (w *featureCollectionWriter) SetLogger(ctx context.Context, logger *log.Logger) error {
 	return nil
 }
 
 // EmitCommand is the wof.Command that emits Who's On First records.
 type EmitCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by EmitCommand.
 	wof.Command
 }
 
@@ -309,8 +333,6 @@ func (c *EmitCommand) Run(ctx context.Context, args []string) error {
 		IteratorURI:   iterator_uri,
 		IteratorPaths: iter_uris,
 		CallbackFunc:  iterwr_cb,
-		MonitorURI:    "counter://PT60S",
-		MonitorWriter: os.Stderr,
 	}
 
 	err = iterwriter_app.RunWithOptions(ctx, opts)

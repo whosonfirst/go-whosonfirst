@@ -6,7 +6,9 @@ import (
 
 // CustomStringFlag is a CustomFlag whose value is a string; flags match if their strings are equal.
 type CustomStringFlag struct {
+	// CustomFlag is the embedded interface; it is left nil and its methods are implemented by CustomStringFlag.
 	flags.CustomFlag
+	// value is the string value of the flag.
 	value string
 }
 

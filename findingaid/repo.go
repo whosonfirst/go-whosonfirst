@@ -13,11 +13,16 @@ import (
 
 // FindingAidRepo is an internal representation of a WOF-style repository guaranteed to have a unique ID.
 type FindingAidRepo struct {
-	Id   int64
+	// Id is the unique ID assigned to the repository.
+	Id int64
+	// Name is the name of the repository.
 	Name string
 }
 
+// repo_sources maps repository names to their *FindingAidRepo instances.
 var repo_sources *sync.Map
+
+// repo_mu guards the lookup and creation of entries in repo_sources.
 var repo_mu *sync.RWMutex
 
 func init() {

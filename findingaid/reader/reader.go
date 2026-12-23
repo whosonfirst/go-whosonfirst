@@ -19,15 +19,17 @@ const WHOSONFIRST_DATA_TEMPLATE string = "https://raw.githubusercontent.com/whos
 
 // findingaid is a struct defining a resolver.Resolver and *uritemplates.UriTemplate pair
 type findingaid struct {
-	// A resolver.Resolver instance used to derive the Who's On First repository name for an ID.
+	// resolver is the resolver.Resolver instance used to derive the Who's On First repository name for an ID.
 	resolver resolver.Resolver
-	// A compiled `uritemplates.UriTemplate` to use resolving Who's On First finding aid URIs.
+	// template is the compiled `uritemplates.UriTemplate` expanded with a {repo} value to derive reader URIs.
 	template *uritemplates.UriTemplate
 }
 
 // FindingAidReader implements the `whosonfirst/go-reader` interface for use with Who's On First finding aids.
 type FindingAidReader struct {
+	// Reader is the embedded interface; it is left nil and its methods are implemented by FindingAidReader.
 	wof_reader.Reader
+	// findingaids are the resolver and template pairs, tried in order.
 	findingaids []*findingaid
 }
 
@@ -37,7 +39,16 @@ func init() {
 }
 
 // NewFindingAidReader will return a new `whosonfirst/go-reader.Reader` instance for reading Who's On First
-// documents by first resolving a URL using a Who's On First finding aid.
+// documents by first resolving a URL using a Who's On First finding aid. 'uri' takes one of these forms:
+//
+//	findingaid://{RESOLVER_SCHEME}/{PATH}?{QUERY}&template={TEMPLATE}
+//	findingaid://{http|https}/{HOST}/{PATH}?{QUERY}&template={TEMPLATE}
+//	findingaid://multi?resolver={RESOLVER_URI}&resolver={RESOLVER_URI}
+//
+// In the first form {PATH} (without its leading slash) becomes the host of the resolver URI, and in the second
+// {HOST} and {PATH} become its host and path. In both, {QUERY} is passed to the resolver. {TEMPLATE} is an
+// optional URI template with a {repo} variable, used to derive reader URIs; it defaults to WHOSONFIRST_DATA_TEMPLATE.
+// In the third form each {RESOLVER_URI} is a resolver URI, optionally with its own ?template= parameter.
 func NewFindingAidReader(ctx context.Context, uri string) (wof_reader.Reader, error) {
 
 	u, err := url.Parse(uri)
@@ -142,7 +153,7 @@ func (r *FindingAidReader) Read(ctx context.Context, uri string) (io.ReadSeekClo
 	return fh, nil
 }
 
-// ReaderURI returns final URI resolved by `uri` for this reader.
+// ReaderURI returns `uri` unchanged; it does not consult the finding aid.
 func (r *FindingAidReader) ReaderURI(ctx context.Context, uri string) string {
 	return uri
 }
@@ -166,8 +177,9 @@ func (r *FindingAidReader) getReaderAndPath(ctx context.Context, uri string) (wo
 	return new_r, rel_path, nil
 }
 
-// getReaderAndPath returns a new `whosonfirst/go-reader.Reader` URI, and the relative path,
-// to use for reading documents resolved by `uri`.
+// getReaderURIAndPath returns the `whosonfirst/go-reader.Reader` URI, and the relative path,
+// to use for reading documents resolved by `uri`. Finding aids are tried in order, skipping those whose
+// resolver returns resolver.ErrNotFound; any other error is returned immediately.
 func (r *FindingAidReader) getReaderURIAndPath(ctx context.Context, uri string) (string, string, error) {
 
 	// TBD: cache this?
@@ -223,6 +235,8 @@ func (r *FindingAidReader) getReaderURIAndPath(ctx context.Context, uri string) 
 	return "", "", fmt.Errorf("Failed to derive repo, no findingaid matches")
 }
 
+// deriveResolverAndTemplate creates the resolver and URI template described by the findingaid:// URI 'uri'
+// (see NewFindingAidReader).
 func deriveResolverAndTemplate(ctx context.Context, uri string) (resolver.Resolver, *uritemplates.UriTemplate, error) {
 
 	u, err := url.Parse(uri)

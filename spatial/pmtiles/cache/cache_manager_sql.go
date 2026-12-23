@@ -18,6 +18,7 @@ func init() {
 
 // SQLFeaturesTable is the database_sql.Table used to store cached features.
 type SQLFeaturesTable struct {
+	// Table is embedded to satisfy the interface; it is never set.
 	database_sql.Table
 }
 
@@ -48,13 +49,17 @@ func (t *SQLFeaturesTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.
 
 // SQLCacheManager is a CacheManager that stores features in a SQL database.
 type SQLCacheManager struct {
+	// feature_collection is the database connection holding the "features" table.
 	feature_collection *sql.DB
-	is_tmp             bool
-	tmp_path           string
+	// is_tmp is true if the database is a temporary file.
+	is_tmp bool
+	// tmp_path is the path of the temporary database file, if any.
+	tmp_path string
 }
 
-// SQLCacheManagerOptions defines options for a SQLCacheManager.
+// SQLCacheManagerOptions defines options for a SQLCacheManager. It is not currently used.
 type SQLCacheManagerOptions struct {
+	// FeatureCollection is the database connection used to store features.
 	FeatureCollection *sql.DB
 }
 

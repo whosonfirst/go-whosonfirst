@@ -8,6 +8,7 @@ import (
 
 // WhosOnFirstExporter is an Exporter that exports records using the standard Who's On First [Export] function.
 type WhosOnFirstExporter struct {
+	// Exporter is the embedded interface; it is not set.
 	Exporter
 }
 

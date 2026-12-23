@@ -8,6 +8,7 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// as_geojson is the value of the -geojson flag.
 var as_geojson bool
 
 // DefaultFlagSet returns the flag.FlagSet for the "label-centroid" command.

@@ -21,12 +21,14 @@ import (
 )
 
 // please move all the BelongsToResult and BelongsToResultSet stuff
-// in to a proper re-usalbe package (20180814/thisisaaronland)
+// in to a proper re-usable package (20180814/thisisaaronland)
 
 // BelongsToResultSet is a collection of BelongsToResult records. AddResult is safe for concurrent use.
 type BelongsToResultSet struct {
+	// results are the collected results.
 	results []*BelongsToResult
-	mu      *sync.RWMutex
+	// mu guards appends to results in AddResult.
+	mu *sync.RWMutex
 }
 
 // NewBelongsToResultSet returns a new, empty BelongsToResultSet. The returned error is always nil.
@@ -164,11 +166,16 @@ func (rs *BelongsToResultSet) AsCSV(wr io.Writer, header bool) error {
 
 // BelongsToResult is a single record found to belong to the record identified by BelongsToId.
 type BelongsToResult struct {
-	BelongsToId int64  `json:"belongs_to"`
-	Id          int64  `json:"id"`
-	ParentId    int64  `json:"parent_id"`
-	Placetype   string `json:"placetype"`
-	Label       string `json:"label"`
+	// BelongsToId is the ID of the record that was travelled from.
+	BelongsToId int64 `json:"belongs_to"`
+	// Id is the ID of the matching record.
+	Id int64 `json:"id"`
+	// ParentId is the parent ID of the matching record.
+	ParentId int64 `json:"parent_id"`
+	// Placetype is the placetype of the matching record.
+	Placetype string `json:"placetype"`
+	// Label is the name of the matching record.
+	Label string `json:"label"`
 }
 
 // ToCSVHeader returns the column names matching the rows returned by ToCSVRow. The returned error is always nil.

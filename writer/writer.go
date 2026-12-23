@@ -13,7 +13,8 @@ import (
 	go_writer "github.com/whosonfirst/go-writer/v3"
 )
 
-// WriteFeature will serialize and write 'f' using 'wr' using a default `whosonfirst/go-whosonfirst/v5-export/v2.Exporter` instance.
+// WriteFeature serializes 'f', exports it with the default "whosonfirst://" `export.Exporter` and writes it using 'wr'.
+// It returns the record's wof:id, or -1 and an error.
 func WriteFeature(ctx context.Context, wr go_writer.Writer, f *geojson.Feature) (int64, error) {
 
 	body, err := f.MarshalJSON()
@@ -25,7 +26,8 @@ func WriteFeature(ctx context.Context, wr go_writer.Writer, f *geojson.Feature) 
 	return WriteBytes(ctx, wr, body)
 }
 
-// WriteFeatureWithExporter will serialize and write 'f' using 'wr' using a custom `whosonfirst/go-whosonfirst/v5-export/v2.Exporter` instance.
+// WriteFeatureWithExporter serializes 'f', exports it with the custom `export.Exporter` 'ex' and writes it using 'wr'.
+// It returns the record's wof:id, or -1 and an error.
 func WriteFeatureWithExporter(ctx context.Context, wr go_writer.Writer, ex export.Exporter, f *geojson.Feature) (int64, error) {
 
 	body, err := f.MarshalJSON()
@@ -37,7 +39,8 @@ func WriteFeatureWithExporter(ctx context.Context, wr go_writer.Writer, ex expor
 	return WriteBytesWithExporter(ctx, wr, ex, body)
 }
 
-// WriteBytes will write 'body' using 'wr' using a default `whosonfirst/go-whosonfirst/v5-export/v2.Exporter` instance.
+// WriteBytes exports 'body' with the default "whosonfirst://" `export.Exporter` and writes it using 'wr'.
+// It returns the record's wof:id, or -1 and an error.
 func WriteBytes(ctx context.Context, wr go_writer.Writer, body []byte) (int64, error) {
 
 	ex, err := export.NewExporter(ctx, "whosonfirst://")
@@ -49,7 +52,9 @@ func WriteBytes(ctx context.Context, wr go_writer.Writer, body []byte) (int64, e
 	return WriteBytesWithExporter(ctx, wr, ex, body)
 }
 
-// WriteBytesWithExporter will write 'body' using 'wr' using a custom `whosonfirst/go-whosonfirst/v5/export.Exporter` instance.
+// WriteBytesWithExporter exports 'body' with the custom `export.Exporter` 'ex' and writes the result using 'wr', to the
+// relative path derived from its wof:id (and src:alt_label for alternate geometries). It returns the record's wof:id,
+// or -1 and an error.
 func WriteBytesWithExporter(ctx context.Context, wr go_writer.Writer, ex export.Exporter, body []byte) (int64, error) {
 
 	_, body, err := ex.Export(ctx, body)

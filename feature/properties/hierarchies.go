@@ -34,7 +34,7 @@ func Hierarchies(body []byte) []map[string]int64 {
 	return hierarchies
 }
 
-// MergeHierarchies returns the unique set of hierarchies defined in 'features'.
+// MergeHierarchies returns the unique set of hierarchies defined in 'features', in no particular order.
 func MergeHierarchies(features ...[]byte) ([]map[string]int64, error) {
 
 	tmp := make(map[string]map[string]int64)

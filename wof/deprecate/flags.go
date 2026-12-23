@@ -8,8 +8,13 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// superseded_by_id is the value of the -superseded-by-id flag; -1 means none.
 var superseded_by_id int64
+
+// superseded_by_reader_uri is the value of the -superseded-by-reader-uri flag.
 var superseded_by_reader_uri string
+
+// superseded_by_writer_uri is the value of the -superseded-by-writer-uri flag.
 var superseded_by_writer_uri string
 
 // DefaultFlagSet returns the flag.FlagSet for the "deprecate" command.

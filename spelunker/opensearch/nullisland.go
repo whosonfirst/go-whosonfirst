@@ -10,14 +10,14 @@ import (
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
-// VisitingNullIsland retrieves the list of records that are "visiting Null Island" (have a latitude, longitude value of "0.0, 0.0" in an OpenSearchSpelunker index.
+// VisitingNullIsland retrieves the list of records that are "visiting Null Island" (have a latitude, longitude value of "0.0, 0.0") in an OpenSearchSpelunker index.
 func (s *OpenSearchSpelunker) VisitingNullIsland(ctx context.Context, pg_opts pagination.Options, filters []spelunker.Filter) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	q := s.visitingNullIslandQuery(filters)
 	return s.searchPaginated(ctx, pg_opts, q)
 }
 
-// VisitingNullIslandFaceted retrieves faceted properties for records that are "visiting Null Island" (have a latitude, longitude value of "0.0, 0.0" in an OpenSearchSpelunker index.
+// VisitingNullIslandFaceted retrieves faceted properties for records that are "visiting Null Island" (have a latitude, longitude value of "0.0, 0.0") in an OpenSearchSpelunker index.
 func (s *OpenSearchSpelunker) VisitingNullIslandFaceted(ctx context.Context, filters []spelunker.Filter, facets []*spelunker.Facet) ([]*spelunker.Faceting, error) {
 
 	q := s.visitingNullIslandFacetedQuery(filters, facets)

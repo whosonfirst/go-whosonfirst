@@ -13,6 +13,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker/http/www"
 )
 
+// robotsTxtHandlerFunc returns the handler for /robots.txt.
 func robotsTxtHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	t, err := text.LoadTemplates(ctx)
@@ -29,6 +30,7 @@ func robotsTxtHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return www.RobotsTxtHandler(opts)
 }
 
+// staticHandlerFunc returns the handler serving static assets.
 func staticHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	http_fs := http.FS(run_options.StaticAssets)
@@ -37,6 +39,8 @@ func staticHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return http.StripPrefix(run_options.URIs.Static, fs_handler), nil
 }
 
+// urisJSHandlerFunc returns the handler for the JavaScript file describing the application URIs,
+// running the web setup first if necessary.
 func urisJSHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupWWWOnce.Do(setupWWW)
@@ -60,6 +64,8 @@ func urisJSHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return www.URIsJSHandler(opts)
 }
 
+// openSearchHandlerFunc returns the handler for the OpenSearch (browser search plugin) description document,
+// running the web setup first if necessary.
 func openSearchHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupWWWOnce.Do(setupWWW)
@@ -99,6 +105,7 @@ func openSearchHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return opensearch_http.OpenSearchHandler(desc)
 }
 
+// indexHandlerFunc returns the home page handler, running the web setup first if necessary.
 func indexHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupWWWOnce.Do(setupWWW)
@@ -119,6 +126,7 @@ func indexHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return www.TemplateHandler(opts)
 }
 
+// aboutHandlerFunc returns the "about" page handler, running the web setup first if necessary.
 func aboutHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupWWWOnce.Do(setupWWW)
@@ -139,6 +147,7 @@ func aboutHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return www.TemplateHandler(opts)
 }
 
+// descendantsHandlerFunc returns the descendants page handler, running the web setup first if necessary.
 func descendantsHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupWWWOnce.Do(setupWWW)
@@ -158,6 +167,7 @@ func descendantsHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return www.DescendantsHandler(opts)
 }
 
+// recentHandlerFunc returns the recently updated records page handler, running the web setup first if necessary.
 func recentHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupWWWOnce.Do(setupWWW)
@@ -177,6 +187,7 @@ func recentHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return www.RecentHandler(opts)
 }
 
+// idHandlerFunc returns the handler for individual record pages, running the web setup first if necessary.
 func idHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupWWWOnce.Do(setupWWW)
@@ -196,6 +207,7 @@ func idHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return www.IdHandler(opts)
 }
 
+// placetypesHandlerFunc returns the placetypes listing page handler, running the web setup first if necessary.
 func placetypesHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupWWWOnce.Do(setupWWW)
@@ -215,6 +227,7 @@ func placetypesHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return www.PlacetypesHandler(opts)
 }
 
+// hasPlacetypeHandlerFunc returns the handler listing records of a given placetype, running the web setup first if necessary.
 func hasPlacetypeHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupWWWOnce.Do(setupWWW)
@@ -234,6 +247,7 @@ func hasPlacetypeHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return www.HasPlacetypeHandler(opts)
 }
 
+// hasConcordanceHandlerFunc returns the handler listing records with a given concordance, running the web setup first if necessary.
 func hasConcordanceHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupWWWOnce.Do(setupWWW)
@@ -253,6 +267,7 @@ func hasConcordanceHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return www.HasConcordanceHandler(opts)
 }
 
+// concordancesHandlerFunc returns the concordances listing page handler, running the web setup first if necessary.
 func concordancesHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupWWWOnce.Do(setupWWW)
@@ -272,6 +287,7 @@ func concordancesHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return www.ConcordancesHandler(opts)
 }
 
+// searchHandlerFunc returns the search page handler, running the web setup first if necessary.
 func searchHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupWWWOnce.Do(setupWWW)
@@ -291,6 +307,7 @@ func searchHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return www.SearchHandler(opts)
 }
 
+// nullIslandHandlerFunc returns the handler listing "null island" records, running the web setup first if necessary.
 func nullIslandHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupWWWOnce.Do(setupWWW)
@@ -310,6 +327,8 @@ func nullIslandHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return www.NullIslandHandler(opts)
 }
 
+// mapConfigHandlers derives the map configuration from the map flags. It returns the map config handler and,
+// if the configuration requires one, a tile handler and the URL to serve it on (otherwise nil and "").
 func mapConfigHandlers(ctx context.Context) (http.Handler, http.Handler, string, error) {
 
 	opts := &maps.AssignMapConfigHandlerOptions{

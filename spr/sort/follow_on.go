@@ -13,8 +13,12 @@ type ApplyFollowOnSortersKeyFunc func(context.Context, spr.StandardPlacesResult)
 // ApplyFollowOnSorters groups consecutive 'results' with the same 'key_func' key and sorts each group using the first of
 // 'follow_on_sorters' (passing the remaining sorters along to it), returning the concatenated results. 'results' should
 // already be ordered so that results sharing a key are adjacent, and at least one sorter must be provided.
-// It returns an error if 'key_func' or a sorter fails.
+// It returns an error if no sorter is provided or if 'key_func' or a sorter fails.
 func ApplyFollowOnSorters(ctx context.Context, results []spr.StandardPlacesResult, key_func ApplyFollowOnSortersKeyFunc, follow_on_sorters ...Sorter) ([]spr.StandardPlacesResult, error) {
+
+	if len(follow_on_sorters) == 0 {
+		return nil, fmt.Errorf("At least one follow-on sorter is required")
+	}
 
 	next_sorter := follow_on_sorters[0]
 	other_sorters := follow_on_sorters[1:]

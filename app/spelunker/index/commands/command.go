@@ -8,7 +8,9 @@ import (
 	"github.com/aaronland/go-roster/v2"
 )
 
+// Command is a wof-spelunker-index subcommand.
 type Command interface {
+	// Run executes the command with the supplied command line arguments.
 	Run(context.Context, []string) error
 }
 

@@ -8,7 +8,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
-// ValidateEDTF returns an error if the inception or cessation date, or the deprecated date when present, is not a valid EDTF string. The unknown value ("..") is accepted.
+// ValidateEDTF returns an error if the inception or cessation date, or the deprecated date when present, is not a valid EDTF string. The unknown value (an empty string, also assumed for a missing property) is accepted.
 func ValidateEDTF(body []byte) error {
 
 	var err error
@@ -41,6 +41,7 @@ func ValidateEDTF(body []byte) error {
 	return nil
 }
 
+// validateEDTFString returns an error if 'edtf_str' is neither edtf.UNKNOWN nor a parseable EDTF string.
 func validateEDTFString(edtf_str string) error {
 
 	if edtf_str == edtf.UNKNOWN {

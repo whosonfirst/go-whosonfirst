@@ -14,6 +14,7 @@ func init() {
 
 // NameSorter implements the `Sorter` interface to sort results alphabetically by name.
 type NameSorter struct {
+	// Sorter is embedded to declare the interface; it is left nil.
 	Sorter
 }
 

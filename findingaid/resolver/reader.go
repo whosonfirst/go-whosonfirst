@@ -13,8 +13,11 @@ import (
 
 // ReaderResolver implements the `Resolver` interface for data that can be resolved using a whosonfirst/go-reader.Reader instance.
 type ReaderResolver struct {
+	// Resolver is the embedded interface; it is left nil and its methods are implemented by ReaderResolver.
 	Resolver
-	reader   reader.Reader
+	// reader is used to read the document for an ID.
+	reader reader.Reader
+	// strategy determines how an ID is expanded to a path: "fname" or "uri".
 	strategy string
 }
 
@@ -31,10 +34,10 @@ func init() {
 //
 // Where:
 //   - {READER_URI} is a valid whosonfirst/go-reader.Reader URI
-//   - {STRATEGY} is a string describing the strategy use to expand the 'id' parameter passed to the
-//     `GetRepo` method to a URI. Valid options are:
-//     ** 'fname' which will expand '101736545' to '101736545.geojson' (default)
-//     ** 'uri' which will expand '101736545' to '101/736/545/101736545.geojson'
+//   - {STRATEGY} is a string describing the strategy used to expand the 'id' parameter passed to the
+//     `GetRepo` method to a URI. Valid options are 'fname' (the default), which will expand '101736545' to
+//     '101736545.geojson', and 'uri', which will expand '101736545' to '101/736/545/101736545.geojson'.
+//     Other values are only rejected when `GetRepo` is called.
 func NewReaderResolver(ctx context.Context, uri string) (Resolver, error) {
 
 	u, err := url.Parse(uri)

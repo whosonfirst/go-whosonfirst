@@ -10,13 +10,20 @@ import (
 
 // RunOptions defines options for the fetch application.
 type RunOptions struct {
-	ReaderURI  string
-	WriterURI  string
-	Retries    int
+	// ReaderURI is the reader URI that records are fetched from.
+	ReaderURI string
+	// WriterURI is the writer URI that records are written to.
+	WriterURI string
+	// Retries is the maximum number of attempts to fetch a record.
+	Retries int
+	// MaxClients is the maximum number of concurrent requests.
 	MaxClients int
-	BelongsTo  []string
-	IDs        []int64
-	Verbose    bool
+	// BelongsTo lists the ancestor placetypes to also fetch, or "all".
+	BelongsTo []string
+	// IDs are the Who's On First IDs to fetch.
+	IDs []int64
+	// Verbose enables debug logging.
+	Verbose bool
 }
 
 // DeriveRunOptionsFromFlagSet parses fs, applies OFFLINE-prefixed environment variables to its flags

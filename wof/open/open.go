@@ -20,6 +20,7 @@ type RunOptions struct {
 
 // OpenCommand is the wof.Command that opens records in an editor.
 type OpenCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by OpenCommand.
 	wof.Command
 }
 
@@ -79,6 +80,8 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	return nil
 }
 
+// open runs the shell command 'editor' with 'path' as its argument, connected to the standard streams of the
+// current process.
 func open(editor string, path string) error {
 
 	// 'path' is passed as a positional argument (not interpolated into the script) so that shell

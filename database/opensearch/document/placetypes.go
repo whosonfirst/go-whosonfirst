@@ -11,11 +11,13 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 )
 
-// AppendPlacetypeDetails appends addition properties related to the `wof:placetype` and `wof:placetype_alt` properties in a Who's On First record.
+// AppendPlacetypeDetails appends additional properties related to the `wof:placetype` and `wof:placetype_alt` properties in a Who's On First record.
 // Specifically:
 //
 //   - The unique placetype ID for a placetype
 //   - The set of string names (including "alternate" placetypes) associated with a placetype
+//
+// An error is returned if `wof:placetype` is missing. If it is not a valid placetype the body is returned unchanged.
 func AppendPlacetypeDetails(ctx context.Context, body []byte) ([]byte, error) {
 
 	root := gjson.ParseBytes(body)

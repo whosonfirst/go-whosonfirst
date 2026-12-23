@@ -6,6 +6,7 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// exporter_uri is the value of the -exporter-uri flag, used to create the export.Exporter.
 var exporter_uri string
 
 // DefaultFlagSet returns a new flag set defining the flags used by the export application.

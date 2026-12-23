@@ -18,18 +18,30 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker/http/templates/html"
 )
 
+// RunOptions defines options for the Spelunker web application.
 type RunOptions struct {
-	ServerURI         string                            `json:"server_uri"`
-	SpelunkerURI      string                            `json:"spelunker_uri"`
-	AuthenticatorURI  string                            `json:"authenticator_uri"`
-	URIs              *wof_http.URIs                    `json:"uris"`
-	HTMLTemplates     []io_fs.FS                        `json:"templates,omitemtpy"`
-	HTMLTemplateFuncs html_template.FuncMap             `json:"template_funcs,omitempty"`
-	StaticAssets      io_fs.FS                          `json:"static_assets,omitempty"`
-	CustomHandlers    map[string]route.RouteHandlerFunc `json:"custom_handlers,omitempty"`
-	Verbose           bool                              `json:"verbose"`
+	// ServerURI is the aaronland/go-http/v5/server.Server URI used to listen for requests.
+	ServerURI string `json:"server_uri"`
+	// SpelunkerURI is the URI of the underlying Spelunker database.
+	SpelunkerURI string `json:"spelunker_uri"`
+	// AuthenticatorURI is the aaronland/go-http/v5/auth.Authenticator URI used by the web handlers.
+	AuthenticatorURI string `json:"authenticator_uri"`
+	// URIs are the paths that handlers are registered on.
+	URIs *wof_http.URIs `json:"uris"`
+	// HTMLTemplates are the filesystems whose "*.html" files are parsed as templates.
+	HTMLTemplates []io_fs.FS `json:"templates,omitemtpy"`
+	// HTMLTemplateFuncs are the functions available to HTML templates.
+	HTMLTemplateFuncs html_template.FuncMap `json:"template_funcs,omitempty"`
+	// StaticAssets is the filesystem of static files served by the application.
+	StaticAssets io_fs.FS `json:"static_assets,omitempty"`
+	// CustomHandlers maps paths to additional handlers. It is not currently used by RunWithOptions.
+	CustomHandlers map[string]route.RouteHandlerFunc `json:"custom_handlers,omitempty"`
+	// Verbose enables debug logging.
+	Verbose bool `json:"verbose"`
 }
 
+// Clone returns a copy of o, or an error if copying fails. HTMLTemplates, HTMLTemplateFuncs and StaticAssets
+// are shared with o rather than deep copied.
 func (o *RunOptions) Clone() (*RunOptions, error) {
 
 	v, err := copystructure.Copy(o)
@@ -50,6 +62,8 @@ func (o *RunOptions) Clone() (*RunOptions, error) {
 	return new_opts, nil
 }
 
+// RunOptionsFromFlagSet parses fs, applies SPELUNKER-prefixed environment variables to its flags
+// and returns a RunOptions derived from the result.
 func RunOptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, error) {
 
 	flagset.Parse(fs)
@@ -63,6 +77,9 @@ func RunOptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, 
 	return RunOptionsFromParsedFlags(ctx)
 }
 
+// RunOptionsFromParsedFlags returns a RunOptions derived from the already-parsed package level flag values,
+// using the default URIs, templates and static assets. It also updates the package level root_url and uris_table
+// variables. args are ignored. It returns an error if the root URL can't be parsed.
 func RunOptionsFromParsedFlags(ctx context.Context, args ...string) (*RunOptions, error) {
 
 	if root_url == "" {

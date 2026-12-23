@@ -45,6 +45,8 @@ func main() {
 	}
 }
 
+// compileSpec reads the ".json" placetype definitions from iterator_source and returns them keyed by ID,
+// with parent names replaced by parent IDs. It returns an error if a parent is unknown.
 func compileSpec(ctx context.Context, iterator_uri string, iterator_source string) (map[string]*placetypes.WOFPlacetype, error) {
 
 	parent_map := new(sync.Map)

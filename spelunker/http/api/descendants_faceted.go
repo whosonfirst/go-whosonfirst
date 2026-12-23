@@ -15,13 +15,14 @@ import (
 
 // DescendantsFacetedHandlerOptions defines options for invoking the `DescendantsFacetedHandler` method.
 type DescendantsFacetedHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
 	// TBD...
 	// Authenticator auth.Authenticator
 }
 
-// HasConcordanceFacetedHandler returns an `http.Handler` for returning faceted results for a descendants of a given Who's On First record.
+// DescendantsFacetedHandler returns an `http.Handler` for returning faceted results for the descendants of a given Who's On First record.
+// The "facet" query parameter is required.
 func DescendantsFacetedHandler(opts *DescendantsFacetedHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

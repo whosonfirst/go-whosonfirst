@@ -1,3 +1,4 @@
+// Package http provides common code for the Spelunker web application and its HTTP handlers.
 package http
 
 import (
@@ -77,7 +78,7 @@ type URIs struct {
 	RecentFaceted string `json:"recent_faceted"`
 	// SearchFaceted defines the URI for the API endpoint to return faceted results for a search query.
 	SearchFaceted string `json:"search_faceted"`
-	// Select defines the URIs to emit specific properties in a Who's On First record.
+	// Select defines the URI to emit specific properties in a Who's On First record.
 	Select string `json:"select"`
 	// SelectAlt defines zero or more URIs for alternate API endpoints to emit specific properties in a Who's On First record.
 	SelectAlt []string `json:"select_alt"`
@@ -87,11 +88,11 @@ type URIs struct {
 	SPRAlt []string `json:"spr_alt"`
 	// SVG defines the URI to render a Who's On First record as an SVG document.
 	SVG string `json:"svg"`
-	// SVGAlt defines zero or more URIs for alternate API endpoints to a Who's On First record as an SVG document.
+	// SVGAlt defines zero or more URIs for alternate API endpoints to render a Who's On First record as an SVG document.
 	SVGAlt []string `json:"svg_alt"`
 	// WKT defines the URI to render a Who's On First record's geometry property as "well-known text" (WKT).
 	WKT string `json:"wkt"`
-	// WKTAlt defines zero or more URIs for alternate API endpoints to a Who's On First record's geometry property as "well-known text" (WKT).
+	// WKTAlt defines zero or more URIs for alternate API endpoints to render a Who's On First record's geometry property as "well-known text" (WKT).
 	WKTAlt []string `json:"wkt_alt"`
 
 	// RootURL defines the root URL (inclusive of scheme, host and port details) for the Spelunker.
@@ -179,7 +180,8 @@ func DefaultURIs() *URIs {
 	return uris_table
 }
 
-// Abs returns the fully-qualified URI for 'path'.
+// Abs returns the fully-qualified URI for 'path' using the scheme and host of `RootURL`. Any path
+// component of `RootURL` is ignored.
 func (uris_table *URIs) Abs(path string) (string, error) {
 
 	root_u, err := url.Parse(uris_table.RootURL)
@@ -196,40 +198,49 @@ func (uris_table *URIs) Abs(path string) (string, error) {
 	return this_u.String(), nil
 }
 
+// URIForIdSimple returns 'uri' with "{id}" replaced by 'id'.
 func URIForIdSimple(uri string, id int64) string {
 	id_uri := replaceAll(uri, "{id}", id)
 	return uriWithFilters(id_uri, nil, nil)
 }
 
+// URIForId returns 'uri' with "{id}" replaced by 'id' and query parameters for 'filters' and 'facets'.
+// Only one "facet" parameter (the last facet) is assigned. "#" is returned if the URI can not be parsed.
 func URIForId(uri string, id int64, filters []spelunker.Filter, facets []spelunker.Facet) string {
 
 	id_uri := replaceAll(uri, "{id}", id)
 	return uriWithFilters(id_uri, filters, facets)
 }
 
+// URIForPlacetype returns 'uri' with "{placetype}" replaced by 'pt' and query parameters for 'filters' and 'facets'.
 func URIForPlacetype(uri string, pt string, filters []spelunker.Filter, facets []spelunker.Facet) string {
 
 	pt_uri := replaceAll(uri, "{placetype}", pt)
 	return uriWithFilters(pt_uri, filters, facets)
 }
 
+// URIForRecentSimple returns 'uri' with "{duration}" replaced by 'd'.
 func URIForRecentSimple(uri string, d string) string {
 	r_uri := replaceAll(uri, "{duration}", d)
 	return uriWithFilters(r_uri, nil, nil)
 }
 
+// URIForRecent returns 'uri' with "{duration}" replaced by 'd' and query parameters for 'filters' and 'facets'.
 func URIForRecent(uri string, d string, filters []spelunker.Filter, facets []spelunker.Facet) string {
 
 	r_uri := replaceAll(uri, "{duration}", d)
 	return uriWithFilters(r_uri, filters, facets)
 }
 
+// URIForConcordanceNS returns 'uri' with "{namespace}" replaced by 'ns' and query parameters for 'filters' and 'facets'.
 func URIForConcordanceNS(uri string, ns string, filters []spelunker.Filter, facets []spelunker.Facet) string {
 
 	c_uri := replaceAll(uri, "{namespace}", ns)
 	return uriWithFilters(c_uri, filters, facets)
 }
 
+// URIForConcordanceNSPred returns 'uri' with "{namespace}" and "{predicate}" replaced by 'ns' and 'pred', and
+// query parameters for 'filters' and 'facets'.
 func URIForConcordanceNSPred(uri string, ns string, pred string, filters []spelunker.Filter, facets []spelunker.Facet) string {
 
 	c_uri := uri
@@ -239,6 +250,8 @@ func URIForConcordanceNSPred(uri string, ns string, pred string, filters []spelu
 	return uriWithFilters(c_uri, filters, facets)
 }
 
+// URIForConcordanceTriple returns 'uri' with "{namespace}", "{predicate}" and "{value}" replaced by 'ns',
+// 'pred' and 'value', and query parameters for 'filters' and 'facets'.
 func URIForConcordanceTriple(uri string, ns string, pred string, value any, filters []spelunker.Filter, facets []spelunker.Facet) string {
 
 	c_uri := uri
@@ -249,6 +262,8 @@ func URIForConcordanceTriple(uri string, ns string, pred string, value any, filt
 	return uriWithFilters(c_uri, filters, facets)
 }
 
+// URIForSearch returns 'uri' with the "q" query parameter set to 'query', and query parameters for
+// 'filters' and 'facets'. 'uri' must be parseable as a URL.
 func URIForSearch(uri string, query string, filters []spelunker.Filter, facets []spelunker.Facet) string {
 
 	u, _ := url.Parse(uri)
@@ -260,11 +275,14 @@ func URIForSearch(uri string, query string, filters []spelunker.Filter, facets [
 	return uriWithFilters(u.String(), filters, facets)
 }
 
+// URIForNullIsland returns 'uri' with query parameters for 'filters' and 'facets'.
 func URIForNullIsland(uri string, filters []spelunker.Filter, facets []spelunker.Facet) string {
 
 	return uriWithFilters(uri, filters, facets)
 }
 
+// uriWithFilters returns 'uri' with a "{SCHEME}={VALUE}" query parameter for each filter and a "facet"
+// parameter for the last of 'facets', or "#" if 'uri' can not be parsed.
 func uriWithFilters(uri string, filters []spelunker.Filter, facets []spelunker.Facet) string {
 
 	u, err := url.Parse(uri)
@@ -298,31 +316,60 @@ func replaceAll(input string, pattern string, value any) string {
 	return strings.Replace(input, pattern, str_value, -1)
 }
 
+// applyPrefix prepends 'prefix' to each non-empty URI in 'u' that does not already have it, including the
+// URIs in `[]string` fields.
 func (u *URIs) applyPrefix(prefix string) error {
 
-	val := reflect.ValueOf(*u)
+	val := reflect.ValueOf(u).Elem()
 
 	for i := 0; i < val.NumField(); i++ {
 
 		field := val.Field(i)
-		v := field.String()
 
-		if v == "" {
-			continue
+		switch field.Kind() {
+		case reflect.String:
+
+			err := applyPrefixToValue(field, prefix)
+
+			if err != nil {
+				return err
+			}
+
+		case reflect.Slice:
+
+			for j := 0; j < field.Len(); j++ {
+
+				err := applyPrefixToValue(field.Index(j), prefix)
+
+				if err != nil {
+					return err
+				}
+			}
 		}
-
-		if strings.HasPrefix(v, prefix) {
-			continue
-		}
-
-		new_v, err := url.JoinPath(prefix, v)
-
-		if err != nil {
-			return fmt.Errorf("Failed to assign prefix to %s, %w", v, err)
-		}
-
-		reflect.ValueOf(u).Elem().Field(i).SetString(new_v)
 	}
 
+	return nil
+}
+
+// applyPrefixToValue prepends 'prefix' to the string held by 'value', unless it is empty or already has it.
+func applyPrefixToValue(value reflect.Value, prefix string) error {
+
+	v := value.String()
+
+	if v == "" {
+		return nil
+	}
+
+	if strings.HasPrefix(v, prefix) {
+		return nil
+	}
+
+	new_v, err := url.JoinPath(prefix, v)
+
+	if err != nil {
+		return fmt.Errorf("Failed to assign prefix to %s, %w", v, err)
+	}
+
+	value.SetString(new_v)
 	return nil
 }

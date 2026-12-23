@@ -16,8 +16,9 @@ import (
 // SPR_TABLE_NAME is the name of the spr table.
 const SPR_TABLE_NAME string = "spr"
 
-// SPRTableOptions configures an SPRTable. IndexAltFiles enables indexing of alt geometry files.
+// SPRTableOptions configures an SPRTable.
 type SPRTableOptions struct {
+	// IndexAltFiles enables indexing of alt geometry files.
 	IndexAltFiles bool
 }
 
@@ -33,9 +34,13 @@ func DefaultSPRTableOptions() (*SPRTableOptions, error) {
 
 // SPRTable stores the standard places response (SPR) of Who's On First records.
 type SPRTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
-	name    string
+	// name is the table name.
+	name string
+	// options controls which records are indexed.
 	options *SPRTableOptions
 }
 
@@ -157,6 +162,7 @@ func (t *SPRTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f [
 	return t.insertSPR(tx, database_sql.Driver(db), s, is_alt, alt_label)
 }
 
+// insertSPR inserts or replaces the row for 's' and 'alt_label' within 'tx', using the SQL dialect of 'db_driver'.
 func (t *SPRTable) insertSPR(tx *sql.Tx, db_driver string, s spr.StandardPlacesResult, is_alt bool, alt_label string) error {
 	var insert_q string
 
@@ -290,6 +296,7 @@ func (t *SPRTable) insertSPR(tx *sql.Tx, db_driver string, s spr.StandardPlacesR
 	return nil
 }
 
+// int64ToString returns 'ints' as a comma-separated string.
 func int64ToString(ints []int64) string {
 
 	str_ints := make([]string, len(ints))

@@ -11,8 +11,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
-// ListKeys() returns the list of unique keys for all the concordances found in 'iterator_sources'.
-// 'iterator_uri' is expected to be a valid `whosonfirst/go-whosonfirst-iterate/v2` URI and 'iterator_sources'
+// ListKeys returns the sorted list of unique keys for all the concordances found in 'iterator_sources'.
+// 'iterator_uri' is expected to be a valid `whosonfirst/go-whosonfirst/v5/iterate.Iterator` URI and 'iterator_sources'
 // a list of URIs to be crawled.
 func ListKeys(ctx context.Context, iterator_uri string, iterator_sources ...string) ([]string, error) {
 

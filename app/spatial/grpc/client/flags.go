@@ -9,32 +9,61 @@ import (
 	"github.com/sfomuseum/go-flags/multi"
 )
 
+// host is the value of the -host flag.
 var host string
+
+// port is the value of the -port flag.
 var port int
 
+// latitude is the value of the -latitude flag.
 var latitude float64
+
+// longitude is the value of the -longitude flag.
 var longitude float64
+
+// geometries is the value of the -geometries flag.
 var geometries string
 
+// inception is the value of the -inception flag.
 var inception string
+
+// cessation is the value of the -cessation flag.
 var cessation string
 
+// props holds the values of the -property flag.
 var props multi.MultiString
+
+// placetypes holds the values of the -placetype flag.
 var placetypes multi.MultiString
+
+// alt_geoms holds the values of the -alternate-geometry flag.
 var alt_geoms multi.MultiString
 
+// is_current holds the values of the -is-current flag.
 var is_current multi.MultiInt64
+
+// is_ceased holds the values of the -is-ceased flag.
 var is_ceased multi.MultiInt64
+
+// is_deprecated holds the values of the -is-deprecated flag.
 var is_deprecated multi.MultiInt64
+
+// is_superseded holds the values of the -is-superseded flag.
 var is_superseded multi.MultiInt64
+
+// is_superseding holds the values of the -is-superseding flag.
 var is_superseding multi.MultiInt64
 
+// sort_uris holds the values of the -sort-uri flag.
 var sort_uris multi.MultiString
 
+// stdout is the value of the -stdout flag.
 var stdout bool
+
+// null is the value of the -null flag.
 var null bool
 
-// DefaultFlagSet returns a new flag set defining the flags used by the gRPC spatial client.
+// DefaultFlagSet returns a new flag set defining the flags used by the gRPC spatial client. The returned error is always nil.
 func DefaultFlagSet() (*flag.FlagSet, error) {
 
 	fs := flagset.NewFlagSet("client")

@@ -12,7 +12,7 @@ import (
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
-// GetRecent retrieves all the Who's On First records that have been modified with a window of time in a SQLSpelunker database.
+// GetRecent retrieves all the Who's On First records that have been modified within the last 'd' in a SQLSpelunker database.
 func (s *SQLSpelunker) GetRecent(ctx context.Context, pg_opts pagination.Options, d time.Duration, filters []spelunker.Filter) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	where, args, err := s.getRecentQueryWhere(d, filters)
@@ -25,7 +25,7 @@ func (s *SQLSpelunker) GetRecent(ctx context.Context, pg_opts pagination.Options
 	return s.querySPR(ctx, pg_opts, str_where, args...)
 }
 
-// GetRecentFaceted retrieves faceted properties for records that have been modified with a window of time in a SQLSpelunker database.
+// GetRecentFaceted retrieves faceted properties for records that have been modified within the last 'd' in a SQLSpelunker database.
 func (s *SQLSpelunker) GetRecentFaceted(ctx context.Context, d time.Duration, filters []spelunker.Filter, facets []*spelunker.Facet) ([]*spelunker.Faceting, error) {
 
 	q_where, q_args, err := s.getRecentQueryWhere(d, filters)
@@ -67,6 +67,7 @@ func (s *SQLSpelunker) GetRecentFaceted(ctx context.Context, d time.Duration, fi
 	return results, nil
 }
 
+// getRecentQueryWhere returns the WHERE conditions and arguments for querying records modified within the last 'd' constrained by 'filters'.
 func (s *SQLSpelunker) getRecentQueryWhere(d time.Duration, filters []spelunker.Filter) ([]string, []any, error) {
 
 	now := time.Now()
@@ -89,6 +90,7 @@ func (s *SQLSpelunker) getRecentQueryWhere(d time.Duration, filters []spelunker.
 	return where, args, nil
 }
 
+// getRecentQueryFacetStatement returns the statement counting the records matching 'where' grouped by 'facet'.
 func (s *SQLSpelunker) getRecentQueryFacetStatement(ctx context.Context, facet *spelunker.Facet, where []string) (string, error) {
 
 	facet_label, err := s.facetLabel(facet)
@@ -106,6 +108,7 @@ func (s *SQLSpelunker) getRecentQueryFacetStatement(ctx context.Context, facet *
 	return fmt.Sprintf("%s GROUP BY %s.%s ORDER BY count DESC", q, tables.SPR_TABLE_NAME, facet_label), nil
 }
 
+// getRecentQueryStatement returns a SELECT statement for 'cols' from the `spr` table constrained by 'where'.
 func (s *SQLSpelunker) getRecentQueryStatement(ctx context.Context, cols []string, where []string) string {
 
 	str_cols := strings.Join(cols, ",")

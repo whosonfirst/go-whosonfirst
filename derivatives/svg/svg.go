@@ -22,12 +22,15 @@ type StyleFunction func(f []byte) (map[string]string, error)
 
 // Options defines options for rendering a feature as SVG.
 type Options struct {
-	Width  float64
+	// Width is the maximum width of the SVG output.
+	Width float64
+	// Height is the maximum height of the SVG output.
 	Height float64
 	// Mercator indicates whether coordinates are projected using the Mercator projection.
 	Mercator bool
 	// Writer receives the SVG output.
-	Writer        io.Writer
+	Writer io.Writer
+	// StyleFunction returns the SVG attributes to apply to a feature.
 	StyleFunction StyleFunction
 }
 
@@ -274,6 +277,7 @@ func FeatureToSVG(f []byte, opts *Options) error {
 	return nil
 }
 
+// str2hex returns a "#rrggbb" colour made from the first six hex digits of the MD5 hash of 'text'.
 func str2hex(text string) string {
 
 	hasher := md5.New()

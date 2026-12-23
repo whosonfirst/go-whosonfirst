@@ -12,22 +12,35 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
-// WOFAltStandardPlacesResult is a struct that implements the `StandardPlacesResult` for
+// WOFAltStandardPlacesResult is a struct that implements the `StandardPlacesResult` interface for
 // Who's On First GeoJSON Feature alternate geometry records.
 type WOFAltStandardPlacesResult struct {
+	// StandardPlacesResult is embedded to declare the interface; it is left nil.
 	StandardPlacesResult `json:"-"`
-	WOFId                string  `json:"wof:id"`
-	WOFParentId          int64   `json:"wof:parent_id"`
-	WOFName              string  `json:"wof:name"`
-	WOFPlacetype         string  `json:"wof:placetype"`
-	MZLatitude           float64 `json:"mz:latitude"`
-	MZLongitude          float64 `json:"mz:longitude"`
-	MZMinLatitude        float64 `json:"mz:min_latitude"`
-	MZMinLongitude       float64 `json:"mz:min_longitude"`
-	MZMaxLatitude        float64 `json:"mz:max_latitude"`
-	MZMaxLongitude       float64 `json:"mz:max_longitude"`
-	WOFPath              string  `json:"wof:path"`
-	WOFRepo              string  `json:"wof:repo"`
+	// WOFId is the `wof:id` of the record, as a string.
+	WOFId string `json:"wof:id"`
+	// WOFParentId is the parent ID, which is always -1.
+	WOFParentId int64 `json:"wof:parent_id"`
+	// WOFName is the generated name, "{id} alt geometry ({source})".
+	WOFName string `json:"wof:name"`
+	// WOFPlacetype is the placetype, which is always "alt".
+	WOFPlacetype string `json:"wof:placetype"`
+	// MZLatitude is the latitude of the midpoint of the geometry's bounding box.
+	MZLatitude float64 `json:"mz:latitude"`
+	// MZLongitude is the longitude of the midpoint of the geometry's bounding box.
+	MZLongitude float64 `json:"mz:longitude"`
+	// MZMinLatitude is the minimum latitude of the geometry's bounding box.
+	MZMinLatitude float64 `json:"mz:min_latitude"`
+	// MZMinLongitude is the minimum longitude of the geometry's bounding box.
+	MZMinLongitude float64 `json:"mz:min_longitude"`
+	// MZMaxLatitude is the maximum latitude of the geometry's bounding box.
+	MZMaxLatitude float64 `json:"mz:max_latitude"`
+	// MZMaxLongitude is the maximum longitude of the geometry's bounding box.
+	MZMaxLongitude float64 `json:"mz:max_longitude"`
+	// WOFPath is the relative path of the alternate geometry record.
+	WOFPath string `json:"wof:path"`
+	// WOFRepo is the `wof:repo` repository name of the record.
+	WOFRepo string `json:"wof:repo"`
 }
 
 // WhosOnFirstAltSPR derives a new `WOFAltStandardPlacesResult` instance from the alternate geometry GeoJSON Feature 'f'.

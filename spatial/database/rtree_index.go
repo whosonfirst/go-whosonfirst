@@ -26,7 +26,8 @@ func (r *RTreeSpatialDatabase) Disconnect(ctx context.Context) error {
 
 // IndexFeature caches the SPR and geometry of a Who's On First feature and adds the bounding box of each polygon ring
 // (or of the geometry, for other types) to the R-tree. Alternate geometries are skipped, returning nil, unless
-// "index_alt_files" is enabled, in which case an alt label is required. Bounding box errors are returned only in strict mode.
+// "index_alt_files" is enabled, in which case an alt label is required. Bounding box errors are returned only in strict mode;
+// otherwise they are logged, the remaining bounding boxes are skipped and nil is returned.
 func (r *RTreeSpatialDatabase) IndexFeature(ctx context.Context, body []byte) error {
 
 	is_alt := alt.IsAlt(body)
@@ -193,6 +194,7 @@ func (r *RTreeSpatialDatabase) RemoveFeature(ctx context.Context, id string) err
 	return nil
 }
 
+// setCache derives the SPR and geometry of the feature in body and caches them, without expiration.
 func (r *RTreeSpatialDatabase) setCache(ctx context.Context, body []byte) error {
 
 	var err error
@@ -237,6 +239,7 @@ func (r *RTreeSpatialDatabase) setCache(ctx context.Context, body []byte) error 
 	return nil
 }
 
+// retrieveCache returns the cache item for the feature ID and alt label of sp, or an error if there is none.
 func (r *RTreeSpatialDatabase) retrieveCache(ctx context.Context, sp *RTreeSpatialIndex) (*RTreeCache, error) {
 
 	cache_key := fmt.Sprintf("%s:%s", sp.FeatureId, sp.AltLabel)

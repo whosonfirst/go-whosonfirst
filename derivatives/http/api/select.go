@@ -22,8 +22,8 @@ type SelectHandlerOptions struct {
 }
 
 // SelectHandler returns an http.Handler that evaluates the "select" query parameter as a gjson path against the
-// requested record and serves the JSON-encoded result. Missing or non-matching paths yield a 400 response; a path with
-// no match yields an empty body.
+// requested record and serves the JSON-encoded result. A missing "select" parameter, or one that does not match
+// Pattern, yields a 400 response; a path with no match in the record yields an empty body.
 func SelectHandler(opts *SelectHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

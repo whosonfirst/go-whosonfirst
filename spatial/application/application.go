@@ -2,6 +2,7 @@ package application
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json/v2"
 	"fmt"
@@ -24,32 +25,40 @@ import (
 // everything needs to be indexed before the operation in question can occur. When you create a new
 // SpatialApplication instance (by calling `NewSpatialApplication`) here's what happens:
 //   - A new `database.SpatialDatabase` instance is created and made available as a public 'SpatialDatabase' property .
-//   - A new `reader.Reader` instance is created and made available a public 'PropertiesReader' property. This reader
+//   - A new `reader.Reader` instance is created and made available as a public 'PropertiesReader' property. This reader
 //     is intended for use by methods like `PropertiesResponseResultsWithStandardPlacesResults` which is what appends
 //     custom  properties to SPR responses (for example, in a point-in-polygon result set). If no properties reader
 //     URI is defined the SpatialDatabase is used as the reader.
-//   - If custom placetypes are defined these will be loaded an appended to the default `whosonfirst/go-whosonfirst-placetype`
+//   - If custom placetypes are defined these will be loaded and appended to the default `whosonfirst/go-whosonfirst-placetype`
 //     specification. This can be useful if you are working with non-standard Who's On First style records that define
 //     their own placetypes.
 type SpatialApplication struct {
-	SpatialDatabase  database.SpatialDatabase
+	// SpatialDatabase is the database used to index and query records.
+	SpatialDatabase database.SpatialDatabase
+	// PropertiesReader is the reader used to retrieve record properties.
 	PropertiesReader reader.Reader
-	Timings          []*timings.SinceResponse
-	Monitor          timings.Monitor
-	mu               *sync.RWMutex
-	indexing         atomic.Int64
-	indexed          atomic.Int64
+	// Timings are the timing results received from Monitor.
+	Timings []*timings.SinceResponse
+	// Monitor records the duration of signalled operations.
+	Monitor timings.Monitor
+	// mu guards appends to Timings.
+	mu *sync.RWMutex
+	// indexing is the number of IndexDatabaseWithIterators calls in progress.
+	indexing atomic.Int64
+	// indexed is the count returned by Indexed. Nothing currently increments it.
+	indexed atomic.Int64
 }
 
 // SpatialApplicationOptions defines properties used to instantiate a new `SpatialApplication` instance.
 type SpatialApplicationOptions struct {
-	// A valid `whosonfirst/go-whosonfirst-spatial/database` URI.
+	// SpatialDatabaseURI is a valid `whosonfirst/go-whosonfirst-spatial/database` URI.
 	SpatialDatabaseURI string
-	// A valid `whosonfirst/go-reader` URI.
+	// PropertiesReaderURI is an optional `whosonfirst/go-reader` URI. If empty the spatial database is used; the
+	// value "{spatial-database-uri}" is replaced with SpatialDatabaseURI.
 	PropertiesReaderURI string
 	// EnableCustomPlacetypes signals that custom placetypes should be appended to the default placetype specification.
 	EnableCustomPlacetypes bool
-	// A JSON-encoded `whosonfirst/go-whosonfirst-placetypes.WOFPlacetypeSpecification` definition with custom placetypes.
+	// CustomPlacetypes is a JSON-encoded `whosonfirst/go-whosonfirst-placetypes.WOFPlacetypeSpecification` definition with custom placetypes.
 	CustomPlacetypes string
 }
 
@@ -156,6 +165,9 @@ func NewSpatialApplication(ctx context.Context, opts *SpatialApplicationOptions)
 
 		for scanner.Scan() {
 
+			// The scanner reuses its buffer so each goroutine needs its own copy
+			line := bytes.Clone(scanner.Bytes())
+
 			go func(body []byte) {
 
 				var tr *timings.SinceResponse
@@ -170,7 +182,7 @@ func NewSpatialApplication(ctx context.Context, opts *SpatialApplicationOptions)
 				sp.Timings = append(sp.Timings, tr)
 				sp.mu.Unlock()
 
-			}(scanner.Bytes())
+			}(line)
 		}
 	}()
 

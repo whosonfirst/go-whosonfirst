@@ -11,6 +11,7 @@ func init() {
 
 // NullIterator implements the `Iterator` interface for appearing to crawl records but not doing anything.
 type NullIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by NullIterator.
 	Iterator
 }
 

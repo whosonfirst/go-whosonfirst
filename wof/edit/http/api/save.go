@@ -23,6 +23,7 @@ import (
 // in 'data_root', exports it and writes it using a writer created from 'writer_uri' to the source URI recorded in
 // 'uri_map' (keyed by file name). If 'writer_uri' is a GitHub API pull request writer, the branch, title, description and
 // repository are derived from the record. The updated record is also written back to 'data_root' and returned as JSON.
+// An unchanged record is returned without being written.
 func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.Handler {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
@@ -109,6 +110,9 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 			return
 		}
 
+		// Each request gets its own copy because 'writer_uri' is shared by concurrent requests
+		record_writer_uri := writer_uri
+
 		if strings.HasPrefix(writer_uri, gh_writer.GITHUBAPI_PR_SCHEME) {
 
 			id, err := properties.Id(new_body)
@@ -176,10 +180,10 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 			u.Path = repo
 			u.RawQuery = q.Encode()
 
-			writer_uri = u.String()
+			record_writer_uri = u.String()
 		}
 
-		wr, err := writer.NewWriter(ctx, writer_uri)
+		wr, err := writer.NewWriter(ctx, record_writer_uri)
 
 		if err != nil {
 			logger.Error("Failed to create new writer", "error", err)

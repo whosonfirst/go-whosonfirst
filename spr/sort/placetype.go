@@ -14,16 +14,21 @@ func init() {
 	MustRegisterSorter(context.Background(), "placetype", NewPlacetypeSorter)
 }
 
+// byPlacetype implements sort.Interface to order results by placetype.
 type byPlacetype []spr.StandardPlacesResult
 
+// Len returns the number of results.
 func (s byPlacetype) Len() int {
 	return len(s)
 }
 
+// Swap swaps the results at indices i and j.
 func (s byPlacetype) Swap(i, j int) {
 	s[i], s[j] = s[j], s[i]
 }
 
+// Less reports whether the result at index i sorts before the result at index j, comparing placetype ranks
+// and then placetype names.
 func (s byPlacetype) Less(i, j int) bool {
 
 	i_name := s[i].Placetype()
@@ -58,6 +63,7 @@ func placetypeRank(name string) int {
 
 // PlacetypeSorter implements the `Sorter` interface to sort results by placetype, ordering an ancestor placetype before its descendants.
 type PlacetypeSorter struct {
+	// Sorter is embedded to declare the interface; it is left nil.
 	Sorter
 }
 
@@ -68,6 +74,7 @@ func NewPlacetypeSorter(ctx context.Context, uri string) (Sorter, error) {
 }
 
 // Sort sorts 'results' by placetype and, if 'follow_on_sorters' are given, sorts results with the same placetype using them.
+// The slice returned by 'results' is sorted in place.
 func (s *PlacetypeSorter) Sort(ctx context.Context, results spr.StandardPlacesResults, follow_on_sorters ...Sorter) (spr.StandardPlacesResults, error) {
 
 	to_sort := results.Results()

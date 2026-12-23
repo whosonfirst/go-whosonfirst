@@ -7,13 +7,13 @@ import (
 )
 
 // Definition provides an interface for working with "core" and custom placetype specifications
-// and for creating them using a URI-based syntax
+// and for creating them using a URI-based syntax.
 type Definition interface {
-	// Specification returns the `WOFPlacetypeSpecification` instance associated with the definition
+	// Specification returns the `WOFPlacetypeSpecification` instance associated with the definition.
 	Specification() *WOFPlacetypeSpecification
-	// Property return the relative (base) property name whose values (placetypes) are associated with the definition's placetype specification
+	// Property returns the relative (base) property name whose values (placetypes) are associated with the definition's placetype specification.
 	Property() string
-	// URI() returns the URI used to create the definition
+	// URI returns the URI used to create the definition.
 	URI() string
 }
 
@@ -43,7 +43,7 @@ func NewDefinition(ctx context.Context, uri string) (Definition, error) {
 	return registry.New(ctx, uri)
 }
 
-// Schemes returns the list of registered definition schemes.
+// Schemes returns the sorted list of registered definition schemes, each formatted as "scheme://".
 func Schemes() []string {
 	return registry.Schemes(context.Background())
 }

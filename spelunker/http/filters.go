@@ -25,7 +25,9 @@ func DefaultFilterParams() []string {
 	}
 }
 
-// FiltersFromRequest derives filtering criteria from 'req' for query parameters matching 'params'.
+// FiltersFromRequest derives filtering criteria from 'req' for query parameters matching 'params'. Parameters
+// with empty values are skipped. An error is returned for invalid values or if 'params' contains an
+// unsupported name.
 func FiltersFromRequest(ctx context.Context, req *http.Request, params []string) ([]spelunker.Filter, error) {
 
 	filters := make([]spelunker.Filter, 0)

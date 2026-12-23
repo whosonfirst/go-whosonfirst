@@ -1,6 +1,7 @@
-// index is a command line tool for crawling one or more Who's On First data sources and ensuring that
+// wof-properties-index is a command line tool for crawling one or more Who's On First data sources and ensuring that
 // individual properties contained in those records have a corresponding machine-readable properties
 // description file.
+
 package main
 
 import ()

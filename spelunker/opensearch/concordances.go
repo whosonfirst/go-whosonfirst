@@ -11,7 +11,7 @@ import (
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
-// GetConcordances retrieves the list of unique concordances in a OpenSearchSpelunker index.
+// GetConcordances retrieves the list of concordance namespaces in an OpenSearchSpelunker index, with their counts.
 func (s *OpenSearchSpelunker) GetConcordances(ctx context.Context) (*spelunker.Faceting, error) {
 
 	c_facet := spelunker.NewFacet("concordances_sources.keyword")
@@ -47,7 +47,8 @@ func (s *OpenSearchSpelunker) GetConcordances(ctx context.Context) (*spelunker.F
 	return f[0], nil
 }
 
-// HasConcordance retrieve the list of records with a given concordance in an OpenSearchSpelunker index.
+// HasConcordance retrieves the list of records with a given concordance in an OpenSearchSpelunker index. Empty
+// components match anything, but no records match if 'namespace', 'predicate' and 'value' are all empty.
 func (s *OpenSearchSpelunker) HasConcordance(ctx context.Context, pg_opts pagination.Options, namespace string, predicate string, value any, filters []spelunker.Filter) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	q := s.hasConcordanceQuery(namespace, predicate, value, filters)

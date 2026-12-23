@@ -10,10 +10,14 @@ const WHOSONFIRST_DEFINITION_SCHEME string = "whosonfirst"
 
 // WhosOnFirstDefinition is a `Definition` backed by the default Who's On First placetype specification.
 type WhosOnFirstDefinition struct {
+	// Definition is the embedded interface; it is never assigned and all its methods are implemented by WhosOnFirstDefinition.
 	Definition
+	// spec is the default placetype specification.
 	spec *WOFPlacetypeSpecification
+	// prop is the property name that holds placetype values.
 	prop string
-	uri  string
+	// uri is the URI used to create the definition.
+	uri string
 }
 
 func init() {

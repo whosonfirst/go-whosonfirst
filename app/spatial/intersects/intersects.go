@@ -2,7 +2,7 @@ package intersects
 
 /*
 
-$> ./bin/intersects -geometry-source flag -geometry-type bbox -geometry-value '-122.408061,37.601617,-122.354907,37.640167' -iterator-uri repo://#/usr/local/data/sfomuseum-data-whosonfirst | jq -r '.places[]["wof:name"]'
+$> ./bin/wof-spatial-intersects -geometry-source flag -geometry-type bbox -geometry-value '-122.408061,37.601617,-122.354907,37.640167' -iterator-uri repo://#/usr/local/data/sfomuseum-data-whosonfirst | jq -r '.places[]["wof:name"]'
 2025/03/07 08:55:43 INFO time to index paths (1) 26.923220625s
 
 Earth
@@ -59,7 +59,8 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 }
 
 // RunWithOptions indexes a spatial database from opts.IteratorSources and, in "cli" mode, performs an intersects query
-// for a GeoJSON or WKT geometry read from a flag, STDIN or file and prints the JSON-encoded results. In "lambda" mode
+// for a GeoJSON Feature, WKT or (for any other geometry type) bounding box geometry read from a flag, STDIN or file and
+// prints the JSON-encoded results. In "lambda" mode
 // it starts an AWS Lambda handler instead. Any other mode is an error.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 

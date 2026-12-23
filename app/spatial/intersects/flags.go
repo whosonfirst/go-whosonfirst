@@ -13,46 +13,79 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 )
 
+// spatial_database_uri is the value of the -spatial-database-uri flag.
 var spatial_database_uri string
+
+// properties_reader_uri is the value of the -properties-reader-uri flag.
 var properties_reader_uri string
 
+// enable_custom_placetypes is the value of the -enable-custom-placetypes flag.
 var enable_custom_placetypes bool
+
+// custom_placetypes is the value of the -custom-placetypes flag.
 var custom_placetypes string
 
+// geom_source is the value of the -geometry-source flag.
 var geom_source string
+
+// geom_type is the value of the -geometry-type flag.
 var geom_type string
+
+// geom_value is the value of the -geometry-value flag.
 var geom_value string
 
+// geometries is the value of the -geometries flag.
 var geometries string
 
+// inception is the value of the -inception flag.
 var inception string
+
+// cessation is the value of the -cessation flag.
 var cessation string
 
+// props holds the values of the -property flag.
 var props multi.MultiString
+
+// placetypes holds the values of the -placetype flag.
 var placetypes multi.MultiString
+
+// alt_geoms holds the values of the -alternate-geometry flag.
 var alt_geoms multi.MultiString
 
+// is_current holds the values of the -is-current flag.
 var is_current multi.MultiInt64
+
+// is_ceased holds the values of the -is-ceased flag.
 var is_ceased multi.MultiInt64
+
+// is_deprecated holds the values of the -is-deprecated flag.
 var is_deprecated multi.MultiInt64
+
+// is_superseded holds the values of the -is-superseded flag.
 var is_superseded multi.MultiInt64
+
+// is_superseding holds the values of the -is-superseding flag.
 var is_superseding multi.MultiInt64
 
+// mode is the value of the -mode flag.
 var mode string
 
+// verbose is the value of the -verbose flag.
 var verbose bool
 
+// sort_uris holds the values of the -sort-uri flag.
 var sort_uris multi.MultiString
 
+// iterator_uris holds the values of the -iterator-uri flag.
 var iterator_uris iter_flags.MultiIteratorURIFlag
 
-// DefaultFlagSet returns a new flag set defining the flags used by the intersects application.
+// DefaultFlagSet returns a new flag set defining the flags used by the intersects application. The returned error is always nil.
 func DefaultFlagSet(ctx context.Context) (*flag.FlagSet, error) {
 
 	fs := flagset.NewFlagSet("pip")
 
 	available_databases := database.Schemes()
-	desc_databases := fmt.Sprintf("A valid whosonfirst/go-whosonfirst-spatial/data.SpatialDatabase URI. options are: %s", available_databases)
+	desc_databases := fmt.Sprintf("A valid whosonfirst/go-whosonfirst/v5/spatial/data.SpatialDatabase URI. options are: %s", available_databases)
 
 	fs.StringVar(&spatial_database_uri, "spatial-database-uri", "rtree://", desc_databases)
 
@@ -61,9 +94,9 @@ func DefaultFlagSet(ctx context.Context) (*flag.FlagSet, error) {
 
 	fs.StringVar(&properties_reader_uri, "properties-reader-uri", "", fmt.Sprintf("%s. If the value is {spatial-database-uri} then the value of the '-spatial-database-uri' implements the reader.Reader interface and will be used.", desc_readers))
 
-	fs.BoolVar(&enable_custom_placetypes, "enable-custom-placetypes", false, "Enable wof:placetype values that are not explicitly defined in the whosonfirst/go-whosonfirst-placetypes repository.")
+	fs.BoolVar(&enable_custom_placetypes, "enable-custom-placetypes", false, "Enable wof:placetype values that are not explicitly defined in the whosonfirst/go-whosonfirst/v5/placetypes repository.")
 
-	fs.StringVar(&custom_placetypes, "custom-placetypes", "", "A JSON-encoded string containing custom placetypes defined using the syntax described in the whosonfirst/go-whosonfirst-placetypes repository.")
+	fs.StringVar(&custom_placetypes, "custom-placetypes", "", "A JSON-encoded string containing custom placetypes defined using the syntax described in the whosonfirst/go-whosonfirst/v5/placetypes repository.")
 
 	fs.BoolVar(&verbose, "verbose", false, "Enable verbose (debug) logging.")
 

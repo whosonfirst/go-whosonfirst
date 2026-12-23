@@ -42,10 +42,14 @@ func init() {
 
 // DocstoreProducer is a Producer that stores ID-to-repo mappings in a gocloud.dev/docstore collection.
 type DocstoreProducer struct {
+	// Producer is the embedded interface; it is left nil and its methods are implemented by DocstoreProducer.
 	Producer
-	scheme     string
+	// scheme is the scheme of the collection URI.
+	scheme string
+	// collection is the docstore collection that catalog records are written to.
 	collection *gc_docstore.Collection
-	path_repo  string
+	// path_repo is the optional property path holding the repository name; if empty wof:repo is used.
+	path_repo string
 }
 
 // NewDocstoreProducer returns a new DocstoreProducer for 'uri', which is a docstore collection URI. The optional ?path-repo

@@ -8,6 +8,7 @@ import (
 
 // NullFlag is an ExistentialFlag with an unknown (-1) value that matches everything.
 type NullFlag struct {
+	// ExistentialFlag is the embedded interface; it is left nil and its methods are implemented by NullFlag.
 	flags.ExistentialFlag
 }
 

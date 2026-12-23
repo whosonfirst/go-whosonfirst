@@ -15,13 +15,14 @@ import (
 
 // PlacetypeFacetedHandlerOptions defines options for invoking the `PlacetypeFacetedHandler` method.
 type PlacetypeFacetedHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
 	// TBD...
 	// Authenticator auth.Authenticator
 }
 
 // PlacetypeFacetedHandler returns an `http.Handler` for returning faceted results for records with a given placetype.
+// The "facet" query parameter is required.
 func PlacetypeFacetedHandler(opts *PlacetypeFacetedHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

@@ -14,10 +14,11 @@ import (
 // SPELUNKER_TABLE_NAME is the name of the spelunker table.
 const SPELUNKER_TABLE_NAME string = "spelunker"
 
-// SpelunkerTableOptions configures a SpelunkerTable. IndexAltFiles enables indexing of alt geometry files and
-// AllowMissingSourceGeom permits records with no source property.
+// SpelunkerTableOptions configures a SpelunkerTable.
 type SpelunkerTableOptions struct {
-	IndexAltFiles          bool
+	// IndexAltFiles enables indexing of alt geometry files.
+	IndexAltFiles bool
+	// AllowMissingSourceGeom permits records with no source property, which is then stored as "unknown".
 	AllowMissingSourceGeom bool
 }
 
@@ -34,9 +35,13 @@ func DefaultSpelunkerTableOptions() (*SpelunkerTableOptions, error) {
 
 // SpelunkerTable stores the documents used by the Who's On First spelunker.
 type SpelunkerTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
-	name    string
+	// name is the table name.
+	name string
+	// options controls which records are indexed and how.
 	options *SpelunkerTableOptions
 }
 

@@ -17,8 +17,11 @@ const SEARCH_TABLE_NAME string = "search"
 
 // SearchTable is a full-text search table of Who's On First record names, grouped as all, preferred, variant and colloquial names.
 type SearchTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
+	// name is the table name.
 	name string
 }
 

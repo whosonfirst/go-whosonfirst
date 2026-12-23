@@ -149,6 +149,7 @@ func (db *RTreeSpatialDatabase) IntersectsWithIterator(ctx context.Context, geom
 	}
 }
 
+// getIntersectsByCoord returns the R-tree entries intersecting a small (0.0001 degree) box anchored at coord.
 func (r *RTreeSpatialDatabase) getIntersectsByCoord(coord *orb.Point) ([]rtreego.Spatial, error) {
 
 	lat := coord.Y()
@@ -164,6 +165,7 @@ func (r *RTreeSpatialDatabase) getIntersectsByCoord(coord *orb.Point) ([]rtreego
 	return r.getIntersectsByRect(&rect)
 }
 
+// getIntersectsByRect returns the R-tree entries whose bounding boxes intersect rect. The error is always nil.
 func (r *RTreeSpatialDatabase) getIntersectsByRect(rect *rtreego.Rect) ([]rtreego.Spatial, error) {
 
 	r.mu.RLock()
@@ -173,6 +175,9 @@ func (r *RTreeSpatialDatabase) getIntersectsByRect(rect *rtreego.Rect) ([]rtreeg
 	return results, nil
 }
 
+// inflateResults yields the SPRs of the candidate entries which pass all filters and whose Polygon or MultiPolygon
+// geometries contain c. Candidates are tested concurrently, once per feature ID and alt label. Cache failures are logged
+// and the candidate skipped.
 func (r *RTreeSpatialDatabase) inflateResults(ctx context.Context, possible []rtreego.Spatial, c *orb.Point, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {
@@ -270,6 +275,9 @@ func (r *RTreeSpatialDatabase) inflateResults(ctx context.Context, possible []rt
 	}
 }
 
+// inflateIntersectsResults yields the SPRs of the candidate entries which pass all filters and whose Polygon or
+// MultiPolygon geometries intersect geom. Candidates are tested concurrently, once per feature ID and alt label. Cache
+// and intersection failures are logged and the candidate skipped.
 func (db *RTreeSpatialDatabase) inflateIntersectsResults(ctx context.Context, possible []rtreego.Spatial, geom orb.Geometry, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {

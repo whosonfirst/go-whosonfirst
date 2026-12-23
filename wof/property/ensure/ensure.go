@@ -24,6 +24,7 @@ import (
 
 // EnsurePropertyCommand is the wof.Command that ensures records have specific property values (and optionally a geometry).
 type EnsurePropertyCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by EnsurePropertyCommand.
 	wof.Command
 }
 

@@ -8,8 +8,9 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
 )
 
-// NewSPRFilterFromQuery will instantiate new `spatial.Filter` instance derived from parameters
-// in 'query'.
+// NewSPRFilterFromQuery will instantiate new `spatial.Filter` instance derived from parameters in 'query'. The
+// parameters read are "placetype", "geometries", "alternate_geometry", "inception_date", "cessation_date",
+// "is_current", "is_deprecated", "is_ceased", "is_superseded" and "is_superseding".
 func NewSPRFilterFromQuery(query url.Values) (spatial.Filter, error) {
 
 	inputs, err := NewSPRInputs()
@@ -70,6 +71,7 @@ func NewSPRFilterFromQuery(query url.Values) (spatial.Filter, error) {
 	return NewSPRFilterFromInputs(inputs)
 }
 
+// atoi parses each of strings as a base 10 integer.
 func atoi(strings []string) ([]int64, error) {
 
 	numbers := make([]int64, len(strings))

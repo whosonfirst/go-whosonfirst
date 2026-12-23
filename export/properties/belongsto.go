@@ -10,8 +10,8 @@ import (
 )
 
 // EnsureBelongsTo sets the wof:belongsto property of feature to the IDs found in its wof:hierarchy (excluding its own
-// wof:id and IDs not greater than zero) plus any wof:timezones, dropping existing hierarchy-derived IDs no longer present.
-// It returns an error if wof:id is missing.
+// wof:id and IDs not greater than zero) plus any wof:timezones. If feature has a wof:hierarchy, existing wof:belongsto
+// IDs not found in it are dropped. It returns an error if wof:id is missing.
 func EnsureBelongsTo(ctx context.Context, feature []byte) ([]byte, error) {
 
 	belongsto := make([]int64, 0)

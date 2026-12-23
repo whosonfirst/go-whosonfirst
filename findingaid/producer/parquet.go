@@ -14,13 +14,17 @@ import (
 
 // ParquetRecord is a row in the Parquet finding aid, mapping a Who's On First ID to its repository name.
 type ParquetRecord struct {
-	Id   int64  `parquet:"id"`
+	// Id is the Who's On First ID of the record.
+	Id int64 `parquet:"id"`
+	// Repo is the name of the repository containing the record.
 	Repo string `parquet:"repo"`
 }
 
 // ParquetProducer is a Producer that writes ParquetRecord rows to a Parquet file.
 type ParquetProducer struct {
+	// Producer is the embedded interface; it is left nil and its methods are implemented by ParquetProducer.
 	Producer
+	// writer writes rows to the Parquet file.
 	writer *parquet.ParquetWriter[*ParquetRecord]
 }
 

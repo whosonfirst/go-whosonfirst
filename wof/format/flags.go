@@ -8,6 +8,7 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// stdout is the value of the -stdout flag.
 var stdout bool
 
 // DefaultFlagSet returns the flag.FlagSet for the "fmt" command.

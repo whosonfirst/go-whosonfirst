@@ -2,6 +2,8 @@ package reader
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 
@@ -59,6 +61,7 @@ func BytesFromURI(ctx context.Context, uri string) ([]byte, error) {
 
 // Reader implements the `whosonfirst/go-reader/v2.Reader` interface.
 type Reader struct {
+	// Reader is the embedded interface; it is left nil and its methods are implemented by Reader.
 	wof_reader.Reader
 }
 
@@ -79,6 +82,26 @@ func (r *Reader) Read(ctx context.Context, path string) (io.ReadSeekCloser, erro
 	}
 
 	return ioutil.NewReadSeekCloser(rdr)
+}
+
+// Exists reports whether 'path' is an existing local file. STDIN is always reported as existing.
+func (r *Reader) Exists(ctx context.Context, path string) (bool, error) {
+
+	if path == STDIN {
+		return true, nil
+	}
+
+	_, err := os.Stat(path)
+
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+
+	if err != nil {
+		return false, fmt.Errorf("Failed to stat %s, %w", path, err)
+	}
+
+	return true, nil
 }
 
 // ReaderURI returns the value of 'path'.

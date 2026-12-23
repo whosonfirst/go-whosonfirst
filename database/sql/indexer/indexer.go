@@ -20,37 +20,43 @@ type IndexerPostIndexFunc func(context.Context, *sql.DB, []database_sql.Table, a
 // IndexerLoadRecordFunc is a custom function to be invoked for each record processed by the `IndexURIs` method.
 type IndexerLoadRecordFunc func(context.Context, string, io.ReadSeeker, ...any) (any, error)
 
-// Indexer is a struct that provides methods for indexing records in one or more SQLite database_sql.tables
+// Indexer is a struct that provides methods for indexing records in one or more SQL database tables.
 type Indexer struct {
+	// table_timings is intended to hold the time spent indexing each table; it is currently unused.
 	table_timings map[string]time.Duration
-	mu            *sync.RWMutex
-	options       *IndexerOptions
+	// mu serializes writes to the database.
+	mu *sync.RWMutex
+	// options are the settings the Indexer was created with.
+	options *IndexerOptions
 }
 
+// defaultBatchSize is the IndexerOptions.BatchSize used when none is specified.
 const defaultBatchSize = 500
 
 // IndexerOptions defines configuration options for [NewIndexer].
 type IndexerOptions struct {
-	// DB is the `database_sql.sql.DB` instance that records will be indexed in.
+	// DB is the `sql.DB` instance that records will be indexed in.
 	DB *sql.DB
-	// Tables is the list of `sfomuseum/go-database_sql.Table` instances that records will be indexed in.
+	// Tables is the list of `sfomuseum/go-database/sql.Table` instances that records will be indexed in.
 	Tables []database_sql.Table
-	// LoadRecordFunc is a custom `whosonfirst/go-whosonfirst-iterate/v2` callback function to be invoked
-	// for each record processed by the `IndexURIs` method.
+	// LoadRecordFunc is a required callback function invoked for each record processed by the `IndexURIs`
+	// and `IndexIteratorRecord` methods. Records for which it returns nil are not indexed.
 	LoadRecordFunc IndexerLoadRecordFunc
 	// PostIndexFunc is an optional custom function to invoke after a record has been indexed.
 	PostIndexFunc IndexerPostIndexFunc
-	// The maxiumum number of Go routines (workers) to use when loading records.
+	// Workers is the maximum number of Go routines (workers) to use when loading records.
+	// When zero or negative, the number of CPUs is used.
 	Workers int
 	// BatchSize is the maximum number of records committed per SQL transaction in IndexURIs.
 	// When zero or negative, defaultBatchSize (500) is used.
 	BatchSize int
 }
 
-// NewIndexer returns an [Indexer] configured with 'opts'.
+// NewIndexer returns an [Indexer] configured with 'opts'. Zero or negative values for Workers and BatchSize in
+// 'opts' are replaced with their defaults. The error is always nil.
 func NewIndexer(opts *IndexerOptions) (*Indexer, error) {
 
-	if opts.Workers == 0 {
+	if opts.Workers <= 0 {
 		opts.Workers = runtime.NumCPU()
 		slog.Debug("No worker count set, assigning automatically", "workers", opts.Workers)
 	}
@@ -210,6 +216,8 @@ func (idx *Indexer) IndexURIs(ctx context.Context, iterator_uri string, uris ...
 	return nil
 }
 
+// indexBatch indexes 'records' in every table within a single transaction and then, once committed,
+// calls PostIndexFunc (if set) for each of them.
 func (idx *Indexer) indexBatch(ctx context.Context, records []any) error {
 
 	idx.mu.Lock()

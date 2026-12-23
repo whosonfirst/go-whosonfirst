@@ -112,4 +112,10 @@ func TestApplyFollowOnSorters(t *testing.T) {
 
 		fmt.Printf("%d %s %s\n", idx, s.Name(), expected[idx])
 	}
+
+	_, err = ApplyFollowOnSorters(ctx, sorted.Results(), key_func)
+
+	if err == nil {
+		t.Fatal("Expected an error when no follow on sorters are provided")
+	}
 }

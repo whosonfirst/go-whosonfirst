@@ -12,8 +12,9 @@ import (
 // FindInnerPoint places a label on the largest polygon using Mapshaper's
 // centroid2 policy. It favors the shell centroid while retaining at least
 // 90% of the best planar boundary clearance found. If the centroid is outside,
-// it uses the point of greatest clearance. Polygons without an interior return
-// false. Other geometries use the center of their bounding box.
+// it uses the point of greatest clearance. Polygons without an interior, and nil
+// geometries, return false. Other geometries use the center of their bounding
+// box, returning false if that box is empty.
 func FindInnerPoint(geom orb.Geometry) (orb.Point, bool) {
 
 	var polygons orb.MultiPolygon
@@ -120,6 +121,8 @@ func unwrapRing(ring orb.Ring) {
 	}
 }
 
+// labelPoint returns the label point for poly, whose planar area is area. It returns
+// false if no point with a positive, finite clearance from the boundary is found.
 func labelPoint(poly orb.Polygon, area float64) (orb.Point, bool) {
 
 	bound := poly.Bound()
@@ -157,6 +160,8 @@ func labelPoint(poly orb.Polygon, area float64) (orb.Point, bool) {
 	return pt, true
 }
 
+// signedClearance returns the planar distance from pt to the boundary of poly,
+// negated if pt is not contained by poly.
 func signedClearance(poly orb.Polygon, pt orb.Point) float64 {
 
 	distance := planar.DistanceFrom(poly, pt)
@@ -168,8 +173,12 @@ func signedClearance(poly orb.Polygon, pt orb.Point) float64 {
 	return distance
 }
 
-// A zero minimum maximizes clearance. The second pass maximizes negative
-// distance to the centroid, subject to the first pass's clearance threshold.
+// searchLabel performs a best-first quadtree search of the square of side extent
+// centered on center, starting with seed as the best candidate, and returns the best
+// point found. A zero min_clearance maximizes clearance. A positive min_clearance
+// (the second pass) instead minimizes distance to centroid, subject to that clearance
+// threshold. Cells that cannot improve on the best score by more than precision are
+// pruned, and the number of probes is capped.
 func searchLabel(poly orb.Polygon, center orb.Point, extent, precision float64, seed, centroid orb.Point, min_clearance float64) orb.Point {
 
 	const probe_limit = 100000
@@ -232,30 +241,40 @@ func searchLabel(poly orb.Polygon, center orb.Point, extent, precision float64, 
 	return best
 }
 
+// labelCell is a square search cell examined by searchLabel.
 type labelCell struct {
+	// center is the center point of the cell.
 	center orb.Point
-	half   float64
-	upper  float64
+	// half is half the length of the cell's sides.
+	half float64
+	// upper is the upper bound on the score of any point in the cell.
+	upper float64
 }
 
+// labelQueue is a max-priority queue of cells, ordered by upper bound, implementing heap.Interface.
 type labelQueue []labelCell
 
+// Len returns the number of cells in the queue.
 func (q labelQueue) Len() int {
 	return len(q)
 }
 
+// Less reports whether the cell at i has a greater upper bound than the cell at j.
 func (q labelQueue) Less(i, j int) bool {
 	return q[i].upper > q[j].upper
 }
 
+// Swap swaps the cells at i and j.
 func (q labelQueue) Swap(i, j int) {
 	q[i], q[j] = q[j], q[i]
 }
 
+// Push appends value, which must be a labelCell, to the queue. Use heap.Push to preserve ordering.
 func (q *labelQueue) Push(value any) {
 	*q = append(*q, value.(labelCell))
 }
 
+// Pop removes and returns the last cell in the queue. Use heap.Pop to remove the highest priority cell.
 func (q *labelQueue) Pop() any {
 	last := len(*q) - 1
 	cell := (*q)[last]
@@ -263,6 +282,8 @@ func (q *labelQueue) Pop() any {
 	return cell
 }
 
+// scanlinePoint returns the midpoint of the widest interior span of poly along the
+// horizontal line through center. If there is no such span, center is returned unchanged.
 func scanlinePoint(poly orb.Polygon, center orb.Point) orb.Point {
 
 	var intersections []float64

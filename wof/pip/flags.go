@@ -12,16 +12,37 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/strategy"
 )
 
+// spatial_database_uri is the value of the -spatial-database-uri flag.
 var spatial_database_uri string
+
+// strategy_uri is the value of the -strategy flag.
 var strategy_uri string
+
+// latitude is the value of the -latitude flag.
 var latitude float64
+
+// longitude is the value of the -longitude flag.
 var longitude float64
+
+// placetype is the value of the -placetype flag.
 var placetype string
+
+// is_current holds the values of the -is-current flags.
 var is_current multi.MultiInt64
+
+// is_ceased holds the values of the -is-ceased flags.
 var is_ceased multi.MultiInt64
+
+// is_deprecated holds the values of the -is-deprecated flags.
 var is_deprecated multi.MultiInt64
+
+// is_superseded holds the values of the -is-superseded flags.
 var is_superseded multi.MultiInt64
+
+// is_superseding holds the values of the -is-superseding flags.
 var is_superseding multi.MultiInt64
+
+// verbose is the value of the -verbose flag.
 var verbose bool
 
 // DefaultFlagSet returns the flag.FlagSet for the "pip" command.

@@ -10,7 +10,10 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
+// iterator_uri is the value of the -iterator-uri flag.
 var iterator_uri string
+
+// verbose is the value of the -verbose flag.
 var verbose bool
 
 // DefaultFlagSet returns a default `flag.FlagSet` for executing a command line application

@@ -45,7 +45,8 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 }
 
 // RunWithOptions creates a spatial application, indexes its database from opts.IteratorSources in the background
-// and serves its data, point-in-polygon and (optionally) web handlers using the server URI in opts. It blocks until the server stops.
+// and serves its ping, data, point-in-polygon, intersects and (optionally) web handlers using the server URI in opts.
+// It blocks until the server stops.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	logger := slog.Default()

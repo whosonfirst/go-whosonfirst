@@ -23,6 +23,7 @@ import (
 //
 // They look at `Context.Candidates` only and ignore `Context.Parents`.
 
+// simpleStrategy is the Strategy behind "first://", "forgiving://" and "single://".
 type simpleStrategy struct {
 	// choose returns the chosen candidate, nil for "none" or an error to abort.
 	choose func(candidates []spr.StandardPlacesResult) (spr.StandardPlacesResult, error)

@@ -16,6 +16,7 @@ import (
 
 // PropertyCommand is the wof.Command that prints properties of records.
 type PropertyCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by PropertyCommand.
 	wof.Command
 }
 

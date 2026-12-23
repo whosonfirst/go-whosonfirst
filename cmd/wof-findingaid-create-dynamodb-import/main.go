@@ -1,9 +1,10 @@
-// create-dynamodb-import is a command-line tool to create a CSV file derived by one or more whosonfirst-findingaid data archives
-// suitable for importing in to DynamoDB. For example:
+// wof-findingaid-create-dynamodb-import is a command-line tool to create CSV data, written to STDOUT, derived from one or more
+// Who's On First finding aid data archives and suitable for importing in to DynamoDB. For example:
 //
-//	$> go run cmd/create-dynamodb-import/main.go /usr/local/whosonfirst/whosonfirst-findingaids/data/*
+//	$> go run cmd/wof-findingaid-create-dynamodb-import/main.go /usr/local/whosonfirst/whosonfirst-findingaids/data/*
 //
 // See also: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/S3DataImport.HowItWorks.html
+
 package main
 
 import (
@@ -20,7 +21,10 @@ import (
 	"github.com/sfomuseum/go-csvdict/v2"
 )
 
+// sources_csv is the name of the sources file in a finding aid archive.
 const sources_csv string = "sources.csv"
+
+// catalog_csv is the name of the catalog file in a finding aid archive.
 const catalog_csv string = "catalog.csv"
 
 func main() {

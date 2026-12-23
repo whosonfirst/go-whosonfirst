@@ -63,20 +63,26 @@ func GroupConcordanceSources(counts []*FacetCount) []*FacetCount {
 
 // Concordance implements the `MachineTag` interface for records from external sources that Who's On First records have concordances with.
 type Concordance struct {
+	// MachineTag is the embedded interface that `Concordance` satisfies; it is not assigned by the constructors.
 	MachineTag
+	// namespace is the namespace component of the concordance.
 	namespace string
+	// predicate is the predicate component of the concordance.
 	predicate string
-	value     any
+	// value is the value component of the concordance.
+	value any
 }
 
-// NewConcordanceFromString derives a new `Concordance` instance from 'str_concordance' which is expected to take the form of:
+// NewConcordanceFromString is intended to derive a new `Concordance` instance from 'str_concordance' in the form of:
 //
 //	{NAMESPACE}:{PREDICATE}={VALUE}
+//
+// It is not yet implemented and always returns `ErrNotImplemented`.
 func NewConcordanceFromString(str_concordance string) (*Concordance, error) {
 	return nil, ErrNotImplemented
 }
 
-// NewConcordanceFromString derives a new `Concordance` instance from 'namespace' and 'predicate' and 'value'.
+// NewConcordanceFromTriple derives a new `Concordance` instance from 'namespace', 'predicate' and 'value'.
 func NewConcordanceFromTriple(namespace string, predicate string, value any) *Concordance {
 
 	c := &Concordance{
@@ -98,12 +104,13 @@ func (c *Concordance) Predicate() string {
 	return c.predicate
 }
 
-// Concordance returns the value associated with 'c'.
+// Value returns the value associated with 'c'.
 func (c *Concordance) Value() any {
 	return c.value
 }
 
-// String returns the string representation of 'c'.
+// String returns the string representation of 'c' in "namespace:predicate=value" form. Components which
+// are empty strings are left blank and an empty string is returned if all three are empty.
 func (c *Concordance) String() string {
 
 	var str_concordance string

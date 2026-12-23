@@ -32,6 +32,7 @@ func init() {
 // ParquetIterator implements the `Iterator` interface for crawling records in Parquet files produced
 // by `github.com/whosonfirst/go-whosonfirst/v5/parquet`.
 type ParquetIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by ParquetIterator.
 	Iterator
 	// seen is the count of documents that have been processed so far.
 	seen int64
@@ -156,6 +157,8 @@ func (it *ParquetIterator) Iterate(ctx context.Context, uris ...string) iter.Seq
 	}
 }
 
+// iterateLocal yields the records of the Parquet file identified by 'uri' (any URI that is not "http"
+// or "https"). It returns false if iteration should stop.
 func (it *ParquetIterator) iterateLocal(ctx context.Context, uri string, yield func(*Record, error) bool) bool {
 
 	i := 0
@@ -177,6 +180,8 @@ func (it *ParquetIterator) iterateLocal(ctx context.Context, uri string, yield f
 	return true
 }
 
+// iterateHTTP fetches the remote Parquet file at 'uri' and yields its records. It returns false if
+// iteration should stop.
 func (it *ParquetIterator) iterateHTTP(ctx context.Context, uri string, yield func(*Record, error) bool) bool {
 
 	logger := slog.Default()
@@ -235,6 +240,10 @@ func (it *ParquetIterator) iterateHTTP(ctx context.Context, uri string, yield fu
 	return true
 }
 
+// yieldParquetRecord converts 'p_rec', the record at position 'idx' in 'uri', to a GeoJSON `Record`,
+// applies any filters and passes it to 'yield'. The boolean return value indicates whether iteration
+// should continue (it is the result of 'yield' if anything was yielded). The error is non-nil if
+// processing the record failed, in which case it has already been passed to 'yield'.
 func (it *ParquetIterator) yieldParquetRecord(ctx context.Context, uri string, idx int, p_rec *parquet_wof.Record, yield func(*Record, error) bool) (bool, error) {
 
 	atomic.AddInt64(&it.seen, 1)

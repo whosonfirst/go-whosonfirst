@@ -21,13 +21,20 @@ import (
 
 // CSVProducer is a Producer that writes catalog and sources CSV files and bundles them in a gzipped tar archive.
 type CSVProducer struct {
+	// Producer is the embedded interface; it is left nil and its methods are implemented by CSVProducer.
 	Producer
+	// archive_filename is the path of the .tar.gz file to create.
 	archive_filename string
+	// catalog_filename is the path of the temporary catalog CSV file.
 	catalog_filename string
+	// sources_filename is the path of the temporary sources CSV file.
 	sources_filename string
-	catalog_writer   io.WriteCloser
-	sources_writer   io.WriteCloser
-	path_repo        string
+	// catalog_writer writes to the temporary catalog CSV file.
+	catalog_writer io.WriteCloser
+	// sources_writer writes to the temporary sources CSV file.
+	sources_writer io.WriteCloser
+	// path_repo is the optional property path holding the repository name; if empty wof:repo is used.
+	path_repo string
 	// sources records the repository names already written to the sources file.
 	sources sync.Map
 }
@@ -234,8 +241,9 @@ func (p *CSVProducer) Close(ctx context.Context) error {
 	return nil
 }
 
+// createArchive writes the temporary catalog and sources CSV files to a new gzipped tar archive at archive_filename,
+// overwriting any existing file.
 // Adapted from https://gist.github.com/maximilien/328c9ac19ab0a158a8df
-
 func (p *CSVProducer) createArchive(ctx context.Context) error {
 
 	f, err := os.OpenFile(p.archive_filename, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
@@ -277,6 +285,8 @@ func (p *CSVProducer) createArchive(ctx context.Context) error {
 	return nil
 }
 
+// addFileToTarWriter appends the file at 'path' to 'tar_writer'. Files whose names start with "catalog" or "sources"
+// are stored as "catalog.csv" and "sources.csv" respectively.
 func (p *CSVProducer) addFileToTarWriter(ctx context.Context, path string, tar_writer *tar.Writer) error {
 
 	f, err := os.Open(path)

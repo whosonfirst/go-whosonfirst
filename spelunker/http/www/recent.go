@@ -17,32 +17,45 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
+// recentHandlerVars are the variables passed to the "recent" template.
 type recentHandlerVars struct {
-	PageTitle        string
-	URIs             *wof_http.URIs
-	Places           []spr.StandardPlacesResult
-	Pagination       pagination.Results
-	PaginationURL    string
-	Duration         *duration.Duration
-	Since            string
-	FacetsURL        string
+	// PageTitle is the title of the page. It is not currently assigned by `RecentHandler`.
+	PageTitle string
+	// URIs are the URIs for this Spelunker instance.
+	URIs *wof_http.URIs
+	// Places are the records on the current page of results.
+	Places []spr.StandardPlacesResult
+	// Pagination are the pagination details for 'Places'.
+	Pagination pagination.Results
+	// PaginationURL is the base URL for pagination links.
+	PaginationURL string
+	// Duration is the parsed ISO 8601 duration for which recently updated records are listed.
+	Duration *duration.Duration
+	// Since is a human-readable description of the length of 'Duration'.
+	Since string
+	// FacetsURL is the URL of the faceting API endpoint.
+	FacetsURL string
+	// FacetsContextURL is the base URL for links that apply a facet as a filter.
 	FacetsContextURL string
-	OpenGraph        *OpenGraph
+	// OpenGraph is the OpenGraph metadata for the page.
+	OpenGraph *OpenGraph
 }
 
-// RecentHandlerOptions  defines configuration options for the `RecentHandler` method.
+// RecentHandlerOptions defines configuration options for the `RecentHandler` method.
 type RecentHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
-	// An instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface.
+	// Authenticator is an instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface. It is not currently used.
 	Authenticator auth.Authenticator
-	// An `html/template.Template` instance containing the named template "recent".
+	// Templates is an `html/template.Template` instance containing the named template "recent".
 	Templates *template.Template
 	// URIs are the `wof_http.URIs` details for this Spelunker instance.
 	URIs *wof_http.URIs
 }
 
-// RecentHandler returns an `http.Handler` instance to display webpage listing records that have been updated within a given time period.
+// RecentHandler returns an `http.Handler` instance to display a webpage listing records that have been updated within a given
+// time period. The period is an ISO 8601 duration read from the "duration" path value; if that value does not look like a
+// duration "P30D" is used. It returns an error if the "recent" template can not be found.
 func RecentHandler(opts *RecentHandlerOptions) (http.Handler, error) {
 
 	t := opts.Templates.Lookup("recent")

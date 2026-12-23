@@ -8,13 +8,13 @@ import (
 	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
-// CessateRecord will assign the relevant properties to make 'old_body' as cessated (ceased) using the current time.
+// CessateRecord will assign the relevant properties to mark 'old_body' as cessated (ceased) using the current time.
 func CessateRecord(ctx context.Context, ex Exporter, old_body []byte) ([]byte, error) {
 	t := time.Now()
 	return CessateRecordWithTime(ctx, ex, t, old_body)
 }
 
-// CessateRecordWithTime will assign the relevant properties to make 'old_body' as cessated (ceased) using the time defined by 't'.
+// CessateRecordWithTime will assign the relevant properties to mark 'old_body' as cessated (ceased) using the time defined by 't'.
 func CessateRecordWithTime(ctx context.Context, ex Exporter, t time.Time, old_body []byte) ([]byte, error) {
 
 	to_update := map[string]any{

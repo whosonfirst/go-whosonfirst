@@ -12,16 +12,24 @@ import (
 
 // Options selects which Who's On First properties to validate.
 type Options struct {
-	ValidateId        bool
-	ValidateName      bool
+	// ValidateId enables the ValidateId check of wof:id.
+	ValidateId bool
+	// ValidateName enables the ValidateName check of wof:name.
+	ValidateName bool
+	// ValidatePlacetype enables the ValidatePlacetype check of wof:placetype.
 	ValidatePlacetype bool
-	ValidateRepo      bool
-	ValidateNames     bool
-	ValidateEDTF      bool
+	// ValidateRepo enables the ValidateRepo check of wof:repo.
+	ValidateRepo bool
+	// ValidateNames enables the ValidateNames check of name:* language tags.
+	ValidateNames bool
+	// ValidateEDTF enables the ValidateEDTF check of EDTF dates.
+	ValidateEDTF bool
+	// ValidateIsCurrent enables the ValidateIsCurrent check of mz:is_current.
 	ValidateIsCurrent bool
 }
 
 // DefaultValidateOptions enables validation of identifiers, names, placetypes, repositories, name tags, and EDTF dates.
+// ValidateIsCurrent is not enabled.
 func DefaultValidateOptions() *Options {
 
 	return &Options{

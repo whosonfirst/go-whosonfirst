@@ -10,6 +10,28 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
+func TestApplyPrefix(t *testing.T) {
+
+	uris := &URIs{
+		Id:    "/id/{id}",
+		IdAlt: []string{"/alt/{id}", "/prefix/done/{id}", ""},
+	}
+
+	err := uris.applyPrefix("/prefix")
+
+	if err != nil {
+		t.Fatalf("Failed to apply prefix, %v", err)
+	}
+
+	if uris.Id != "/prefix/id/%7Bid%7D" && uris.Id != "/prefix/id/{id}" {
+		t.Fatalf("Unexpected URI, %s", uris.Id)
+	}
+
+	if uris.IdAlt[1] != "/prefix/done/{id}" || uris.IdAlt[2] != "" {
+		t.Fatalf("Unexpected alternate URIs, %v", uris.IdAlt)
+	}
+}
+
 func TestURIForConcordanceTripleEscaping(t *testing.T) {
 
 	uris := DefaultURIs()

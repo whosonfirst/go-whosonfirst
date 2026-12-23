@@ -12,7 +12,8 @@ import (
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
-// GetPlacetypes retrieves the list of unique placetypes in a Spleunker index in a SQLSpelunker database.
+// GetPlacetypes retrieves the list of unique placetypes, and their record counts, in a SQLSpelunker database.
+// Alternate geometry records are not counted.
 func (s *SQLSpelunker) GetPlacetypes(ctx context.Context) (*spelunker.Faceting, error) {
 
 	facet_counts := make([]*spelunker.FacetCount, 0)
@@ -122,6 +123,7 @@ func (s *SQLSpelunker) HasPlacetypeFaceted(ctx context.Context, pt *placetypes.W
 	return results, nil
 }
 
+// hasPlacetypeQueryWhere returns the WHERE conditions and arguments for querying records of placetype 'pt' constrained by 'filters'.
 func (s *SQLSpelunker) hasPlacetypeQueryWhere(pt *placetypes.WOFPlacetype, filters []spelunker.Filter) ([]string, []any, error) {
 
 	where := []string{
@@ -141,6 +143,7 @@ func (s *SQLSpelunker) hasPlacetypeQueryWhere(pt *placetypes.WOFPlacetype, filte
 	return where, args, nil
 }
 
+// hasPlacetypeQueryFacetStatement returns the statement counting the records matching 'where' grouped by 'facet'.
 func (s *SQLSpelunker) hasPlacetypeQueryFacetStatement(ctx context.Context, facet *spelunker.Facet, where []string) (string, error) {
 
 	facet_label, err := s.facetLabel(facet)
@@ -158,6 +161,7 @@ func (s *SQLSpelunker) hasPlacetypeQueryFacetStatement(ctx context.Context, face
 	return fmt.Sprintf("%s GROUP BY %s.%s ORDER BY count DESC", q, tables.SPR_TABLE_NAME, facet_label), nil
 }
 
+// hasPlacetypeQueryStatement returns a SELECT statement for 'cols' from the `spr` table constrained by 'where'.
 func (s *SQLSpelunker) hasPlacetypeQueryStatement(ctx context.Context, cols []string, where []string) string {
 
 	str_cols := strings.Join(cols, ",")

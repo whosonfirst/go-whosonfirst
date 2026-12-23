@@ -17,32 +17,45 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
+// searchHandlerVars are the variables passed to the "search" and "search_results" templates.
 type searchHandlerVars struct {
-	PageTitle        string
-	URIs             *wof_http.URIs
-	Places           []spr.StandardPlacesResult
-	Pagination       pagination.Results
-	PaginationURL    string
-	FacetsURL        string
+	// PageTitle is the title of the page.
+	PageTitle string
+	// URIs are the URIs for this Spelunker instance.
+	URIs *wof_http.URIs
+	// Places are the records on the current page of results.
+	Places []spr.StandardPlacesResult
+	// Pagination are the pagination details for 'Places'.
+	Pagination pagination.Results
+	// PaginationURL is the base URL for pagination links.
+	PaginationURL string
+	// FacetsURL is the URL of the faceting API endpoint.
+	FacetsURL string
+	// FacetsContextURL is the base URL for links that apply a facet as a filter.
 	FacetsContextURL string
-	Feature          spr.StandardPlacesResult
-	SearchOptions    *spelunker.SearchOptions
-	OpenGraph        *OpenGraph
+	// Feature is the record whose ID matches a numeric query string, if one could be retrieved.
+	Feature spr.StandardPlacesResult
+	// SearchOptions are the criteria used to perform the search.
+	SearchOptions *spelunker.SearchOptions
+	// OpenGraph is the OpenGraph metadata for the page.
+	OpenGraph *OpenGraph
 }
 
-// SearchHandlerOptions  defines configuration options for the `SearchHandler` method.
+// SearchHandlerOptions defines configuration options for the `SearchHandler` method.
 type SearchHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
-	// An instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface.
+	// Authenticator is an instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface. It is not currently used.
 	Authenticator auth.Authenticator
-	// An `html/template.Template` instance containing the named template "search".
+	// Templates is an `html/template.Template` instance containing the named templates "search" and "search_results".
 	Templates *template.Template
 	// URIs are the `wof_http.URIs` details for this Spelunker instance.
 	URIs *wof_http.URIs
 }
 
-// SearchHandler returns an `http.Handler` instance to display webpage for performing search against a Spelunker index.
+// SearchHandler returns an `http.Handler` instance to display a webpage for performing searches against a Spelunker index.
+// If the "q" query parameter is empty a search form is displayed, otherwise the search results. It returns an error if the
+// "search" or "search_results" templates can not be found.
 func SearchHandler(opts *SearchHandlerOptions) (http.Handler, error) {
 
 	form_t := opts.Templates.Lookup("search")

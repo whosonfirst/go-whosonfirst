@@ -16,6 +16,7 @@ import (
 )
 
 // GetRecordForId retrieves properties (or more specifically the "document") for a given ID in an OpenSearchSpelunker index.
+// 'uri_args' is ignored.
 func (s *OpenSearchSpelunker) GetRecordForId(ctx context.Context, id int64, uri_args *uri.URIArgs) ([]byte, error) {
 
 	q := fmt.Sprintf(`{"query": { "ids": { "values": [ %d ] } } }`, id)
@@ -43,7 +44,7 @@ func (s *OpenSearchSpelunker) GetRecordForId(ctx context.Context, id int64, uri_
 	return []byte(r.String()), nil
 }
 
-// GetSPRForId retrieves the `spr.StandardPlaceResult` instance for a given ID in an OpenSearchSpelunker index.
+// GetSPRForId retrieves the `spr.StandardPlacesResult` instance for a given ID in an OpenSearchSpelunker index.
 func (s *OpenSearchSpelunker) GetSPRForId(ctx context.Context, id int64, uri_args *uri.URIArgs) (wof_spr.StandardPlacesResult, error) {
 
 	r, err := s.GetRecordForId(ctx, id, uri_args)
@@ -55,7 +56,9 @@ func (s *OpenSearchSpelunker) GetSPRForId(ctx context.Context, id int64, uri_arg
 	return NewSpelunkerRecordSPR(r)
 }
 
-// GetFeatureForId retrieves the GeoJSON Feature record for a given ID in an OpenSearchSpelunker index.
+// GetFeatureForId retrieves the GeoJSON Feature record for a given ID in an OpenSearchSpelunker index. The record
+// is read from the configured reader, or from the record's "whosonfirst-data" GitHub repository, and cached if a
+// cache is configured.
 func (s *OpenSearchSpelunker) GetFeatureForId(ctx context.Context, id int64, uri_args *uri.URIArgs) ([]byte, error) {
 
 	rel_path, err := uri.Id2RelPath(id, uri_args)

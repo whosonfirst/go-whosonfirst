@@ -14,7 +14,9 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
-// PaginationOptionsFromRequests derives a new `pagination.Options` instance from query parameters present in 'req'.
+// PaginationOptionsFromRequest derives a new `pagination.Options` instance from query parameters present in 'req'.
+// A "cursor" parameter yields cursor-based options; otherwise countable options are returned for the "page"
+// parameter (default 1).
 func PaginationOptionsFromRequest(req *go_http.Request) (pagination.Options, error) {
 
 	q_cursor, err := sanitize.GetString(req, "cursor")
@@ -55,7 +57,8 @@ func PaginationOptionsFromRequest(req *go_http.Request) (pagination.Options, err
 	return pg_opts, nil
 }
 
-// ParsePageNumberFromRequest derives a pagination page number from the 'page' query parameter in 'req'.
+// ParsePageNumberFromRequest derives a pagination page number from the 'page' query parameter in 'req',
+// defaulting to 1.
 func ParsePageNumberFromRequest(req *go_http.Request) (int64, error) {
 
 	page, err := sanitize.GetInt64(req, "page")

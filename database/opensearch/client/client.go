@@ -20,21 +20,22 @@ import (
 	requestsigner "github.com/opensearch-project/opensearch-go/v4/signer/awsv2"
 )
 
-// ClientOptions is a struct definining properties used to create a new `opensearch.Client` instance
-// using the `NewClient` method.
+// ClientOptions is a struct defining properties used to create a new `opensearchapi.Client` instance
+// using the `NewClientFromOptions` method.
 type ClientOptions struct {
-	// A list of valid Opensearch endpoint URIs
+	// Addresses is a list of valid Opensearch endpoint URIs.
 	Addresses []string
-	Index     string
-	// Disable TLS verification checks
+	// Index is the name of the Opensearch index. It is not used to configure the client.
+	Index string
+	// Insecure disables TLS certificate verification.
 	Insecure bool
-	// A valid Opensearch username
+	// Username is a valid Opensearch username. It is ignored if AWSCredentialsURI is set.
 	Username string
-	// A valid Opensearch password
+	// Password is a valid Opensearch password. It is ignored if AWSCredentialsURI is set.
 	Password string
-	// AWSCredentialsURI is a valid `aaronland/go-aws-auth` URI
+	// AWSCredentialsURI is a valid `aaronland/go-aws-auth` URI used to sign requests.
 	AWSCredentialsURI string
-	// Enable debugging for Opensearch requests
+	// Debug enables logging of Opensearch request and response bodies to STDOUT.
 	Debug bool
 }
 
@@ -45,11 +46,11 @@ type ClientOptions struct {
 // Where {QUERY_PARAMETERS} may be one or more of the following:
 //
 //   - `debug` - A boolean value to configure the underlying OpenSearch client to write request and response bodies to STDOUT.
-//   - `insecure` - A boolean value to disable TLS "InsecureSkipVerify" checks (for custom certificate authorities and the like).
+//   - `insecure` - A boolean value to disable TLS certificate verification, by enabling "InsecureSkipVerify" (for custom certificate authorities and the like).
 //   - `require-tls` – A boolean value to ensure that all connections are made over HTTPS even if the OpenSearch port is not 443.
 //   - `username` – The OpenSearch username for authenticated connections.
 //   - `password` – The OpenSearch password for authenticated connections.
-//   - `aws-credentials-uri` – A a valid `aaronland/go-aws-auth` URI used to create a Golang AWS authentication config used to sign requests to an AWS-hosted OpenSearch instance.
+//   - `aws-credentials-uri` – A valid `aaronland/go-aws-auth` URI used to create a Golang AWS authentication config used to sign requests to an AWS-hosted OpenSearch instance.
 func ClientOptionsFromURI(ctx context.Context, uri string) (*ClientOptions, error) {
 
 	u, err := url.Parse(uri)
@@ -139,11 +140,11 @@ func ClientOptionsFromURI(ctx context.Context, uri string) (*ClientOptions, erro
 // Where valid query parameters are:
 //
 //   - `debug` - A boolean value to configure the underlying OpenSearch client to write request and response bodies to STDOUT.
-//   - `insecure` - A boolean value to disable TLS "InsecureSkipVerify" checks (for custom certificate authorities and the like).
+//   - `insecure` - A boolean value to disable TLS certificate verification, by enabling "InsecureSkipVerify" (for custom certificate authorities and the like).
 //   - `require-tls` – A boolean value to ensure that all connections are made over HTTPS even if the OpenSearch port is not 443.
 //   - `username` – The OpenSearch username for authenticated connections.
 //   - `password` – The OpenSearch password for authenticated connections.
-//   - `aws-credentials-uri` – A a valid `aaronland/go-aws-auth` URI used to create a Golang AWS authentication config used to sign requests to an AWS-hosted OpenSearch instance.
+//   - `aws-credentials-uri` – A valid `aaronland/go-aws-auth` URI used to create a Golang AWS authentication config used to sign requests to an AWS-hosted OpenSearch instance.
 func NewClient(ctx context.Context, uri string) (*opensearchapi.Client, error) {
 
 	os_client_opts, err := ClientOptionsFromURI(ctx, uri)

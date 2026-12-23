@@ -9,13 +9,22 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
+// client_uri is the value of the -client-uri flag, used as both the writer URI and the OpenSearch client URI.
 var client_uri string
+
+// iterator_uri is the value of the -iterator-uri flag.
 var iterator_uri string
+
+// forgiving is the value of the -forgiving flag.
 var forgiving bool
+
+// verbose is the value of the -verbose flag.
 var verbose bool
 
+// create_index is the value of the -create-index flag.
 var create_index bool
 
+// DefaultFlagSet returns a new flag set defining the flags used by the "opensearch" indexing command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("index")

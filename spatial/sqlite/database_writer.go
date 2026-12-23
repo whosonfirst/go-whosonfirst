@@ -40,7 +40,7 @@ func (r *SQLiteSpatialDatabase) Flush(ctx context.Context) error {
 }
 
 // Close implements the whosonfirst/go-writer interface so that the database itself can be used as a
-// writer.Writer instance. This method is a no-op and simply returns `nil`.
+// writer.Writer instance. This method closes the underlying database connection.
 func (r *SQLiteSpatialDatabase) Close(ctx context.Context) error {
 	return r.db.Close()
 }

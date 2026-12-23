@@ -13,10 +13,11 @@ import (
 // GEOJSON_TABLE_NAME is the name of the geojson table.
 const GEOJSON_TABLE_NAME string = "geojson"
 
-// GeoJSONTableOptions configures a GeoJSONTable. IndexAltFiles enables indexing of alt geometry files and
-// AllowMissingSourceGeom permits records with no source property (stored as "unknown").
+// GeoJSONTableOptions configures a GeoJSONTable.
 type GeoJSONTableOptions struct {
-	IndexAltFiles          bool
+	// IndexAltFiles enables indexing of alt geometry files.
+	IndexAltFiles bool
+	// AllowMissingSourceGeom permits records with no source property, which is then stored as "unknown".
 	AllowMissingSourceGeom bool
 }
 
@@ -33,16 +34,23 @@ func DefaultGeoJSONTableOptions() (*GeoJSONTableOptions, error) {
 
 // GeoJSONTable stores the complete GeoJSON body of Who's On First records.
 type GeoJSONTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
-	name    string
+	// name is the table name.
+	name string
+	// options controls which records are indexed and how.
 	options *GeoJSONTableOptions
 }
 
 // GeoJSONRow is a row in the geojson table.
 type GeoJSONRow struct {
-	Id           int64
-	Body         string
+	// Id is the Who's On First ID of the record.
+	Id int64
+	// Body is the complete GeoJSON record.
+	Body string
+	// LastModified is the Unix timestamp when the record was last modified.
 	LastModified int64
 }
 

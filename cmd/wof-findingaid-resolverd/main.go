@@ -1,18 +1,19 @@
-// resolverd provides an HTTP server endpoint for resolving Who's On First URIs to their corresponding repository name
-// using a go-whosonfirst-findingaid/resolver.Resolver instance.
+// wof-findingaid-resolverd provides an HTTP server endpoint for resolving Who's On First URIs to their corresponding repository name
+// using a github.com/whosonfirst/go-whosonfirst/v5/findingaid/resolver.Resolver instance.
+
 package main
 
 /*
 
 $> java -Djava.library.path=./DynamoDBLocal_lib -jar DynamoDBLocal.jar -sharedDb
 
-$> ./bin/resolverd -resolver-uri 'awsdynamodb:///findingaid?region=local&endpoint=http://localhost:8000&credentials=static:local:local:local&partition_key=id'
+$> ./bin/wof-findingaid-resolverd -resolver-uri 'awsdynamodb:///findingaid?region=local&endpoint=http://localhost:8000&credentials=static:local:local:local&partition_key=id'
 2021/11/06 16:37:48 Listening for requests on http://localhost:8080
 
 $> curl http://localhost:8080/1678780019
 sfomuseum-data-flights-2018
 
-$> ./bin/read -reader-uri 'findingaid://http/localhost:8080?template=https://raw.githubusercontent.com/sfomuseum-data/{repo}/main/data/' 85922583 | jq '.["properties"]["wof:name"]'
+$> ./bin/wof-findingaid-read -reader-uri 'findingaid://http/localhost:8080?template=https://raw.githubusercontent.com/sfomuseum-data/{repo}/main/data/' 85922583 | jq '.["properties"]["wof:name"]'
 "San Francisco"
 
 */
@@ -32,6 +33,9 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
+// repo_handler returns a handler that resolves the ID derived from the request path and writes its repository
+// name as plain text. It responds with 400 for an invalid path, 404 if the ID isn't found and 500 for other
+// failures. The returned error is always nil.
 func repo_handler(r resolver.Resolver) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

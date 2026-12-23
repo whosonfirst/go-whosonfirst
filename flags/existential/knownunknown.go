@@ -9,9 +9,14 @@ import (
 
 // KnownUnknownFlag is an ExistentialFlag with a value of 1 (true), 0 (false) or -1 (unknown).
 type KnownUnknownFlag struct {
+	// ExistentialFlag is the embedded interface; it is left nil and its methods are implemented by KnownUnknownFlag.
 	flags.ExistentialFlag
-	flag       int64 // https://github.com/whosonfirst/go-whosonfirst/v5-flags/issues/2
-	status     bool
+	// flag is the flag value: 1, 0 or -1.
+	// See https://github.com/whosonfirst/go-whosonfirst-flags/issues/2
+	flag int64
+	// status is true only if the flag value is 1.
+	status bool
+	// confidence is true if the flag value is 0 or 1.
 	confidence bool
 }
 

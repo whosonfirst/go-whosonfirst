@@ -8,7 +8,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
-// SPRToMap converts 's' to a `map[string]string` instance.
+// SPRToMap converts 's' to a `map[string]string` instance, keyed by the JSON property names of 's'. Lists are
+// encoded as comma-separated IDs, null values as empty strings and objects as JSON.
 func SPRToMap(s spr.StandardPlacesResult) (map[string]string, error) {
 
 	attrs := make(map[string]string)
@@ -39,12 +40,15 @@ func SPRToMap(s spr.StandardPlacesResult) (map[string]string, error) {
 			str_v = strconv.FormatFloat(t, 'f', -1, 64)
 		case string:
 			str_v = t
-		default:
+		case bool:
+			str_v = strconv.FormatBool(t)
+		case nil:
+			str_v = ""
+		case []any:
 
-			tmp := v.([]any)
 			ids := make([]string, 0)
 
-			for _, i := range tmp {
+			for _, i := range t {
 
 				var i64 int64
 
@@ -62,6 +66,16 @@ func SPRToMap(s spr.StandardPlacesResult) (map[string]string, error) {
 			}
 
 			str_v = strings.Join(ids, ",")
+
+		default:
+
+			enc_v, err := json.Marshal(t, json.Deterministic(true))
+
+			if err != nil {
+				return attrs, err
+			}
+
+			str_v = string(enc_v)
 		}
 
 		attrs[k] = str_v

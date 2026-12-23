@@ -24,6 +24,7 @@ type SpatialAPI interface {
 
 // SpatialIndex defines an interface for performing spatial operations, including adding and removing features, on a collection of Who's On First GeoJSON features.
 type SpatialIndex interface {
+	// SpatialAPI provides the spatial query operations.
 	SpatialAPI
 	// IndexFeature adds a Who's On First GeoJSON feature to the index.
 	IndexFeature(context.Context, []byte) error

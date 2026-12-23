@@ -12,7 +12,9 @@ const IS_CURRENT_FILTER_SCHEME string = "iscurrent"
 
 // IsCurrentFilter implements the `Filter` interface for filtering results by their `mz:is_current` property.
 type IsCurrentFilter struct {
+	// Filter is the embedded interface that `IsCurrentFilter` satisfies; it is not assigned.
 	Filter
+	// is_current is the `mz:is_current` value (-1, 0 or 1) to filter by.
 	is_current int
 }
 

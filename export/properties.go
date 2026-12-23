@@ -11,7 +11,7 @@ import (
 	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
-// EnsureProperties ensure that all the properties in 'to_ensure' are present in 'body', assigning them
+// EnsureProperties ensures that all the properties in 'to_ensure' are present in 'body', assigning them
 // if necessary.
 func EnsureProperties(ctx context.Context, body []byte, to_ensure map[string]any) ([]byte, error) {
 

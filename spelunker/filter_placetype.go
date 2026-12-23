@@ -13,11 +13,14 @@ const PLACETYPE_FILTER_SCHEME string = "placetype"
 
 // PlacetypeFilter implements the `Filter` interface for filtering results by Who's On First placetype.
 type PlacetypeFilter struct {
+	// Filter is the embedded interface that `PlacetypeFilter` satisfies; it is not assigned.
 	Filter
+	// placetype is the name of the Who's On First placetype to filter by.
 	placetype string
 }
 
-// NewPlacetypeFilter derives a new `Filter` implementation for filtering results whose Who's On First placetype code is encoded in 'uri'.
+// NewPlacetypeFilterFromString derives a new `Filter` implementation for filtering results whose Who's On First placetype is 'name'.
+// An error is returned if 'name' is not a valid placetype.
 func NewPlacetypeFilterFromString(ctx context.Context, name string) (Filter, error) {
 	uri := fmt.Sprintf("%s://%s", PLACETYPE_FILTER_SCHEME, name)
 	return NewPlacetypeFilter(ctx, uri)

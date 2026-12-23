@@ -14,11 +14,17 @@ import (
 // Record is a Parquet row for a Who's On First feature. Geometry is WKB-encoded and Properties is the JSON-encoded
 // properties dictionary.
 type Record struct {
-	Id         int64  `parquet:"id"`
-	ParentId   int64  `parquet:"parent_id"`
-	Placetype  string `parquet:"placetype,dict,zstd"`
-	Country    string `parquet:"country,dict,zstd"`
-	Geometry   []byte `parquet:"geometry,geometry"`
+	// Id is the wof:id of the feature.
+	Id int64 `parquet:"id"`
+	// ParentId is the wof:parent_id of the feature.
+	ParentId int64 `parquet:"parent_id"`
+	// Placetype is the wof:placetype of the feature.
+	Placetype string `parquet:"placetype,dict,zstd"`
+	// Country is the wof:country of the feature.
+	Country string `parquet:"country,dict,zstd"`
+	// Geometry is the WKB-encoded geometry of the feature.
+	Geometry []byte `parquet:"geometry,geometry"`
+	// Properties is the JSON-encoded properties dictionary of the feature.
 	Properties []byte `parquet:"properties,json,zstd"`
 }
 
@@ -84,7 +90,8 @@ func RecordFromGeoJSONBytes(body []byte) (*Record, error) {
 
 // RecordFromGeoJSONFeature returns a Record for 'f'. The geometry is WKB-encoded and the properties JSON-encoded.
 // It returns an error if the geometry can't be marshaled or "wof:id" is missing. A missing "wof:parent_id" becomes -1,
-// a missing "wof:placetype" becomes "custom" and a missing "wof:country" becomes "XX".
+// a missing "wof:placetype" becomes "custom" and a missing "wof:country" becomes "XX". It panics if one of these
+// properties has a value of an unexpected type.
 func RecordFromGeoJSONFeature(f *geojson.Feature) (*Record, error) {
 
 	geom, err := wkb.Marshal(f.Geometry, wkb.DefaultByteOrder)

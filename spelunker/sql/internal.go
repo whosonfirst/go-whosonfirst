@@ -17,6 +17,8 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
+// queryCount returns COUNT('col') for the query 'q'. It reuses everything after the " FROM " keyword
+// in 'q', with any trailing " LIMIT " or " ORDER " clauses removed.
 func (s *SQLSpelunker) queryCount(ctx context.Context, col string, q string, args ...any) (int64, error) {
 
 	parts := strings.Split(q, " FROM ")
@@ -40,6 +42,7 @@ func (s *SQLSpelunker) queryCount(ctx context.Context, col string, q string, arg
 	return count, nil
 }
 
+// deriveLimitOffset returns the SQL LIMIT and OFFSET values for the page described by 'pg_opts'.
 func (s *SQLSpelunker) deriveLimitOffset(pg_opts pagination.Options) (int, int) {
 
 	page_num := countable.PageFromOptions(pg_opts)
@@ -60,6 +63,7 @@ func (s *SQLSpelunker) deriveLimitOffset(pg_opts pagination.Options) (int, int) 
 	return limit, offset
 }
 
+// selectSPR returns a SELECT statement for the SPR columns of the `spr` table constrained by 'where'.
 func (s *SQLSpelunker) selectSPR(ctx context.Context, where string) string {
 	return fmt.Sprintf(`SELECT 
 		id, parent_id, name, placetype,
@@ -75,6 +79,8 @@ func (s *SQLSpelunker) selectSPR(ctx context.Context, where string) string {
 	FROM %s WHERE %s`, tables.SPR_TABLE_NAME, where)
 }
 
+// querySPR returns the `spr` table records matching 'where', and pagination details. If 'pg_opts'
+// is nil then no LIMIT or OFFSET is applied.
 func (s *SQLSpelunker) querySPR(ctx context.Context, pg_opts pagination.Options, where string, args ...any) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	if pg_opts != nil {
@@ -165,6 +171,7 @@ func (s *SQLSpelunker) querySPR(ctx context.Context, pg_opts pagination.Options,
 	return spr_results, pg_results, nil
 }
 
+// querySearch returns the records whose IDs in the `search` table match 'where'.
 func (s *SQLSpelunker) querySearch(ctx context.Context, pg_opts pagination.Options, where string, args ...any) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	q := fmt.Sprintf("SELECT id FROM %s WHERE %s", tables.SEARCH_TABLE_NAME, where)
@@ -172,6 +179,8 @@ func (s *SQLSpelunker) querySearch(ctx context.Context, pg_opts pagination.Optio
 	return s.querySearchDo(ctx, pg_opts, q, args...)
 }
 
+// querySearchWithFilters is like querySearch but joins the `search` table with the `spr` table
+// so that 'where' may also constrain `spr` columns.
 func (s *SQLSpelunker) querySearchWithFilters(ctx context.Context, pg_opts pagination.Options, where string, args ...any) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	// Note the SQLite specific-iness of this.
@@ -190,6 +199,8 @@ func (s *SQLSpelunker) querySearchWithFilters(ctx context.Context, pg_opts pagin
 	return s.querySearchDo(ctx, pg_opts, q, args...)
 }
 
+// querySearchDo executes 'q', a query selecting record IDs, and returns the SPR records for those
+// IDs along with pagination details.
 func (s *SQLSpelunker) querySearchDo(ctx context.Context, pg_opts pagination.Options, q string, args ...any) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	slog.Debug("Do search", "q", q)
@@ -292,6 +303,8 @@ func (s *SQLSpelunker) querySearchDo(ctx context.Context, pg_opts pagination.Opt
 	return spr_results, pg_results, nil
 }
 
+// assignFilters appends the conditions and arguments for 'filters' to 'where' and 'args'. Only
+// country, placetype, is current and is deprecated filters are supported; any other filter is an error.
 func (s *SQLSpelunker) assignFilters(where []string, args []any, filters []spelunker.Filter) ([]string, []any, error) {
 
 	for _, f := range filters {

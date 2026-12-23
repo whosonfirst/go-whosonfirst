@@ -12,17 +12,20 @@ import (
 
 // URIsJSHandlerOptions defines configuration options for invoking the `URIsJSHandler` method.
 type URIsJSHandlerOptions struct {
-	// Templates are a `text/template` instance containing the "whosonfirst_spelunker_uris" template.
+	// Templates is a `text/template` instance containing the "whosonfirst_spelunker_uris" template.
 	Templates *template.Template
 	// URIs are the `wof_http.URIs` details for this Spelunker instance.
 	URIs *wof_http.URIs
 }
 
+// urisJSVars are the variables passed to the "whosonfirst_spelunker_uris" template.
 type urisJSVars struct {
+	// Table is the JSON-encoded table of Spelunker URIs.
 	Table string
 }
 
-// URIsJSHandler returns JSON-encoded information about Spelunker-specific URIs.
+// URIsJSHandler returns an `http.Handler` instance that serves JavaScript, rendered from the
+// "whosonfirst_spelunker_uris" template, describing the Spelunker-specific URIs.
 func URIsJSHandler(opts *URIsJSHandlerOptions) (http.Handler, error) {
 
 	t := opts.Templates.Lookup("whosonfirst_spelunker_uris")

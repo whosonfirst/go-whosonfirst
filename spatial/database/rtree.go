@@ -19,31 +19,44 @@ func init() {
 
 // RTreeCache is the cached representation of an indexed feature: its geometry and SPR.
 type RTreeCache struct {
-	Geometry *geojson.Geometry        `json:"geometry"`
-	SPR      spr.StandardPlacesResult `json:"properties"`
+	// Geometry is the GeoJSON geometry of the feature.
+	Geometry *geojson.Geometry `json:"geometry"`
+	// SPR is the standard places result for the feature.
+	SPR spr.StandardPlacesResult `json:"properties"`
 }
 
 // PLEASE DISCUSS WHY patrickm/go-cache AND NOT whosonfirst/go-cache HERE
 
 // RTreeSpatialDatabase is an in-memory SpatialDatabase backed by an R-tree of bounding boxes and a cache of feature geometries and SPRs.
 type RTreeSpatialDatabase struct {
+	// SpatialDatabase is embedded to satisfy the interface; it is never set.
 	SpatialDatabase
+	// index_alt_files signals that alternate geometries should be indexed.
 	index_alt_files bool
-	rtree           *rtreego.Rtree
-	gocache         *gocache.Cache
-	mu              *sync.RWMutex
-	strict          bool
+	// rtree is the R-tree of bounding boxes for indexed features.
+	rtree *rtreego.Rtree
+	// gocache caches RTreeCache items keyed by "{feature ID}:{alt label}".
+	gocache *gocache.Cache
+	// mu guards rtree and entries.
+	mu *sync.RWMutex
+	// strict signals that bounding box errors should be returned, rather than logged, when indexing.
+	strict bool
 	// entries lists the R-tree entries for each feature ID, for removal. Guarded by mu.
 	entries map[string][]*RTreeSpatialIndex
 }
 
 // RTreeSpatialIndex is an entry in the R-tree: the bounding box of a single (part of a) feature geometry.
 type RTreeSpatialIndex struct {
-	Rect      *rtreego.Rect
-	Id        string
+	// Rect is the bounding box of the entry.
+	Rect *rtreego.Rect
+	// Id is the spatial ID of the entry, in the form "{feature ID}#{alt label}:{offset}".
+	Id string
+	// FeatureId is the Who's On First ID of the feature.
 	FeatureId string
-	IsAlt     bool
-	AltLabel  string
+	// IsAlt is true if the geometry is an alternate geometry.
+	IsAlt bool
+	// AltLabel is the alternate geometry label, if any.
+	AltLabel string
 }
 
 // Bounds returns the bounding box of the index entry (implementing rtreego.Spatial).
@@ -53,8 +66,10 @@ func (i *RTreeSpatialIndex) Bounds() rtreego.Rect {
 
 // RTreeResults is a StandardPlacesResults backed by a slice of results.
 type RTreeResults struct {
+	// StandardPlacesResults is embedded to satisfy the interface; it is never set.
 	spr.StandardPlacesResults `json:"-"`
-	Places                    []spr.StandardPlacesResult `json:"places"`
+	// Places is the list of results.
+	Places []spr.StandardPlacesResult `json:"places"`
 }
 
 // Results returns the list of places.
@@ -64,7 +79,8 @@ func (r *RTreeResults) Results() []spr.StandardPlacesResult {
 
 // NewRTreeSpatialDatabase returns a new in-memory RTreeSpatialDatabase. The URI may contain the optional query parameters
 // "strict" (default true; "false" logs rather than returns bounding box errors when indexing), "default_expiration" and
-// "cleanup_interval" (integer seconds for the cache), and "index_alt_files" (boolean). Invalid values return an error.
+// "cleanup_interval" (integer seconds for the cache), and "index_alt_files" (boolean, default false). Invalid integer or
+// boolean values return an error. Indexed features are cached without expiration, regardless of "default_expiration".
 func NewRTreeSpatialDatabase(ctx context.Context, uri string) (SpatialDatabase, error) {
 
 	u, err := url.Parse(uri)

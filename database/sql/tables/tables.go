@@ -13,8 +13,11 @@ import (
 	database_sql "github.com/sfomuseum/go-database/sql"
 )
 
+// index_alt_all is the InitTablesOptions.IndexAlt value that enables alt file indexing for every table that supports it.
 const index_alt_all string = "*"
 
+// fs contains the embedded table schema files.
+//
 //go:embed *.schema
 var fs embed.FS
 
@@ -60,37 +63,39 @@ func LoadSchema(db *sql.DB, table_name string) (string, error) {
 
 // InitTablesOptions defines which tables InitTables should create.
 type InitTablesOptions struct {
-	// Initialize the rtree table
+	// RTree enables the rtree table.
 	RTree bool
-	// Initialize the geojson table
+	// GeoJSON enables the geojson table.
 	GeoJSON bool
-	// Initialize the properties table
+	// Properties enables the properties table.
 	Properties bool
-	// Initialize the spr table
+	// SPR enables the spr table.
 	SPR bool
-	// Initialize the spelunker table
+	// Spelunker enables the spelunker table.
 	Spelunker bool
-	// Initialize the concordances table
+	// Concordances enables the concordances table.
 	Concordances bool
-	// Initialize the ancestors table
+	// Ancestors enables the ancestors table.
 	Ancestors bool
-	// Initialize the search table
+	// Search enables the search table.
 	Search bool
-	// Initialize the names table
+	// Names enables the names table.
 	Names bool
-	// Initialize the supersedes table
+	// Supersedes enables the supersedes table.
 	Supersedes bool
-	// Initialize the geometries table
+	// Geometries enables the geometries table.
 	Geometries bool
-	// Initialize tables necessary for whosonfirst/go-whosonfirst-spatial operations
+	// SpatialTables enables the tables necessary for whosonfirst/go-whosonfirst-spatial operations:
+	// rtree (or geometries with Postgres), geojson, properties and spr.
 	SpatialTables bool
-	// Initialize tables necessary for the Who's On First spelunker
+	// SpelunkerTables enables the tables necessary for the Who's On First spelunker: spr, spelunker,
+	// geojson (including alt files), concordances, ancestors and search.
 	SpelunkerTables bool
-	// Initialize all tables
+	// All enables every table that can be selected here except geometries and search.
 	All bool
-	// Zero or more table names where alt geometry files should be indexed.
+	// IndexAlt lists the names of tables where alt geometry files should be indexed, or "*" for all of them.
 	IndexAlt []string
-	// Be strict when indexing alt geometries
+	// StrictAltFiles requests strict handling of alt geometry files. InitTables does not use it.
 	StrictAltFiles bool
 }
 

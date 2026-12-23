@@ -9,6 +9,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/constants"
 )
 
+// re_wofid matches the raw JSON of an integer wof:id value.
 var re_wofid = regexp.MustCompile(`^\-?\d+$`)
 
 // Id returns the "properties.wof:id" value in 'body'. It returns an error if the property is missing, is not an integer,

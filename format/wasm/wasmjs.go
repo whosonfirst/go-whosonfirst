@@ -10,7 +10,8 @@ import (
 )
 
 // FormatFunc returns a `js.Func` that takes a Who's On First GeoJSON string as its first argument and returns a Promise.
-// The Promise resolves with the formatted string, or rejects with an error if formatting fails.
+// The Promise resolves with the formatted string. If formatting fails the error is printed to standard output and the
+// Promise is rejected.
 func FormatFunc() js.Func {
 
 	return js.FuncOf(func(this js.Value, args []js.Value) interface{} {
@@ -25,7 +26,9 @@ func FormatFunc() js.Func {
 			feature_fmt, err := format.FormatBytes([]byte(feature_str))
 
 			if err != nil {
-				reject.Invoke(fmt.Printf("Failed to format feature, %v\n", err))
+				msg := fmt.Sprintf("Failed to format feature, %v", err)
+				fmt.Println(msg)
+				reject.Invoke(msg)
 				return nil
 			}
 

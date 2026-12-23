@@ -14,11 +14,13 @@ import (
 	"github.com/aaronland/go-http/v5/server"
 )
 
+// Run starts the Spelunker web application using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives a RunOptions from fs and calls RunWithOptions.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(ctx, fs)
@@ -30,6 +32,8 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions registers the Spelunker web, API and static asset handlers and listens for requests using
+// the server URI in opts. Handlers are initialized when first requested. It blocks until the server stops.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	// First create a local copy of RunOptions that can't be

@@ -10,11 +10,14 @@ import (
 )
 
 // SpatialDatabase is an interface for databases of Who's On First records. It defines no methods
-// of its own but wrap three other interfaces: `whosonfirst/go-reader.Reader`, `whosonfirst/go-writer.Writer`
-// and `whosonfirst/go-whosonfirst-spatial.SpatialIndex`.`
+// of its own but wraps three other interfaces: `whosonfirst/go-reader/v2.Reader`, `whosonfirst/go-writer/v3.Writer`
+// and `spatial.SpatialIndex`.
 type SpatialDatabase interface {
+	// Reader reads records from the database.
 	reader.Reader
+	// Writer writes records to the database.
 	writer.Writer
+	// SpatialIndex indexes records and performs spatial queries on them.
 	spatial.SpatialIndex
 }
 

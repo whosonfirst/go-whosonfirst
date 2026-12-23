@@ -10,20 +10,34 @@ import (
 // URIs defines the URL paths for each derivative format. Each format has a primary path (which may contain an "{id}"
 // placeholder) and a list of alternate "Alt" paths.
 type URIs struct {
-	GeoJSON      string   `json:"geojson"`
-	GeoJSONAlt   []string `json:"geojson_alt"`
-	GeoJSONLD    string   `json:"geojsonld"`
+	// GeoJSON is the primary path for GeoJSON output.
+	GeoJSON string `json:"geojson"`
+	// GeoJSONAlt is the list of alternate paths for GeoJSON output.
+	GeoJSONAlt []string `json:"geojson_alt"`
+	// GeoJSONLD is the primary path for GeoJSON-LD output.
+	GeoJSONLD string `json:"geojsonld"`
+	// GeoJSONLDAlt is the list of alternate paths for GeoJSON-LD output.
 	GeoJSONLDAlt []string `json:"geojsonld_alt"`
-	NavPlace     string   `json:"navplace"`
-	NavPlaceAlt  []string `json:"navplace_alt"`
-	Select       string   `json:"select"`
-	SelectAlt    []string `json:"select_alt"`
-	SPR          string   `json:"spr"`
-	SPRAlt       []string `json:"spr_alt"`
-	SVG          string   `json:"svg"`
-	SVGAlt       []string `json:"svg_alt"`
-	WKT          string   `json:"wkt"`
-	WKTAlt       []string `json:"wkt_alt"`
+	// NavPlace is the primary path for IIIF navPlace output.
+	NavPlace string `json:"navplace"`
+	// NavPlaceAlt is the list of alternate paths for IIIF navPlace output.
+	NavPlaceAlt []string `json:"navplace_alt"`
+	// Select is the primary path for property selection queries.
+	Select string `json:"select"`
+	// SelectAlt is the list of alternate paths for property selection queries.
+	SelectAlt []string `json:"select_alt"`
+	// SPR is the primary path for standard places response (SPR) output.
+	SPR string `json:"spr"`
+	// SPRAlt is the list of alternate paths for SPR output.
+	SPRAlt []string `json:"spr_alt"`
+	// SVG is the primary path for SVG output.
+	SVG string `json:"svg"`
+	// SVGAlt is the list of alternate paths for SVG output.
+	SVGAlt []string `json:"svg_alt"`
+	// WKT is the primary path for well-known text output.
+	WKT string `json:"wkt"`
+	// WKTAlt is the list of alternate paths for well-known text output.
+	WKTAlt []string `json:"wkt_alt"`
 }
 
 // ApplyPrefix joins 'prefix' to each non-empty string path in u, skipping paths that already start with 'prefix'.

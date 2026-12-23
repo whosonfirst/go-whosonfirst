@@ -22,6 +22,7 @@ import (
 
 // SupersedeCommand is the wof.Command that supersedes records, either with an existing record or with a clone created for the purpose.
 type SupersedeCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by SupersedeCommand.
 	wof.Command
 }
 

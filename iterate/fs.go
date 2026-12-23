@@ -12,12 +12,13 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
 )
 
-// FSIterator implements the `Iterator` interface for crawling records in a fs.
+// FSIterator implements the `Iterator` interface for crawling records in a fs.FS filesystem.
 type FSIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by FSIterator.
 	Iterator
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
-	// The fs.FS filesystem to iterate through.
+	// fs is the fs.FS filesystem to iterate through.
 	fs fs.FS
 	// seen is the count of documents that have been processed.
 	seen int64
@@ -36,7 +37,7 @@ type FSIterator struct {
 //   - `?exclude=` Zero or more `aaronland/go-json-query`	query strings containing rules that if matched will prevent a document from being considered for further processing.
 //   - `?include_mode=` A valid `aaronland/go-json-query` query mode string for testing inclusion rules.
 //   - `?exclude_mode=` A valid `aaronland/go-json-query` query mode string for testing exclusion rules.
-//   - `?processes=` An optional number assigning the maximum number of database rows that will be processed simultaneously. (Default is defined by `runtime.NumCPU()`.)
+//   - `?_max_procs=` and the other query parameters described in `NewConcurrentIterator`.
 func NewFSIterator(ctx context.Context, uri string, iterator_fs fs.FS) (Iterator, error) {
 
 	f, err := filters.NewQueryFiltersFromURI(ctx, uri)

@@ -15,6 +15,7 @@ import (
 
 // ReposCommand is the wof.Command that lists the repositories in a GitHub organization.
 type ReposCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by ReposCommand.
 	wof.Command
 }
 

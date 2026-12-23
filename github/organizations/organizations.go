@@ -30,16 +30,20 @@ type ListOptions struct {
 	PushedSince *time.Time
 	// Debug enables additional logging.
 	Debug bool
-	// EnsureCommits omits repositories whose most recent commit (since PushedSince, if set) has no files.
+	// EnsureCommits omits repositories with no commits (since PushedSince, if set) or whose most recent such commit has no files.
 	EnsureCommits bool
 }
 
 // CreateOptions defines the properties of a repository to create with CreateRepo.
 type CreateOptions struct {
+	// AccessToken is the GitHub access token used to create the repository.
 	AccessToken string
-	Name        string
+	// Name is the name of the repository.
+	Name string
+	// Description is the description of the repository.
 	Description string
-	Private     bool
+	// Private indicates whether the repository is private.
+	Private bool
 }
 
 // NewDefaultListOptions returns ListOptions with no filters applied.
@@ -124,7 +128,7 @@ func ListReposWithCallback(org string, opts *ListOptions, cb func(repo *github.R
 
 		select {
 		case <-ctx.Done():
-			break
+			return ctx.Err()
 		default:
 			// pass
 		}
@@ -224,6 +228,10 @@ func ListReposWithCallback(org string, opts *ListOptions, cb func(repo *github.R
 
 				list_opts := new(github.ListOptions)
 				c, _, err := cl.Repositories.GetCommit(ctx, org, *r.Name, *last_commit.SHA, list_opts)
+
+				if err != nil {
+					return fmt.Errorf("Failed to get commit %s for %s, %w", *last_commit.SHA, *r.Name, err)
+				}
 
 				if len(c.Files) == 0 {
 					slog.Info("No files in last commit", "org", org, "repo", *r.Name, "sha", *last_commit.SHA)

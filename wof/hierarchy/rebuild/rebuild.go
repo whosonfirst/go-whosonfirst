@@ -22,6 +22,7 @@ import (
 
 // RebuildHierarchyCommand is the wof.Command that rebuilds the wof:hierarchy property of records from their parents.
 type RebuildHierarchyCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by RebuildHierarchyCommand.
 	wof.Command
 }
 

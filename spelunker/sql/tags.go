@@ -1,8 +1,8 @@
 package sql
 
 // Tags are not currently indexed in any SQL tables
-// https://github.com/whosonfirst/go-whosonfirst/v5/sql/tree/main/tables
-// https://github.com/whosonfirst/go-whosonfirst/v5/sqlite-features/tree/main/tables
+// https://github.com/whosonfirst/go-whosonfirst-sql/tree/main/tables
+// https://github.com/whosonfirst/go-whosonfirst-sqlite-features/tree/main/tables
 
 import (
 	"context"
@@ -12,17 +12,17 @@ import (
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
-// GetTags retrieves the list of unique tags in a Spelunker index in a SQLSpelunker database.
+// GetTags is not implemented for SQLSpelunker databases and always returns `spelunker.ErrNotImplemented`.
 func (s *SQLSpelunker) GetTags(ctx context.Context) (*spelunker.Faceting, error) {
 	return nil, spelunker.ErrNotImplemented
 }
 
-// HasTag retrieves the list of records that have a given tag in a SQLSpelunker database.
+// HasTag is not implemented for SQLSpelunker databases and always returns `spelunker.ErrNotImplemented`.
 func (s *SQLSpelunker) HasTag(ctx context.Context, pg_opts pagination.Options, tag string, filters []spelunker.Filter) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 	return nil, nil, spelunker.ErrNotImplemented
 }
 
-// HasTagFaceted retrieves faceted properties for records that have a given tag in a SQLSpelunker database.
+// HasTagFaceted is not implemented for SQLSpelunker databases and always returns `spelunker.ErrNotImplemented`.
 func (s *SQLSpelunker) HasTagFaceted(ctx context.Context, tag string, filters []spelunker.Filter, facets []*spelunker.Facet) ([]*spelunker.Faceting, error) {
 	return nil, spelunker.ErrNotImplemented
 }

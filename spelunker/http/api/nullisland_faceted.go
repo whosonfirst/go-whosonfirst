@@ -14,12 +14,13 @@ import (
 
 // NullIslandFacetedHandlerOptions defines options for invoking the `NullIslandFacetedHandler` method.
 type NullIslandFacetedHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
 	// Authenticator auth.Authenticator
 }
 
 // NullIslandFacetedHandler returns an `http.Handler` for returning faceted results for Who's On First records "visiting" Null Island.
+// The "facet" query parameter is required.
 func NullIslandFacetedHandler(opts *NullIslandFacetedHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

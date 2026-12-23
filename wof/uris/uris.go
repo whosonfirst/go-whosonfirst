@@ -12,9 +12,10 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
 )
 
+// re_wofid matches a bare Who's On First ID, optionally followed by an "-alt-..." suffix.
 var re_wofid = regexp.MustCompile(`^\d+(?:\-alt\-.*)?$`)
 
-// ExpandURICallbackFunc is a callback function to invoked for each path (URI) resolved by ExpandURIsWithCallback
+// ExpandURICallbackFunc is a callback function invoked for each path (URI) resolved by ExpandURIsWithCallback.
 type ExpandURICallbackFunc func(context.Context, string) error
 
 // ExpandURIsWithCallback is a wrapper function for processing one or more URIs and invoking 'cb' for each in the
@@ -24,6 +25,9 @@ type ExpandURICallbackFunc func(context.Context, string) error
 //     WOF repo.
 //   - If a URI starts with 'repo://' the remainder is the path to a Who's On First repository and 'cb' is invoked
 //     with the absolute path of every record in its "data" folder.
+//
+// Other URIs are converted to absolute paths, except for the STDIN constant of the wof/reader package which is
+// passed to 'cb' unchanged.
 func ExpandURIsWithCallback(ctx context.Context, cb ExpandURICallbackFunc, uris ...string) error {
 
 	if len(uris) == 0 {

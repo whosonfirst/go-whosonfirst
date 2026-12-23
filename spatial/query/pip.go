@@ -12,6 +12,7 @@ import (
 
 // PointInPolygonSpatialFunction is a SpatialFunction that performs a point-in-polygon query.
 type PointInPolygonSpatialFunction struct {
+	// SpatialFunction is embedded to satisfy the interface; it is never set.
 	SpatialFunction
 }
 

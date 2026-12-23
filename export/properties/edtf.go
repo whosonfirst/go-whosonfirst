@@ -10,6 +10,7 @@ import (
 	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
+// dateFmt is the time layout used for the "date:" upper and lower properties.
 const dateFmt string = "2006-01-02"
 
 // EnsureEDTF calls EnsureInception and then EnsureCessation on feature.
@@ -42,6 +43,7 @@ func EnsureCessation(ctx context.Context, feature []byte) ([]byte, error) {
 	return updatePath(feature, wof_properties.PATH_EDTF_CESSATION, wof_properties.PATH_DATE_CESSATION_UPPER, wof_properties.PATH_DATE_CESSATION_LOWER)
 }
 
+// updatePath calls setProperties with the EDTF value found at 'path' in feature, or edtf.UNKNOWN if there is none.
 func updatePath(feature []byte, path string, upperPath string, lowerPath string) ([]byte, error) {
 
 	property := gjson.GetBytes(feature, path)
@@ -55,6 +57,8 @@ func updatePath(feature []byte, path string, upperPath string, lowerPath string)
 	return setProperties(feature, edtfStr, path, upperPath, lowerPath)
 }
 
+// setProperties writes 'edtfStr' (converting legacy 2012 open and unknown values) to 'path' and then updates, or for
+// unknown and open values removes, the properties at 'upperPath' and 'lowerPath'.
 func setProperties(feature []byte, edtfStr string, path string, upperPath, lowerPath string) ([]byte, error) {
 
 	switch edtfStr {
@@ -78,6 +82,8 @@ func setProperties(feature []byte, edtfStr string, path string, upperPath, lower
 	}
 }
 
+// setUpperLower parses 'edtfStr' and writes its upper and lower dates to 'upperPath' and 'lowerPath', removing the
+// property for an end of an interval which is open or unknown.
 func setUpperLower(feature []byte, edtfStr string, upperPath string, lowerPath string) ([]byte, error) {
 
 	dt, err := parser.ParseString(edtfStr)
@@ -143,6 +149,7 @@ func setUpperLower(feature []byte, edtfStr string, upperPath string, lowerPath s
 	return feature, nil
 }
 
+// removeUpperLower removes the properties at 'upperPath' and 'lowerPath' from feature.
 func removeUpperLower(feature []byte, upperPath string, lowerPath string) ([]byte, error) {
 
 	feature, err := sjson.DeleteBytes(feature, upperPath)

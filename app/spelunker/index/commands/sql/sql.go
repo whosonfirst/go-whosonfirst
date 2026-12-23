@@ -8,7 +8,9 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/app/spelunker/index/commands"
 )
 
+// IndexSQLCommand is a commands.Command that indexes records in an SQL Spelunker database.
 type IndexSQLCommand struct {
+	// Command is the embedded interface. It is always nil; IndexSQLCommand implements Run itself.
 	commands.Command
 }
 
@@ -17,11 +19,14 @@ func init() {
 	commands.RegisterCommand(ctx, "sql", NewIndexSQLCommand)
 }
 
+// NewIndexSQLCommand returns a new IndexSQLCommand. cmd is ignored and the returned error is always nil.
 func NewIndexSQLCommand(ctx context.Context, cmd string) (commands.Command, error) {
 	c := &IndexSQLCommand{}
 	return c, nil
 }
 
+// Run parses args and indexes the records from the remaining arguments in to an SQL database,
+// always including the Spelunker tables.
 func (c *IndexSQLCommand) Run(ctx context.Context, args []string) error {
 
 	fs := sql_index.DefaultFlagSet()

@@ -18,7 +18,7 @@ func (s *OpenSearchSpelunker) Search(ctx context.Context, pg_opts pagination.Opt
 	return s.searchPaginated(ctx, pg_opts, q)
 }
 
-// SearchFaceted retrieves faceted properties for records match a search criteria in an OpenSearchSpelunker index.
+// SearchFaceted retrieves faceted properties for records that match a search criteria in an OpenSearchSpelunker index.
 func (s *OpenSearchSpelunker) SearchFaceted(ctx context.Context, search_opts *spelunker.SearchOptions, filters []spelunker.Filter, facets []*spelunker.Facet) ([]*spelunker.Faceting, error) {
 
 	q := s.searchFacetedQuery(search_opts, filters, facets)

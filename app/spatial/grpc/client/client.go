@@ -41,7 +41,7 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 }
 
 // RunWithOptions sends a point-in-polygon request for opts.Latitude and opts.Longitude to the gRPC server
-// at opts.Host and opts.Port and writes the JSON-encoded response stream to STDOUT and/or io.Discard
+// at opts.Host and opts.Port, over an insecure connection, and writes the JSON-encoded response to STDOUT and/or io.Discard
 // depending on opts.Stdout and opts.Null.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 

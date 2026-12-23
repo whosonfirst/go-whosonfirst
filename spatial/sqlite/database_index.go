@@ -1,6 +1,6 @@
 package sqlite
 
-// Implement the whosonfirst/go-whosonfirst-spatial.SpatialIndex interface.
+// Implement the spatial/database.SpatialDatabase indexing and query methods.
 
 import (
 	"context"
@@ -30,7 +30,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
-// Disconnect will close the underlying database connection.
+// Disconnect will close the underlying database connection, first removing the database file if it is temporary.
 func (r *SQLiteSpatialDatabase) Disconnect(ctx context.Context) error {
 
 	if r.is_tmp {
@@ -306,8 +306,9 @@ func (db *SQLiteSpatialDatabase) IntersectsWithIterator(ctx context.Context, geo
 	}
 }
 
-// getIntersectsByCoord will return the list of `RTreeSpatialIndex` instances for records that contain 'coord' and are inclusive of any filters
-// defined in 'filters'. This method derives a very small bounding box from 'coord' and then invokes the `getIntersectsByRect` method.
+// getIntersectsByCoord will return the list of `RTreeSpatialIndex` instances whose bounding boxes are near 'coord'.
+// This method derives a very small bounding box from 'coord' and then invokes the `getIntersectsByRect` method.
+// 'filters' are not applied here.
 func (db *SQLiteSpatialDatabase) getIntersectsByCoord(ctx context.Context, coord *orb.Point, filters ...spatial.Filter) ([]*RTreeSpatialIndex, error) {
 
 	// how small can this be?
@@ -320,8 +321,8 @@ func (db *SQLiteSpatialDatabase) getIntersectsByCoord(ctx context.Context, coord
 	return db.getIntersectsByRect(ctx, &rect, filters...)
 }
 
-// getIntersectsByCoord will return the list of `RTreeSpatialIndex` instances for records that intersect 'rect' and are inclusive of any filters
-// defined in 'filters'.
+// getIntersectsByRect will return the list of `RTreeSpatialIndex` instances whose bounding boxes intersect 'rect'.
+// 'filters' are not applied here.
 func (db *SQLiteSpatialDatabase) getIntersectsByRect(ctx context.Context, rect *orb.Bound, filters ...spatial.Filter) ([]*RTreeSpatialIndex, error) {
 
 	logger := slog.Default()
@@ -429,6 +430,8 @@ func (r *SQLiteSpatialDatabase) retrieveSPR(ctx context.Context, uri_str string)
 	return s, nil
 }
 
+// inflateIntersectsSpatialIndex returns the SPR for sp if its polygon intersects geom and it passes all filters,
+// otherwise nil. A failed intersection test is logged and also returns nil.
 func (db *SQLiteSpatialDatabase) inflateIntersectsSpatialIndex(ctx context.Context, sp *RTreeSpatialIndex, geom orb.Geometry, filters ...spatial.Filter) (spr.StandardPlacesResult, error) {
 
 	// sp_id := fmt.Sprintf("%s:%s", sp.Id, sp.AltLabel)
@@ -519,6 +522,8 @@ func (db *SQLiteSpatialDatabase) inflateIntersectsSpatialIndex(ctx context.Conte
 	return s, nil
 }
 
+// inflatePointInPolygonSpatialIndex returns the SPR for sp if its polygon contains c and it passes all filters,
+// otherwise nil.
 func (db *SQLiteSpatialDatabase) inflatePointInPolygonSpatialIndex(ctx context.Context, sp *RTreeSpatialIndex, c *orb.Point, filters ...spatial.Filter) (spr.StandardPlacesResult, error) {
 
 	// sp_id := fmt.Sprintf("%s:%s", sp.Id, sp.AltLabel)

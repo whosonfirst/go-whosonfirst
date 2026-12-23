@@ -13,25 +13,26 @@ import (
 
 // URIArgs is a struct indicating whether or not a URI is considered an alternate geometry and specific details if it is.
 type URIArgs struct {
-	// Boolean value indicating whether or not a URI is considered an alternate geometry
+	// IsAlternate is a boolean value indicating whether or not a URI is considered an alternate geometry.
 	IsAlternate bool `json:"is_alternate"`
-	// And *AltGeom struct containing details about an alternate geometry
+	// AltGeom is a *AltGeom struct containing details about an alternate geometry. It may be nil if IsAlternate is false.
 	AltGeom *AltGeom `json:"alternate_geometry"`
 }
 
-// AltGeom is a struct containing details about an alternate geometry
+// AltGeom is a struct containing details about an alternate geometry.
 type AltGeom struct {
-	// The source of the alternate geometry. This value is required and SHOULD match a corresponding entry in the whosonfirst/whosonfirst-sources repository.
+	// Source is the source of the alternate geometry. This value SHOULD be set and match a corresponding entry in the whosonfirst/whosonfirst-sources repository.
 	Source string `json:"source"`
-	// The labeled function for the alternate geometry. This value MAY be a controlled value relative to `Source`.
+	// Function is the labeled function for the alternate geometry. This value MAY be a controlled value relative to `Source`.
 	Function string `json:"function"`
-	// A list of optional strings to append to the alternate geometry's URI.
+	// Extras is a list of optional strings to append to the alternate geometry's URI.
 	Extras []string `json:"extras,omitempty"`
-	// A boolean value used to indicate whether the `Source` value has a corresponding entry in the whosonfirst/whosonfirst-sources repository.
+	// Strict is a boolean value indicating whether String requires `Source` to have a corresponding entry in the whosonfirst/whosonfirst-sources repository.
 	Strict bool `json:"strict"`
 }
 
-// String returns the label for an alternate geometry.
+// String returns the label for an alternate geometry: its source, function and extras joined by "-". An empty source
+// becomes "unknown". If Strict is true it returns an error if the source is empty or unknown.
 func (a *AltGeom) String() (string, error) {
 
 	source := a.Source
@@ -96,7 +97,8 @@ func NewAlternateURIArgs(source string, function string, extras ...string) *URIA
 	return &u
 }
 
-// NewAlternateURIArgsFromAltLabel parses label into URI arguments for an alternate geometry.
+// NewAlternateURIArgsFromAltLabel parses label into URI arguments for an alternate geometry. The label is not
+// validated and the error is always nil.
 func NewAlternateURIArgsFromAltLabel(label string) (*URIArgs, error) {
 
 	parts := strings.Split(label, "-")
@@ -123,7 +125,8 @@ func NewAlternateURIArgsFromAltLabel(label string) (*URIArgs, error) {
 
 // See also: https://github.com/whosonfirst/whosonfirst-cookbook/blob/master/how_to/creating_alt_geometries.md
 
-// Id2Fname parses a Who's On First ID and one or more URIArgs instances (in practice just one instance) in to a filename.
+// Id2Fname converts a Who's On First ID and an optional URIArgs instance in to a filename. 'args' is ignored unless
+// exactly one instance is passed.
 func Id2Fname(id int64, args ...*URIArgs) (string, error) {
 
 	str_id := strconv.FormatInt(id, 10)
@@ -153,7 +156,8 @@ func Id2Fname(id int64, args ...*URIArgs) (string, error) {
 	return fname, nil
 }
 
-// Id2Path parses a Who's On First ID in to directory tree that would contain that ID.
+// Id2Path converts a Who's On First ID in to the directory tree that would contain that ID, splitting it in to groups
+// of up to three digits. The error is always nil.
 func Id2Path(id int64) (string, error) {
 
 	parts := []string{}
@@ -174,7 +178,7 @@ func Id2Path(id int64) (string, error) {
 	return path, nil
 }
 
-// Id2RelPath parses a Who's On First ID and one or more URIArgs instances (in practice just one instance) in to a relative path for that ID. This method joins the output of the `Id2Path` and `Id2Fname` methods.
+// Id2RelPath converts a Who's On First ID and an optional URIArgs instance in to a relative path for that ID. This method joins the output of the `Id2Path` and `Id2Fname` methods.
 func Id2RelPath(id int64, args ...*URIArgs) (string, error) {
 
 	fname, err := Id2Fname(id, args...)
@@ -193,7 +197,7 @@ func Id2RelPath(id int64, args ...*URIArgs) (string, error) {
 	return rel_path, nil
 }
 
-// Id2AbsPath parses a Who's On First ID and one or more URIArgs instances (in practice just one instance) in to a absolute URL for that ID. This method joins the `root` URL and the output of the `Id2RelPath` method.
+// Id2AbsPath converts a Who's On First ID and an optional URIArgs instance in to an absolute path or URL for that ID. This method joins `root` and the output of the `Id2RelPath` method, with a "/" if `root` can be parsed as a URL and using filepath.Join otherwise.
 func Id2AbsPath(root string, id int64, args ...*URIArgs) (string, error) {
 
 	rel, err := Id2RelPath(id, args...)

@@ -14,8 +14,10 @@ import (
 
 // SpatialServer implements the gRPC spatial.SpatialServer interface using a SpatialApplication.
 type SpatialServer struct {
-	spatial.UnimplementedSpatialServer // Go is weird...
-	app                                *app.SpatialApplication
+	// UnimplementedSpatialServer provides the default gRPC method implementations.
+	spatial.UnimplementedSpatialServer
+	// app is the application whose spatial database is queried.
+	app *app.SpatialApplication
 }
 
 // NewSpatialServer returns a new SpatialServer for the application. The error is always nil.
@@ -104,6 +106,8 @@ func (s *SpatialServer) PointInPolygonStream(req *spatial.PointInPolygonRequest,
 	return nil
 }
 
+// sprResponseToGRPCResponse converts a StandardPlacesResult to its protobuf representation. Coordinates are
+// narrowed to float32.
 func sprResponseToGRPCResponse(spr_result spr.StandardPlacesResult) *spatial.StandardPlaceResponse {
 
 	is_current := existentialFlagToProtobufExistentialFlag(spr_result.IsCurrent())
@@ -157,6 +161,7 @@ func sprResponseToGRPCResponse(spr_result spr.StandardPlacesResult) *spatial.Sta
 	return grpc_rsp
 }
 
+// existentialFlagToProtobufExistentialFlag converts an ExistentialFlag to its protobuf equivalent.
 func existentialFlagToProtobufExistentialFlag(fl flags.ExistentialFlag) spatial.ExistentialFlag {
 
 	if !fl.IsKnown() {

@@ -18,9 +18,13 @@ import (
 
 // SQLProducer is a Producer that stores ID-to-repo mappings in the "catalog" and "sources" tables of a SQL database.
 type SQLProducer struct {
+	// Producer is the embedded interface; it is left nil and its methods are implemented by SQLProducer.
 	Producer
-	engine    string
-	db        *gosql.DB
+	// engine is the database driver name.
+	engine string
+	// db is the database that the finding aid is written to.
+	db *gosql.DB
+	// path_repo is the optional property path holding the repository name; if empty wof:repo is used.
 	path_repo string
 	// sources maps repository names to their IDs in the "sources" table of this database.
 	sources sync.Map

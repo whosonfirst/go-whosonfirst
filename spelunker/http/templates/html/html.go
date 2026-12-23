@@ -9,10 +9,12 @@ import (
 	"html/template"
 )
 
+// FS contains the embedded ".html" templates.
+//
 //go:embed *.html
 var FS embed.FS
 
-// LoadTemplates instantiates ".html" templates.
+// LoadTemplates parses the ".html" templates in `FS`.
 func LoadTemplates(ctx context.Context) (*template.Template, error) {
 
 	return sfomuseum_html.LoadTemplates(ctx, FS)

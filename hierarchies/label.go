@@ -6,28 +6,38 @@ import (
 )
 
 // AncestorIdsForLabelOptions holds the options for retrieving ancestor IDs.
-// Hierarchies is a slice of maps that represent the hierarchical data,
-// where each map key is of the form "<placetype>_id" (e.g. "country_id") and
-// the value is the corresponding ID.  Placetype is the place type for
-// which ancestors are being requested, and ParentId is the ID of the
-// current place.
 type AncestorIdsForLabelOptions struct {
+	// Hierarchies is one or more hierarchy maps, whose keys are of the form
+	// "<placetype>_id" (e.g. "country_id") and whose values are the
+	// corresponding IDs.
 	Hierarchies []map[string]int64
-	Placetype   string
-	ParentId    int64
+	// Placetype is the placetype of the place for which ancestors are
+	// being requested.
+	Placetype string
+	// ParentId is used to choose between multiple Hierarchies: the first
+	// one containing this ID is used.
+	ParentId int64
 }
 
-// Id may be an int64 or a string – both are acceptable for the map values.
-type Id interface{ ~int64 | ~string }
+// Id is the type constraint for the IDs in a hierarchy map: any type whose
+// underlying type is int64 or string.
+type Id interface {
+	~int64 | ~string // the integer and string forms of an ID
+}
 
 // AncestorIdsForLabelOptionsGeneric is the generic version of
 // AncestorIdsForLabelOptions.  The type parameter T must satisfy the Id
 // constraint and is used consistently for the map values and the
 // ParentId field.
 type AncestorIdsForLabelOptionsGeneric[T Id] struct {
-	Hierarchies []map[string]T // one or more hierarchy maps
-	Placetype   string
-	ParentId    T // must be the same type that is used in the hierarchy maps
+	// Hierarchies is one or more hierarchy maps.
+	Hierarchies []map[string]T
+	// Placetype is the placetype of the place for which ancestors are
+	// being requested.
+	Placetype string
+	// ParentId is used to choose between multiple Hierarchies. It has
+	// the same type as the hierarchy map values.
+	ParentId T
 }
 
 // AncestorIdsForLabel retrieves the ancestor IDs for the given options

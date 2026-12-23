@@ -31,8 +31,11 @@ func init() {
 
 // SQLWriter implements the `whosonfirst/go-writer/v3.Writer` interface for `database/sql` compatible Who's On First databases.
 type SQLWriter struct {
+	// Writer is embedded to declare the go-writer Writer interface; it is left nil.
 	wof_writer.Writer
-	db     *sql.DB
+	// db is the database that records are written to.
+	db *sql.DB
+	// tables are the tables that each record is indexed in.
 	tables []database_sql.Table
 }
 
@@ -86,7 +89,7 @@ func NewSQLWriter(ctx context.Context, uri string) (wof_writer.Writer, error) {
 		}
 
 		switch p {
-		case "index_alt":
+		case "index-alt":
 			init_opts.IndexAlt = q[p]
 		default:
 

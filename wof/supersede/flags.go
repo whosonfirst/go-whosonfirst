@@ -8,13 +8,22 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// superseding_reader_uri is the value of the -superseding-reader-uri flag.
 var superseding_reader_uri string
+
+// superseding_writer_uri is the value of the -superseding-writer-uri flag.
 var superseding_writer_uri string
+
+// parent_reader_uri is the value of the -parent-reader-uri flag.
 var parent_reader_uri string
 
+// superseding_id is the value of the -superseding-id flag.
 var superseding_id int64
+
+// parent_id is the value of the -parent-id flag.
 var parent_id int64
 
+// is_deprecated is the value of the -deprecated flag.
 var is_deprecated bool
 
 // DefaultFlagSet returns the flag.FlagSet for the "supersede" command.

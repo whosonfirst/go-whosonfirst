@@ -64,6 +64,7 @@ func main() {
 	}
 }
 
+// processArchive opens the finding aid archive at path and passes it to processArchiveWithReader.
 func processArchive(ctx context.Context, path string, collection *gc_docstore.Collection, monitor timings.Monitor) error {
 
 	log.Printf("Process %s\n", path)
@@ -79,6 +80,9 @@ func processArchive(ctx context.Context, path string, collection *gc_docstore.Co
 	return processArchiveWithReader(ctx, f, collection, monitor)
 }
 
+// processArchiveWithReader reads a gzipped tar finding aid archive from r, extracting its sources and catalog
+// CSV files to temporary files, and adds the catalog entries to collection. It does nothing if either file
+// is missing or empty.
 func processArchiveWithReader(ctx context.Context, r io.Reader, collection *gc_docstore.Collection, monitor timings.Monitor) error {
 
 	gzip_r, err := gzip.NewReader(r)
@@ -192,6 +196,8 @@ func processArchiveWithReader(ctx context.Context, r io.Reader, collection *gc_d
 	return nil
 }
 
+// processCatalog reads catalog CSV rows from r and adds each record ID to collection with the repository
+// name found in lookup. It returns an error if a repository ID is not in lookup.
 func processCatalog(ctx context.Context, r io.Reader, lookup map[int64]string, collection *gc_docstore.Collection, monitor timings.Monitor) error {
 
 	csv_r, err := csvdict.NewReader(r)
@@ -248,6 +254,7 @@ func processCatalog(ctx context.Context, r io.Reader, lookup map[int64]string, c
 	return nil
 }
 
+// processSources reads sources CSV rows from r and returns a map of repository ID to repository name.
 func processSources(ctx context.Context, r io.Reader) (map[int64]string, error) {
 
 	lookup := make(map[int64]string)
@@ -288,6 +295,7 @@ func processSources(ctx context.Context, r io.Reader) (map[int64]string, error) 
 	return lookup, nil
 }
 
+// writeTempFile copies r to a new temporary file and returns its path. The caller is responsible for removing it.
 func writeTempFile(r io.Reader) (string, error) {
 
 	wr, err := os.CreateTemp("", "docstore")

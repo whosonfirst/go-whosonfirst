@@ -15,7 +15,7 @@ type Exporter interface {
 // registry maps URI schemes to Exporter initialization functions.
 var registry = roster.NewRegistry[Exporter]()
 
-// ExporterInitializationFunc is a function used to create a Exporter from a URI.
+// ExporterInitializationFunc is a function used to create an Exporter from a URI.
 type ExporterInitializationFunc = roster.Factory[Exporter]
 
 // MustRegisterExporter is like RegisterExporter but panics if registration fails.

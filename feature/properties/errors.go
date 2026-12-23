@@ -7,6 +7,7 @@ import (
 
 // MissingPropertyError is the error returned when a required property is missing.
 type MissingPropertyError struct {
+	// property is the name of the missing property.
 	property string
 }
 

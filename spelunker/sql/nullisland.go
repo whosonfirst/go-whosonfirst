@@ -11,7 +11,7 @@ import (
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
-// VisitingNullIsland retrieves the list of records that are "visiting Null Island" (have a latitude, longitude value of "0.0, 0.0" in a SQLSpelunker database.
+// VisitingNullIsland retrieves the list of records that are "visiting Null Island" (have a latitude, longitude value of "0.0, 0.0") in a SQLSpelunker database.
 func (s *SQLSpelunker) VisitingNullIsland(ctx context.Context, pg_opts pagination.Options, filters []spelunker.Filter) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	where, args, err := s.visitingNullIslandQueryWhere(filters)
@@ -24,7 +24,7 @@ func (s *SQLSpelunker) VisitingNullIsland(ctx context.Context, pg_opts paginatio
 	return s.querySPR(ctx, pg_opts, str_where, args...)
 }
 
-// VisitingNullIslandFaceted retrieves faceted properties for records that are "visiting Null Island" (have a latitude, longitude value of "0.0, 0.0" in a SQLSpelunker database.
+// VisitingNullIslandFaceted retrieves faceted properties for records that are "visiting Null Island" (have a latitude, longitude value of "0.0, 0.0") in a SQLSpelunker database.
 func (s *SQLSpelunker) VisitingNullIslandFaceted(ctx context.Context, filters []spelunker.Filter, facets []*spelunker.Facet) ([]*spelunker.Faceting, error) {
 
 	q_where, q_args, err := s.visitingNullIslandQueryWhere(filters)
@@ -66,6 +66,7 @@ func (s *SQLSpelunker) VisitingNullIslandFaceted(ctx context.Context, filters []
 	return results, nil
 }
 
+// visitingNullIslandQueryWhere returns the WHERE conditions and arguments for querying records at "0.0, 0.0" constrained by 'filters'.
 func (s *SQLSpelunker) visitingNullIslandQueryWhere(filters []spelunker.Filter) ([]string, []any, error) {
 
 	where := []string{
@@ -87,6 +88,7 @@ func (s *SQLSpelunker) visitingNullIslandQueryWhere(filters []spelunker.Filter) 
 	return where, args, nil
 }
 
+// visitingNullIslandQueryFacetStatement returns the statement counting the records matching 'where' grouped by 'facet'.
 func (s *SQLSpelunker) visitingNullIslandQueryFacetStatement(ctx context.Context, facet *spelunker.Facet, where []string) (string, error) {
 
 	facet_label, err := s.facetLabel(facet)
@@ -104,6 +106,7 @@ func (s *SQLSpelunker) visitingNullIslandQueryFacetStatement(ctx context.Context
 	return fmt.Sprintf("%s GROUP BY %s.%s ORDER BY count DESC", q, tables.SPR_TABLE_NAME, facet_label), nil
 }
 
+// visitingNullIslandQueryStatement returns a SELECT statement for 'cols' from the `spr` table constrained by 'where'.
 func (s *SQLSpelunker) visitingNullIslandQueryStatement(ctx context.Context, cols []string, where []string) string {
 
 	str_cols := strings.Join(cols, ",")

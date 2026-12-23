@@ -9,7 +9,9 @@ import (
 
 // CatalogRecord is the document stored in a docstore collection mapping a Who's On First ID to the name of its repository.
 type CatalogRecord struct {
-	Id       int64  `docstore:"id"`
+	// Id is the Who's On First ID of the record.
+	Id int64 `docstore:"id"`
+	// RepoName is the name of the repository containing the record.
 	RepoName string `docstore:"repo_name"`
 }
 

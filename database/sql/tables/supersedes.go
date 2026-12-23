@@ -15,8 +15,11 @@ const SUPERSEDES_TABLE_NAME string = "supersedes"
 
 // SupersedesTable indexes the `wof:supersedes` and `wof:superseded_by` relationships of Who's On First records.
 type SupersedesTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
+	// name is the table name.
 	name string
 }
 
@@ -68,7 +71,7 @@ func (t *SupersedesTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.T
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
-// IndexFeature records the supersedes and superseded-by IDs of record f. Alt files are ignored.
+// IndexFeature replaces the rows for record f with one row per ID in its supersedes and superseded-by lists. Alt files are ignored.
 func (t *SupersedesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	if alt.IsAlt(f) {

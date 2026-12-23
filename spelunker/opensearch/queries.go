@@ -10,6 +10,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
+// jsonString returns the "%v" formatting of 'v' encoded as a JSON string.
 func jsonString(v any) string {
 	b, _ := json.Marshal(fmt.Sprintf("%v", v))
 	return string(b)
@@ -17,22 +18,26 @@ func jsonString(v any) string {
 
 // Something something something do all of this with templates...
 
+// matchAllQuery returns the query body matching all records.
 func (s *OpenSearchSpelunker) matchAllQuery() string {
 	return `{"query": { "match_all": {} }}`
 }
 
+// idQuery returns the query body matching the document whose ID is 'id'.
 func (s *OpenSearchSpelunker) idQuery(id int64) string {
 	return fmt.Sprintf(`{"query": { "ids": { "values": [ %d ] } } }`, id)
 }
 
 // Null Island
 
+// visitingNullIslandQuery returns the query body for records at "0.0, 0.0" constrained by 'filters'.
 func (s *OpenSearchSpelunker) visitingNullIslandQuery(filters []spelunker.Filter) string {
 
 	q := s.visitingNullIslandQueryCriteria(filters)
 	return fmt.Sprintf(`{"query": %s }`, q)
 }
 
+// visitingNullIslandFacetedQuery is like visitingNullIslandQuery with aggregations for 'facets'.
 func (s *OpenSearchSpelunker) visitingNullIslandFacetedQuery(filters []spelunker.Filter, facets []*spelunker.Facet) string {
 
 	q := s.visitingNullIslandQueryCriteria(filters)
@@ -41,6 +46,7 @@ func (s *OpenSearchSpelunker) visitingNullIslandFacetedQuery(filters []spelunker
 	return fmt.Sprintf(`{"query": %s, "aggs": { %s } }`, q, str_aggs)
 }
 
+// visitingNullIslandQueryCriteria returns the "query" clause for records at "0.0, 0.0" constrained by 'filters'.
 func (s *OpenSearchSpelunker) visitingNullIslandQueryCriteria(filters []spelunker.Filter) string {
 
 	terms := []string{
@@ -65,12 +71,14 @@ func (s *OpenSearchSpelunker) visitingNullIslandQueryCriteria(filters []spelunke
 
 // Descendants
 
+// descendantsQuery returns the query body for descendants of 'id' constrained by 'filters'.
 func (s *OpenSearchSpelunker) descendantsQuery(id int64, filters []spelunker.Filter) string {
 
 	q := s.descendantsQueryCriteria(id, filters)
 	return fmt.Sprintf(`{"query": %s }`, q)
 }
 
+// descendantsFacetedQuery is like descendantsQuery with aggregations for 'facets'.
 func (s *OpenSearchSpelunker) descendantsFacetedQuery(id int64, filters []spelunker.Filter, facets []*spelunker.Facet) string {
 
 	q := s.descendantsQueryCriteria(id, filters)
@@ -79,6 +87,7 @@ func (s *OpenSearchSpelunker) descendantsFacetedQuery(id int64, filters []spelun
 	return fmt.Sprintf(`{"query": %s, "aggs": { %s } }`, q, str_aggs)
 }
 
+// descendantsQueryCriteria returns the "query" clause for descendants of 'id' constrained by 'filters'.
 func (s *OpenSearchSpelunker) descendantsQueryCriteria(id int64, filters []spelunker.Filter) string {
 
 	q := fmt.Sprintf(`{ "term": { "wof:belongsto":  %d  } }`, id)
@@ -94,12 +103,14 @@ func (s *OpenSearchSpelunker) descendantsQueryCriteria(id int64, filters []spelu
 	return s.mustQueryWithFiltersCriteria(must, filters)
 }
 
+// hasPlacetypeQuery returns the query body for records of placetype 'pt' constrained by 'filters'.
 func (s *OpenSearchSpelunker) hasPlacetypeQuery(pt string, filters []spelunker.Filter) string {
 
 	q := s.hasPlacetypeQueryCriteria(pt, filters)
 	return fmt.Sprintf(`{"query": %s }`, q)
 }
 
+// hasPlacetypeFacetedQuery is like hasPlacetypeQuery with aggregations for 'facets'.
 func (s *OpenSearchSpelunker) hasPlacetypeFacetedQuery(pt string, filters []spelunker.Filter, facets []*spelunker.Facet) string {
 
 	q := s.hasPlacetypeQueryCriteria(pt, filters)
@@ -108,6 +119,7 @@ func (s *OpenSearchSpelunker) hasPlacetypeFacetedQuery(pt string, filters []spel
 	return fmt.Sprintf(`{"query": %s, "aggs": { %s } }`, q, str_aggs)
 }
 
+// hasPlacetypeQueryCriteria returns the "query" clause for records of placetype 'pt' constrained by 'filters'.
 func (s *OpenSearchSpelunker) hasPlacetypeQueryCriteria(pt string, filters []spelunker.Filter) string {
 
 	q := fmt.Sprintf(`{ "term": { "wof:placetype":  %s  } }`, jsonString(pt))
@@ -123,12 +135,14 @@ func (s *OpenSearchSpelunker) hasPlacetypeQueryCriteria(pt string, filters []spe
 	return s.mustQueryWithFiltersCriteria(must, filters)
 }
 
+// hasAlternatePlacetypeQuery returns the query body for records with alternate placetype 'pt' constrained by 'filters'.
 func (s *OpenSearchSpelunker) hasAlternatePlacetypeQuery(pt string, filters []spelunker.Filter) string {
 
 	q := s.hasAlternatePlacetypeQueryCriteria(pt, filters)
 	return fmt.Sprintf(`{"query": %s }`, q)
 }
 
+// hasAlternatePlacetypeFacetedQuery is like hasAlternatePlacetypeQuery with aggregations for 'facets'.
 func (s *OpenSearchSpelunker) hasAlternatePlacetypeFacetedQuery(pt string, filters []spelunker.Filter, facets []*spelunker.Facet) string {
 
 	q := s.hasAlternatePlacetypeQueryCriteria(pt, filters)
@@ -137,6 +151,7 @@ func (s *OpenSearchSpelunker) hasAlternatePlacetypeFacetedQuery(pt string, filte
 	return fmt.Sprintf(`{"query": %s, "aggs": { %s } }`, q, str_aggs)
 }
 
+// hasAlternatePlacetypeQueryCriteria returns the "query" clause for records with alternate placetype 'pt' constrained by 'filters'.
 func (s *OpenSearchSpelunker) hasAlternatePlacetypeQueryCriteria(pt string, filters []spelunker.Filter) string {
 
 	q := fmt.Sprintf(`{ "term": { "wof:placetype_alt":  %s  } }`, jsonString(pt))
@@ -152,12 +167,14 @@ func (s *OpenSearchSpelunker) hasAlternatePlacetypeQueryCriteria(pt string, filt
 	return s.mustQueryWithFiltersCriteria(must, filters)
 }
 
+// hasConcordanceQuery returns the query body for records with a matching concordance constrained by 'filters'.
 func (s *OpenSearchSpelunker) hasConcordanceQuery(namespace string, predicate string, value any, filters []spelunker.Filter) string {
 
 	q := s.hasConcordanceQueryCriteria(namespace, predicate, value, filters)
 	return fmt.Sprintf(`{"query": %s }`, q)
 }
 
+// hasConcordanceFacetedQuery is like hasConcordanceQuery with aggregations for 'facets'.
 func (s *OpenSearchSpelunker) hasConcordanceFacetedQuery(namespace string, predicate string, value any, filters []spelunker.Filter, facets []*spelunker.Facet) string {
 
 	q := s.hasConcordanceQueryCriteria(namespace, predicate, value, filters)
@@ -180,6 +197,8 @@ func wildcardPattern(v string) string {
 	return v
 }
 
+// hasConcordanceQueryCriteria returns the "query" clause for records with a matching concordance constrained by
+// 'filters'. Empty components match anything, but nothing matches if all three are empty.
 func (s *OpenSearchSpelunker) hasConcordanceQueryCriteria(namespace string, predicate string, value any, filters []spelunker.Filter) string {
 
 	var str_value string
@@ -216,12 +235,14 @@ func (s *OpenSearchSpelunker) hasConcordanceQueryCriteria(namespace string, pred
 	return s.mustQueryWithFiltersCriteria(must, filters)
 }
 
+// getRecentQuery returns the query body for records modified within the last 'd' constrained by 'filters'.
 func (s *OpenSearchSpelunker) getRecentQuery(d time.Duration, filters []spelunker.Filter) string {
 
 	q := s.getRecentQueryCriteria(d, filters)
 	return fmt.Sprintf(`{"query": %s }`, q)
 }
 
+// getRecentFacetedQuery is like getRecentQuery with aggregations for 'facets'.
 func (s *OpenSearchSpelunker) getRecentFacetedQuery(d time.Duration, filters []spelunker.Filter, facets []*spelunker.Facet) string {
 
 	q := s.getRecentQueryCriteria(d, filters)
@@ -230,6 +251,7 @@ func (s *OpenSearchSpelunker) getRecentFacetedQuery(d time.Duration, filters []s
 	return fmt.Sprintf(`{"query": %s, "aggs": { %s } }`, q, str_aggs)
 }
 
+// getRecentQueryCriteria returns the "query" clause for records modified within the last 'd' constrained by 'filters'.
 func (s *OpenSearchSpelunker) getRecentQueryCriteria(d time.Duration, filters []spelunker.Filter) string {
 
 	now := time.Now()
@@ -250,6 +272,7 @@ func (s *OpenSearchSpelunker) getRecentQueryCriteria(d time.Duration, filters []
 	return s.mustQueryWithFiltersCriteria(must, filters)
 }
 
+// matchAllFacetedQuery returns the query body matching all records with aggregations for 'facets'.
 func (s *OpenSearchSpelunker) matchAllFacetedQuery(facets []*spelunker.Facet) string {
 
 	str_aggs := s.facetsToAggregations(facets)
@@ -259,12 +282,14 @@ func (s *OpenSearchSpelunker) matchAllFacetedQuery(facets []*spelunker.Facet) st
 // https://opensearch.org/docs/latest/aggregations/
 // https://opensearch.org/docs/latest/aggregations/bucket/terms/
 
+// searchQuery returns the query body for a search constrained by 'filters'.
 func (s *OpenSearchSpelunker) searchQuery(search_opts *spelunker.SearchOptions, filters []spelunker.Filter) string {
 
 	q := s.searchQueryCriteria(search_opts, filters)
 	return fmt.Sprintf(`{"query": %s  }`, q)
 }
 
+// searchFacetedQuery is like searchQuery with aggregations for 'facets'.
 func (s *OpenSearchSpelunker) searchFacetedQuery(search_opts *spelunker.SearchOptions, filters []spelunker.Filter, facets []*spelunker.Facet) string {
 
 	q := s.searchQueryCriteria(search_opts, filters)
@@ -274,6 +299,8 @@ func (s *OpenSearchSpelunker) searchFacetedQuery(search_opts *spelunker.SearchOp
 	return fmt.Sprintf(`{"query": %s, "aggs": { %s } }`, q, str_aggs)
 }
 
+// searchQueryCriteria returns the "query" clause matching the lower-cased search query (all terms required)
+// against the "search" field, constrained by 'filters'.
 func (s *OpenSearchSpelunker) searchQueryCriteria(search_opts *spelunker.SearchOptions, filters []spelunker.Filter) string {
 
 	// This is a short-term fix to address these issues:
@@ -300,6 +327,8 @@ func (s *OpenSearchSpelunker) searchQueryCriteria(search_opts *spelunker.SearchO
 	return s.mustQueryWithFiltersCriteria(must, filters)
 }
 
+// facetsToAggregations returns the comma-separated "terms" aggregations (without enclosing braces) for
+// 'facets'. Unsupported facets are skipped.
 func (s *OpenSearchSpelunker) facetsToAggregations(facets []*spelunker.Facet) string {
 
 	aggs := make([]string, 0, len(facets))
@@ -333,6 +362,8 @@ func (s *OpenSearchSpelunker) facetsToAggregations(facets []*spelunker.Facet) st
 	return strings.Join(aggs, ",")
 }
 
+// mustQueryWithFiltersCriteria returns a "bool" query requiring all of the clauses in 'must' and
+// 'filters'. Unsupported filters are ignored.
 func (s *OpenSearchSpelunker) mustQueryWithFiltersCriteria(must []string, filters []spelunker.Filter) string {
 
 	for _, f := range filters {

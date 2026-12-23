@@ -11,6 +11,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
+// facetSPR returns the counts of `spr` table records matching 'where', grouped by 'facet'.
 func (s *SQLSpelunker) facetSPR(ctx context.Context, facet *spelunker.Facet, where string, args ...any) ([]*spelunker.FacetCount, error) {
 
 	facet_label, err := s.facetLabel(facet)
@@ -24,6 +25,7 @@ func (s *SQLSpelunker) facetSPR(ctx context.Context, facet *spelunker.Facet, whe
 	return s.facetWithQuery(ctx, q, args...)
 }
 
+// sprQueryColumnsAll returns the table-qualified (and aliased) list of SPR columns in the `spr` table.
 func (s *SQLSpelunker) sprQueryColumnsAll(ctx context.Context) []string {
 
 	// START OF put me in a function

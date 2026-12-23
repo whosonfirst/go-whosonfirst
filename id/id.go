@@ -13,6 +13,7 @@ import (
 // ID_PROVIDER is the context key used to supply a custom id.Provider[int64].
 const ID_PROVIDER string = "org.whosonfirst.id.provider"
 
+// default_provider creates, on first use, the shared "brooklynintegers://" provider.
 var default_provider = sync.OnceValues(func() (id.Provider[int64], error) {
 	return id.NewInt64Provider(context.Background(), "brooklynintegers://")
 })

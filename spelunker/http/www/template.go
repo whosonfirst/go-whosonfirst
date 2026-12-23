@@ -10,23 +10,29 @@ import (
 	wof_http "github.com/whosonfirst/go-whosonfirst/v5/spelunker/http"
 )
 
+// templateHandlerVars are the variables passed to the template rendered by `TemplateHandler`.
 type templateHandlerVars struct {
-	Id         int64
-	PageTitle  string
-	URIs       *wof_http.URIs
+	// Id is a Who's On First ID. It is not assigned by `TemplateHandler`.
+	Id int64
+	// PageTitle is the title of the page.
+	PageTitle string
+	// URIs are the URIs for this Spelunker instance.
+	URIs *wof_http.URIs
+	// Properties are record properties. It is not assigned by `TemplateHandler`.
 	Properties string
-	OpenGraph  *OpenGraph
+	// OpenGraph is the OpenGraph metadata for the page.
+	OpenGraph *OpenGraph
 }
 
 // TemplateHandlerOptions  defines configuration options for the `TemplateHandler` method.
 type TemplateHandlerOptions struct {
-	// An instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface.
+	// Authenticator is an instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface. It is not currently used.
 	Authenticator auth.Authenticator
-	// An `html/template.Template` instance containing the named template defined in the `TemplateName` property.
+	// Templates is an `html/template.Template` instance containing the named template defined in the `TemplateName` property.
 	Templates *template.Template
-	// The name of the template to display.
+	// TemplateName is the name of the template to display.
 	TemplateName string
-	// The title of the page to display.
+	// PageTitle is the title of the page to display.
 	PageTitle string
 	// URIs are the `wof_http.URIs` details for this Spelunker instance.
 	URIs *wof_http.URIs

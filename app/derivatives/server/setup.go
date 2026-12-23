@@ -9,6 +9,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
 )
 
+// setupCommon creates the derivatives provider, recording any failure in setupCommonError.
 func setupCommon() {
 
 	ctx := context.Background()
@@ -23,6 +24,7 @@ func setupCommon() {
 	}
 }
 
+// setupAPI performs the common setup and, if enabled, configures CORS, recording any failure in setupAPIError.
 func setupAPI() {
 
 	setupCommonOnce.Do(setupCommon)

@@ -6,7 +6,7 @@ import (
 	"github.com/aaronland/go-roster/v2"
 )
 
-// Producer provides an interfaces used to populate a finding aid where "populate" means updating a data store with information mapping a Who's On First ID to its corresponding repository name.
+// Producer provides an interface used to populate a finding aid where "populate" means updating a data store with information mapping a Who's On First ID to its corresponding repository name.
 type Producer interface {
 	// PopulateWithIterator will crawl one or more paths with a `whosonfirst/go-whosonfirst/v5/iterate.Iterator` instance and populate a finding aid with each record encountered.
 	PopulateWithIterator(context.Context, string, ...string) error

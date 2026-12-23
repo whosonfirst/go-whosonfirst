@@ -8,30 +8,54 @@ import (
 
 // RunOptions defines options for the "index" application: which tables to create and populate and how.
 type RunOptions struct {
-	MaxProcesses      int
-	Verbose           bool
-	SpatialTables     bool
-	SpelunkerTables   bool
-	AllTables         bool
-	RTreeTable        bool
-	GeoJSONTable      bool
-	PropertiesTable   bool
-	SPRTable          bool
-	SpelunkerTable    bool
+	// MaxProcesses is used to set GOMAXPROCS and as the number of indexer workers.
+	MaxProcesses int
+	// Verbose enables debug logging.
+	Verbose bool
+	// SpatialTables selects the tables needed for spatial queries.
+	SpatialTables bool
+	// SpelunkerTables selects the tables needed by the Spelunker.
+	SpelunkerTables bool
+	// AllTables selects all tables, except those that must be requested explicitly.
+	AllTables bool
+	// RTreeTable selects the rtree table.
+	RTreeTable bool
+	// GeoJSONTable selects the geojson table.
+	GeoJSONTable bool
+	// PropertiesTable selects the properties table.
+	PropertiesTable bool
+	// SPRTable selects the spr table.
+	SPRTable bool
+	// SpelunkerTable selects the spelunker table.
+	SpelunkerTable bool
+	// ConcordancesTable selects the concordances table.
 	ConcordancesTable bool
-	AncestorsTable    bool
-	SearchTable       bool
-	NamesTable        bool
-	SupersedesTable   bool
-	GeometriesTable   bool
-	IndexAlt          []string
-	StrictAltFiles    bool
-	DatabaseURI       string
-	IteratorURI       string
-	IteratorSources   []string
-	Optimize          bool
-	IndexRelations    bool
-	RelationsURI      string
+	// AncestorsTable selects the ancestors table.
+	AncestorsTable bool
+	// SearchTable selects the search table.
+	SearchTable bool
+	// NamesTable selects the names table.
+	NamesTable bool
+	// SupersedesTable selects the supersedes table.
+	SupersedesTable bool
+	// GeometriesTable selects the geometries table.
+	GeometriesTable bool
+	// IndexAlt lists the tables in which alt geometry files are indexed.
+	IndexAlt []string
+	// StrictAltFiles enables strict handling of alt geometry files.
+	StrictAltFiles bool
+	// DatabaseURI is the URI of the database to index records in.
+	DatabaseURI string
+	// IteratorURI is the iterate.Iterator URI used to read records.
+	IteratorURI string
+	// IteratorSources are the sources passed to the iterator.
+	IteratorSources []string
+	// Optimize runs "PRAGMA optimize" on SQLite databases after indexing.
+	Optimize bool
+	// IndexRelations also indexes the records related to each indexed feature.
+	IndexRelations bool
+	// RelationsURI is the reader URI used to load related records when IndexRelations is true.
+	RelationsURI string
 }
 
 // RunOptionsFromFlagSet parses fs and returns a RunOptions derived from its values,

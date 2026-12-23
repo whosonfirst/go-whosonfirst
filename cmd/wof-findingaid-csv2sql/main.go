@@ -51,6 +51,7 @@ func main() {
 	}
 }
 
+// processArchive opens the finding aid archive at path and passes it to processArchiveWithReader.
 func processArchive(ctx context.Context, path string, db *gosql.DB) error {
 
 	f, err := os.Open(path)
@@ -64,6 +65,8 @@ func processArchive(ctx context.Context, path string, db *gosql.DB) error {
 	return processArchiveWithReader(ctx, f, db)
 }
 
+// processArchiveWithReader reads a gzipped tar finding aid archive from r and adds the contents of its
+// sources and catalog CSV files to db, in the order they appear in the archive.
 func processArchiveWithReader(ctx context.Context, r io.Reader, db *gosql.DB) error {
 
 	gzip_r, err := gzip.NewReader(r)
@@ -109,6 +112,7 @@ func processArchiveWithReader(ctx context.Context, r io.Reader, db *gosql.DB) er
 	return nil
 }
 
+// processCatalog reads catalog CSV rows from r and adds each record ID and repository ID to db.
 func processCatalog(ctx context.Context, r io.Reader, db *gosql.DB) error {
 
 	csv_r, err := csvdict.NewReader(r)
@@ -157,6 +161,7 @@ func processCatalog(ctx context.Context, r io.Reader, db *gosql.DB) error {
 	return nil
 }
 
+// processSources reads sources CSV rows from r and adds each repository name and ID to db.
 func processSources(ctx context.Context, r io.Reader, db *gosql.DB) error {
 
 	csv_r, err := csvdict.NewReader(r)

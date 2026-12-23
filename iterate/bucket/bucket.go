@@ -17,11 +17,11 @@ import (
 // the remainder is the `gocloud.dev/blob` scheme of the underlying bucket.
 const PREFIX string = "bucket-"
 
-// register_mu and register_map track which gocloud.dev/blob schemes have already been registered as
-// bucket iterator schemes, so that RegisterSchemes can safely be called multiple times.
+// register_mu guards register_map so that RegisterSchemes can safely be called multiple times.
 // (A sync.OnceFunc is deliberately not used for this.)
-
 var register_mu = new(sync.RWMutex)
+
+// register_map tracks which bucket iterator schemes have already been registered.
 var register_map = map[string]bool{}
 
 // BucketIterator implements the `Iterator` interface for crawling records in a `gocloud.dev/blob.Bucket` bucket.
@@ -81,7 +81,8 @@ func RegisterSchemes(ctx context.Context) error {
 //   - `?exclude=` Zero or more `aaronland/go-json-query`	query strings containing rules that if matched will prevent a document from being considered for further processing.
 //   - `?include_mode=` A valid `aaronland/go-json-query` query mode string for testing inclusion rules.
 //   - `?exclude_mode=` A valid `aaronland/go-json-query` query mode string for testing exclusion rules.
-//   - `?processes=` An optional number assigning the maximum number of records that will be processed simultaneously. (Default is defined by `runtime.NumCPU()`.)
+//
+// {PARAMETERS} are also passed to `gocloud.dev/blob.OpenBucket` as part of the bucket URI.
 func NewBucketIterator(ctx context.Context, uri string) (iterate.Iterator, error) {
 
 	u, err := url.Parse(uri)

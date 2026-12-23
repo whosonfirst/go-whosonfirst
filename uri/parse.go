@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// URI_REGEXP is the regular expression used to parse Who's On First URIs.
+// URI_REGEXP is the regular expression used to parse the filename (last path element) of Who's On First URIs.
 const URI_REGEXP string = `^(\d+)(?:\-alt(?:\-([a-zA-Z0-9_]+(?:\-[a-zA-Z0-9_]+(?:\-[a-zA-Z0-9_\-]+)?)?)))?(?:\.[^\.]+|\/)?$`
 
 // re_uri is the internal *regexp.Regexp instance used to parse Who's On First URIs.
@@ -19,7 +19,7 @@ func init() {
 	re_uri = regexp.MustCompile(URI_REGEXP)
 }
 
-// IsAlternateGeometry returns a boolean value indicating whether 'path' is considered by an alternate geometry URI.
+// IsAlternateGeometry returns a boolean value indicating whether 'path' is considered to be an alternate geometry URI.
 func IsAlternateGeometry(path string) (bool, error) {
 
 	_, uri_args, err := ParseURI(path)
@@ -92,7 +92,8 @@ func ParseURI(path string) (int64, *URIArgs, error) {
 	return wofid, args, nil
 }
 
-// IsWOFFile returns a boolean value indicating whether a path is a valid Who's On First URI.
+// IsWOFFile returns a boolean value indicating whether a path is a valid Who's On First URI with a ".geojson"
+// extension. The error is always nil.
 func IsWOFFile(path string) (bool, error) {
 
 	_, _, err := ParseURI(path)
@@ -111,6 +112,7 @@ func IsWOFFile(path string) (bool, error) {
 }
 
 // IsAltFile returns a boolean value indicating whether a path is a valid Who's On First URI for an "alternate" geometry.
+// It returns an error if the path can't be parsed. The file extension is not checked.
 func IsAltFile(path string) (bool, error) {
 
 	_, uri_args, err := ParseURI(path)
@@ -139,7 +141,7 @@ func AltGeomFromPath(path string) (*AltGeom, error) {
 	return uri_args.AltGeom, nil
 }
 
-// IdFromPath parses a path and return its unique Who's On First ID.
+// IdFromPath parses a path and returns its unique Who's On First ID.
 func IdFromPath(path string) (int64, error) {
 
 	id, _, err := ParseURI(path)
@@ -151,7 +153,9 @@ func IdFromPath(path string) (int64, error) {
 	return id, nil
 }
 
-// WhosOnFirstDataRepoFromPath parses a path and if it is a valid whosonfirst-data Who's On First URI returns a GitHub repository name.
+// WhosOnFirstDataRepoFromPath parses a path to a Who's On First record and returns the name of the closest enclosing
+// directory whose name starts with "whosonfirst-data" (the GitHub repository name). It returns an error if the path
+// can't be parsed or there is no such directory.
 func WhosOnFirstDataRepoFromPath(path string) (string, error) {
 
 	abs_path, err := filepath.Abs(path)

@@ -20,17 +20,23 @@ const DUMMY_ID int64 = 0
 // has this prefix match any other alternate geometry flag regardless of label.
 const DUMMY_PREFIX string = "dummy"
 
+// charset is the set of characters used to generate random alternate geometry labels.
 const charset = "abcdefghijklmnopqrstuvwxyz" +
 	"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
+// seededRand is a random number generator seeded with the time the package was initialized.
 var seededRand *rand.Rand = rand.New(
 	rand.NewSource(time.Now().UnixNano()))
 
 // AlternateGeometryFlag is an AlternateGeometryFlag derived from a Who's On First URI.
 type AlternateGeometryFlag struct {
+	// AlternateGeometryFlag is the embedded interface; it is left nil and its methods are implemented by the
+	// enclosing struct.
 	flags.AlternateGeometryFlag
+	// is_alt records whether the flag refers to an alternate geometry.
 	is_alt bool
-	label  string
+	// label is the alternate geometry label, or an empty string if is_alt is false.
+	label string
 }
 
 // DummyURI returns a placeholder URI for a non-alternate record ("0.geojson").
@@ -55,8 +61,8 @@ func DummyAlternateURILabel() string {
 	return fmt.Sprintf("%s-%s", DUMMY_PREFIX, rand)
 }
 
-// https://www.calhoun.io/creating-random-strings-in-go/
-
+// stringWithCharset returns a random string of 'length' characters drawn from 'charset'.
+// See https://www.calhoun.io/creating-random-strings-in-go/
 func stringWithCharset(length int, charset string) string {
 
 	b := make([]byte, length)
@@ -208,6 +214,8 @@ func (f *AlternateGeometryFlag) String() string {
 	return f.Label()
 }
 
+// isEqual returns true if 'other' agrees with the flag on being an alternate geometry and has the same label.
+// Labels are not compared if this flag's label has the DUMMY_PREFIX.
 func (f *AlternateGeometryFlag) isEqual(other flags.AlternateGeometryFlag) bool {
 
 	if f.IsAlternateGeometry() != other.IsAlternateGeometry() {

@@ -6,6 +6,7 @@ import (
 
 // NullProducer is a Producer that does nothing.
 type NullProducer struct {
+	// Producer is the embedded interface; it is left nil and its methods are implemented by NullProducer.
 	Producer
 }
 

@@ -27,14 +27,14 @@ func init() {
 	}
 }
 
-// Write writes the data in 'body' to 'uri'.
+// Write writes the data in 'body' to 'uri', which is either STDOUT or a local file path. Files are written atomically.
 func Write(ctx context.Context, uri string, body []byte) error {
 
 	br := bytes.NewReader(body)
 	return WriteReader(ctx, uri, br)
 }
 
-// WriteReader writes the data in 'r' to 'uri'.
+// WriteReader writes the data in 'r' to 'uri', which is either STDOUT or a local file path. Files are written atomically.
 func WriteReader(ctx context.Context, uri string, r io.Reader) error {
 
 	if uri == STDOUT {
@@ -53,16 +53,17 @@ func WriteReader(ctx context.Context, uri string, r io.Reader) error {
 
 // Writer implements the `whosonfirst/go-writer/v3.Writer` interface.
 type Writer struct {
+	// Writer is the embedded interface; it is never assigned and all its methods are implemented by Writer.
 	wof_writer.Writer
 }
 
-// NewWriter returns a `Writer` instance implementing the `whosonfirst/go-writer/v3.Writer` interface.
+// NewWriter returns a `Writer` instance implementing the `whosonfirst/go-writer/v3.Writer` interface; 'uri' is ignored.
 func NewWriter(ctx context.Context, uri string) (wof_writer.Writer, error) {
 	wr := &Writer{}
 	return wr, nil
 }
 
-// Write copies the content of 'fh' to 'path' using an `io.Discard` writer.
+// Write writes the content of 'r' to 'path' using `WriteReader`. The returned byte count is always 0.
 func (wr *Writer) Write(ctx context.Context, path string, r io.ReadSeeker) (int64, error) {
 
 	err := WriteReader(ctx, path, r)
@@ -74,22 +75,22 @@ func (wr *Writer) Write(ctx context.Context, path string, r io.ReadSeeker) (int6
 	return 0, nil
 }
 
-// WriterURI returns the value of 'path'
+// WriterURI returns the value of 'path'.
 func (wr *Writer) WriterURI(ctx context.Context, path string) string {
 	return path
 }
 
-// Flush is a no-op to conform to the `Writer` instance and returns nil.
+// Flush is a no-op to conform to the `Writer` interface and returns nil.
 func (wr *Writer) Flush(ctx context.Context) error {
 	return nil
 }
 
-// Close is a no-op to conform to the `Writer` instance and returns nil.
+// Close is a no-op to conform to the `Writer` interface and returns nil.
 func (wr *Writer) Close(ctx context.Context) error {
 	return nil
 }
 
-// SetLogger is a no-op to conform to the `Writer` instance and returns nil.
+// SetLogger is a no-op to conform to the `Writer` interface and returns nil.
 func (wr *Writer) SetLogger(ctx context.Context, logger *log.Logger) error {
 	return nil
 }

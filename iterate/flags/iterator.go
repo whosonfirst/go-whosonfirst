@@ -43,7 +43,9 @@ func IteratorURIFlagDescription() string {
 //   - `{ITERATOR_URI_STRING}` is a URI that can be passed to the `iterate.NewIterator` constructor.
 //   - `{PIPE_SEPARATED_LIST_OF_ITERATOR_SOURCES}` is a list of one or more paths (URIs) to be passed to the `Iterator.Iterate` method.
 type IteratorURIFlag struct {
-	iter_uri     string
+	// iter_uri is the iterator URI.
+	iter_uri string
+	// iter_sources is the list of sources to be iterated.
 	iter_sources []string
 }
 

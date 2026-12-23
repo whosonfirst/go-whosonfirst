@@ -18,6 +18,7 @@ const WHOSONFIRST_TABLE_NAME string = "whosonfirst"
 
 // WhosonfirstTable stores the geometry, centroid and properties of Who's On First records (the schema is only defined for MySQL).
 type WhosonfirstTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
 }
 

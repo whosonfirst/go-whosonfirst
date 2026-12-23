@@ -9,11 +9,13 @@ import (
 
 // SortedStandardPlacesResults implements the `spr.StandardPlacesResults` interface for sorted results.
 type SortedStandardPlacesResults struct {
+	// StandardPlacesResults is embedded to declare the interface; it is left nil.
 	spr.StandardPlacesResults `json:"-"`
-	Places                    []spr.StandardPlacesResult `json:"places"`
+	// Places is the sorted list of results.
+	Places []spr.StandardPlacesResult `json:"places"`
 }
 
-// Results returns a list of `spr.StandardPlacesResults` instances.
+// Results returns a list of `spr.StandardPlacesResult` instances.
 func (r *SortedStandardPlacesResults) Results() []spr.StandardPlacesResult {
 	return r.Places
 }

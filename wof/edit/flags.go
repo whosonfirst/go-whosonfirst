@@ -9,18 +9,31 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// reader_uri is the value of the -reader-uri flag.
 var reader_uri string
+
+// writer_uri is the value of the -writer-uri flag.
 var writer_uri string
 
+// access_token_uri is the value of the -gh-access-token-uri flag.
 var access_token_uri string
 
+// ensure_rel_path is the value of the -ensure-relative-path flag.
 var ensure_rel_path bool
 
+// verbose is the value of the -verbose flag.
 var verbose bool
 
+// map_provider is the value of the -map-provider flag.
 var map_provider string
+
+// map_tile_uri is the value of the -map-tile-uri flag.
 var map_tile_uri string
+
+// protomaps_theme is the value of the -protomaps-theme flag.
 var protomaps_theme string
+
+// protomaps_max_data_zoom is the value of the -protomaps-max-data-zoom flag.
 var protomaps_max_data_zoom int
 
 // DefaultFlagSet returns the flag.FlagSet for the "edit" command.

@@ -15,26 +15,35 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
+// descendantsHandlerVars are the variables passed to the "descendants" template.
 type descendantsHandlerVars struct {
-	PageTitle        string
-	Id               int64
-	URIs             *sp_http.URIs
-	Places           []spr.StandardPlacesResult
-	Pagination       pagination.Results
-	PaginationURL    string
-	FacetsURL        string
+	// PageTitle is the title of the page. It is not currently assigned.
+	PageTitle string
+	// Id is the Who's On First ID whose descendants are listed.
+	Id int64
+	// URIs are the URIs for this Spelunker instance.
+	URIs *sp_http.URIs
+	// Places are the records on the current page of results.
+	Places []spr.StandardPlacesResult
+	// Pagination are the pagination details for 'Places'.
+	Pagination pagination.Results
+	// PaginationURL is the base URL for pagination links.
+	PaginationURL string
+	// FacetsURL is the URL of the faceting API endpoint.
+	FacetsURL string
+	// FacetsContextURL is the base URL for links that apply a facet as a filter.
 	FacetsContextURL string
 }
 
 // DescendantsHandlerOptions  defines configuration options for the `DescendantsHandler` method.
 type DescendantsHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
-	// An instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface.
+	// Authenticator is an instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface. It is not currently used.
 	Authenticator auth.Authenticator
-	// An `html/template.Template` instance containing the named template "descendants".
+	// Templates is an `html/template.Template` instance containing the named template "descendants".
 	Templates *template.Template
-	// URIs are the `wof_http.URIs` details for this Spelunker instance.
+	// URIs are the `sp_http.URIs` details for this Spelunker instance.
 	URIs *sp_http.URIs
 }
 

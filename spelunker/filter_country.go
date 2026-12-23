@@ -11,7 +11,9 @@ const COUNTRY_FILTER_SCHEME string = "country"
 
 // CountryFilter implements the `Filter` interface for filtering results by country.
 type CountryFilter struct {
+	// Filter is the embedded interface that `CountryFilter` satisfies; it is not assigned.
 	Filter
+	// code is the country code to filter by.
 	code string
 }
 
@@ -25,6 +27,8 @@ func NewCountryFilterFromString(ctx context.Context, code string) (Filter, error
 // which is expected to take the form of:
 //
 //	country://{ISO_COUNTRY_CODE}
+//
+// The country code is not currently validated.
 func NewCountryFilter(ctx context.Context, uri string) (Filter, error) {
 
 	u, err := url.Parse(uri)

@@ -14,7 +14,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
 )
 
-// Run prunes database tables using the default flag set, parsed from the command line.
+// Run deletes all the records from the selected database tables using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
@@ -22,7 +22,8 @@ func Run(ctx context.Context) error {
 
 // To do: Add RunWithOptions...
 
-// RunWithFlagSet parses fs, opens the database identified by its database-uri flag and prunes the requested tables.
+// RunWithFlagSet parses fs, opens the database identified by its database-uri flag and deletes all the records
+// from the requested tables.
 // It returns an error if the database can't be opened or pruning fails.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
@@ -36,7 +37,7 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	db, err := database_sql.OpenWithURI(ctx, database_uri)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("Failed to initialize database, %w", err)
 	}
 
 	defer func() {
@@ -68,7 +69,7 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	to_prune, err := tables.InitTables(ctx, db, init_opts)
 
 	if err != nil {
-		return err
+		return fmt.Errorf("Failed to initialize database tables, %w", err)
 	}
 
 	err = prune.PruneTables(ctx, db, to_prune...)

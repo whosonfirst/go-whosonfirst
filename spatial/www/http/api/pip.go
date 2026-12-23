@@ -13,12 +13,16 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spr/geojson"
 )
 
+// timingsPIPHandler is the timings label for the whole request.
 const timingsPIPHandler string = "PIP handler"
 
+// timingsPIPQuery is the timings label for executing the query.
 const timingsPIPQuery string = "PIP handler query"
 
+// timingsPIPFeatureCollection is the timings label for writing a GeoJSON FeatureCollection.
 const timingsPIPFeatureCollection string = "PIP handler feature collection"
 
+// timingsPIPProperties is the timings label for appending properties to results.
 const timingsPIPProperties string = "PIP handler properties"
 
 // PointInPolygonHandlerOptions defines options for PointInPolygonHandler.

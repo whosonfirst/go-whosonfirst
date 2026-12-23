@@ -23,6 +23,7 @@ type RunOptions struct {
 
 // ValidateCommand is the wof.Command that validates Who's On First records.
 type ValidateCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by ValidateCommand.
 	wof.Command
 }
 

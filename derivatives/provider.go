@@ -10,7 +10,7 @@ import (
 
 // Provider defines an interface for retrieving Who's On First documents used to generate derivative formats.
 type Provider interface {
-	// Return an `io.ReadSeekCloser` instance containing a Who's On First document.
+	// GetFeature returns an `io.ReadSeekCloser` instance containing the Who's On First document for an ID and optional URI arguments.
 	GetFeature(context.Context, int64, *uri.URIArgs) (io.ReadSeekCloser, error)
 }
 

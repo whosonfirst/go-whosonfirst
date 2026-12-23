@@ -12,7 +12,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/validate"
 )
 
-// Export will perform all the steps necessary to "export" (as in create or update) 'feature' taking care to ensure correct formatting, default values and validation. It returns a boolean value indicating whether the feature was changed during the export process.
+// Export will perform all the steps necessary to "export" (as in create or update) 'feature' taking care to ensure correct formatting, default values and validation. It returns a boolean value indicating whether the feature was changed during the export process. If preparing 'feature' produces no changes (other than formatting and wof:lastmodified) the original bytes are returned, having only had their geometry validated.
 func Export(ctx context.Context, feature []byte) (bool, []byte, error) {
 
 	var new_feature []byte

@@ -13,10 +13,13 @@ import (
 
 // UpdateFeatureOptions defines the property and geometry updates applied by UpdateFeature.
 type UpdateFeatureOptions struct {
-	// StringProperties, Int64Properties, Float64Properties and BooleanProperties map JSON paths to the values to set.
-	StringProperties  multi.KeyValueString
-	Int64Properties   multi.KeyValueInt64
+	// StringProperties maps JSON paths to the string values to set.
+	StringProperties multi.KeyValueString
+	// Int64Properties maps JSON paths to the integer values to set.
+	Int64Properties multi.KeyValueInt64
+	// Float64Properties maps JSON paths to the floating point values to set.
 	Float64Properties multi.KeyValueFloat64
+	// BooleanProperties maps JSON paths to the boolean values to set.
 	BooleanProperties multi.KeyValueBool
 	// Geometry, if not nil, replaces the feature's geometry.
 	Geometry *geojson.Geometry

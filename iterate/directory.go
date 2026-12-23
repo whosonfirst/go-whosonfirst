@@ -19,6 +19,7 @@ func init() {
 
 // DirectoryIterator implements the `Iterator` interface for crawling records in a directory.
 type DirectoryIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by DirectoryIterator.
 	Iterator
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters

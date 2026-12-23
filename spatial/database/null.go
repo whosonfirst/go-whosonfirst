@@ -12,6 +12,7 @@ func init() {
 
 // NullSpatialDatabase is a SpatialDatabase that indexes nothing and always returns empty results.
 type NullSpatialDatabase struct {
+	// SpatialDatabase is embedded to satisfy the interface; it is never set.
 	SpatialDatabase
 }
 
@@ -23,6 +24,7 @@ func NewNullSpatialDatabase(ctx context.Context, uri string) (SpatialDatabase, e
 
 // NullResults is a StandardPlacesResults that always contains no results.
 type NullResults struct {
+	// StandardPlacesResults is embedded to satisfy the interface; it is never set.
 	spr.StandardPlacesResults `json:"-"`
 }
 

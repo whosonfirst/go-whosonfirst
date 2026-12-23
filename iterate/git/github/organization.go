@@ -23,14 +23,19 @@ func init() {
 
 // OrganizationIterator implements the `iterate.Iterator` interface for iterating multiple repositories in a GitHub organization.
 type OrganizationIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by OrganizationIterator.
 	iterate.Iterator
+	// target is an optional path on disk where Git repositories will be cloned.
 	target string
-	query  url.Values
+	// query is the query parameters of the constructor URI, which are passed on to each Git iterator.
+	query url.Values
+	// dedupe is a boolean value indicating whether records with duplicate relative paths should be skipped.
 	dedupe bool
+	// lookup records the relative paths already yielded. It is only assigned if dedupe is true.
 	lookup *sync.Map
-	// The count of documents that have been processed so far.
+	// seen is the count of documents that have been processed so far. It is not currently updated.
 	seen int64
-	// Boolean value indicating whether records are still being iterated.
+	// iterating is a boolean value indicating whether records are still being iterated.
 	iterating *atomic.Bool
 }
 
@@ -40,9 +45,10 @@ type OrganizationIterator struct {
 //	githuborg://{PATH}?{PARAMETERS}
 //
 // Where {PATH} is an optional path where individual Git repositories should be downloaded for processing; {PARAMETERS} is
-// optional and may be any of the valid parameters used in URIs to create a new `whosonfirst/go-whosonfirst-iterate-git.GitIterator`.
-// If {PATH} is not defined then Git repositories are download in to, and processed from, memory. If {PATH} is defined any Git repositories
-// downloaded will be remove after processing (unless the `?preserve=1` query parameter is present).
+// optional and may be any of the valid parameters used in URIs to create a new `iterate/git.GitIterator`, plus
+// `?dedupe=`, a boolean value indicating whether duplicate records across repositories should be skipped.
+// If {PATH} is not defined then Git repositories are downloaded in to, and processed from, memory. If {PATH} is defined any Git repositories
+// downloaded will be removed after processing (unless the `?preserve=1` query parameter is present).
 func NewOrganizationIterator(ctx context.Context, uri string) (iterate.Iterator, error) {
 
 	u, err := url.Parse(uri)
@@ -61,7 +67,7 @@ func NewOrganizationIterator(ctx context.Context, uri string) (iterate.Iterator,
 	}
 
 	// Note this is "?dedupe=" and not "?_dedupe=" which is handled in
-	// go-whosonfirst-iterate/iterator.NewIterator. This package has its
+	// iterate.NewConcurrentIterator. This package has its
 	// own "?dedupe=" flag because we create a new iterator instance for
 	// each iterator source (which is a list of repos in an organization)
 	// and we want to deduplicate records across iterators.
@@ -84,14 +90,19 @@ func NewOrganizationIterator(ctx context.Context, uri string) (iterate.Iterator,
 	return it, nil
 }
 
-// Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in 'uris'.
-// The list of files to process is determined by 'uris' which takes the form of:
+// Iterate will return an `iter.Seq2[*Record, error]` for each record in the repositories of the organizations
+// identified by 'uris', each of which takes the form of:
 //
-//	{GITHUB_ORGANIZATION}://?prefix={STRING}&exclude={STRING}&access_token={STRING}
+//	{GITHUB_ORGANIZATION}://?{PARAMETERS}
 //
-// Where {PREFIX} is zero or more "prefix" parameters to filter the list of repositories by for inclusion; {EXCLUDE} is zero or
-// more "exclude" query parameters to filter the list of repositories by for exclusion; {ACCESS_TOKEN} is an optional GitHub API
-// access token to include with the underlying calls to the GitHub API.
+// Where {PARAMETERS} may be:
+//
+//   - `?prefix=` Zero or more prefixes used to filter the list of repositories for inclusion.
+//   - `?exclude=` Zero or more values used to filter the list of repositories for exclusion.
+//   - `?access_token=` An optional GitHub API access token to include with the underlying calls to the GitHub API.
+//   - `?retry=` A boolean value which, if true, causes the next two parameters to be passed to the Git iterator as `_retry` options. Default is false.
+//   - `?max_retries=` Passed to the Git iterator as `_max_retries`, the maximum number of attempts including the first. Default is 3.
+//   - `?retry_after=` The number of seconds, multiplied by the number of attempts made, to wait before retrying. Default is 10.
 func (it *OrganizationIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*iterate.Record, error] {
 
 	return func(yield func(rec *iterate.Record, err error) bool) {

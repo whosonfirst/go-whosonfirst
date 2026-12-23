@@ -9,6 +9,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/wof"
 )
 
+// usage prints the registered commands and exits with status 0.
 func usage() {
 
 	fmt.Println("Usage: wof [CMD] [OPTIONS]")

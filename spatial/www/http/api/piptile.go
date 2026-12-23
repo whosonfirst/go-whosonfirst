@@ -55,7 +55,8 @@ func PointInPolygonTileHandler(app *spatial_app.SpatialApplication, opts *PointI
 			return
 		}
 
-		if tile_query.Tile == nil {
+		// A request body of "null" decodes without error and leaves tile_query nil
+		if tile_query == nil || tile_query.Tile == nil {
 			logger.Debug("Tile query is missing tile.")
 			http.Error(rsp, "Bad request", http.StatusBadRequest)
 			return

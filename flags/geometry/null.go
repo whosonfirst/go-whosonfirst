@@ -6,6 +6,8 @@ import (
 
 // NullAlternateGeometryFlag is an AlternateGeometryFlag that matches everything and is not an alternate geometry.
 type NullAlternateGeometryFlag struct {
+	// AlternateGeometryFlag is the embedded interface; it is left nil and its methods are implemented by
+	// NullAlternateGeometryFlag.
 	flags.AlternateGeometryFlag
 }
 

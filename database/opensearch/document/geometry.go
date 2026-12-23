@@ -8,7 +8,7 @@ import (
 	"github.com/tidwall/gjson"
 )
 
-// ExtractGeometry returns the "geometrry" element of a Who's On First document as a JSON-encoded byte array.
+// ExtractGeometry returns the "geometry" element of a Who's On First document as a JSON-encoded byte array.
 func ExtractGeometry(ctx context.Context, body []byte) ([]byte, error) {
 
 	geom_rsp := gjson.GetBytes(body, "geometry")

@@ -2,7 +2,7 @@
 
 package wof
 
-// Experimental: Moving specific imports in to build tags so people to build trimmed-down
+// Experimental: Moving specific imports in to build tags so people can build trimmed-down
 // binaries if they want to
 
 import (

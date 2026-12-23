@@ -14,8 +14,9 @@ import (
 // PROPERTIES_TABLE_NAME is the name of the properties table.
 const PROPERTIES_TABLE_NAME string = "properties"
 
-// PropertiesTableOptions configures a PropertiesTable. IndexAltFiles enables indexing of alt geometry files.
+// PropertiesTableOptions configures a PropertiesTable.
 type PropertiesTableOptions struct {
+	// IndexAltFiles enables indexing of alt geometry files.
 	IndexAltFiles bool
 }
 
@@ -31,16 +32,23 @@ func DefaultPropertiesTableOptions() (*PropertiesTableOptions, error) {
 
 // PropertiesTable stores the properties of Who's On First records.
 type PropertiesTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
-	name    string
+	// name is the table name.
+	name string
+	// options controls which records are indexed.
 	options *PropertiesTableOptions
 }
 
-// PropertiesRow is a row in the properties table.
+// PropertiesRow describes a row in the properties table.
 type PropertiesRow struct {
-	Id           int64
-	Body         string
+	// Id is the Who's On First ID of the record.
+	Id int64
+	// Body is the JSON-encoded properties of the record.
+	Body string
+	// LastModified is the Unix timestamp when the record was last modified.
 	LastModified int64
 }
 

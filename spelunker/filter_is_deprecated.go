@@ -10,9 +10,11 @@ import (
 // IS_DEPRECATED_FILTER_SCHEME defines the URI scheme for `IsDeprecatedFilter` implementation of the `Filter` interface.
 const IS_DEPRECATED_FILTER_SCHEME string = "isdeprecated"
 
-// IsDeprecatedFilter implements the `Filter` interface for filtering results whose deprecation status	is true, false or unknown.
+// IsDeprecatedFilter implements the `Filter` interface for filtering results whose deprecation status is true, false or unknown.
 type IsDeprecatedFilter struct {
+	// Filter is the embedded interface that `IsDeprecatedFilter` satisfies; it is not assigned.
 	Filter
+	// is_deprecated is the deprecation status to filter by: 1 (true), 0 (false) or -1 (unknown).
 	is_deprecated int
 }
 
@@ -27,7 +29,8 @@ func NewIsDeprecatedFilterFromString(ctx context.Context, name string) (Filter, 
 //
 //	isdeprecated://?flag={VALUE}
 //
-// Where {VALUE} may be 1 (true), 0 (false) or -1 (unknown)
+// Where {VALUE} may be 1 (true), 0 (false) or -1 (unknown). Note that any integer is accepted;
+// the range is not checked.
 func NewIsDeprecatedFilter(ctx context.Context, uri string) (Filter, error) {
 
 	u, err := url.Parse(uri)

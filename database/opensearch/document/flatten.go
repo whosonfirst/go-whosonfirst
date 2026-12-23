@@ -8,7 +8,8 @@ import (
 	"github.com/tidwall/sjson"
 )
 
-// Flatten merges the fields of the input JSON object's immediate child objects into a single JSON object.
+// Flatten merges the fields of the input JSON object's immediate child objects into a new JSON object. Top-level
+// values which are not objects are ignored. It returns nil if there is nothing to merge.
 func Flatten(ctx context.Context, body []byte) ([]byte, error) {
 
 	var flattened []byte

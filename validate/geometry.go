@@ -5,17 +5,24 @@ import (
 	"fmt"
 )
 
+// geometryDocument is the part of a GeoJSON feature read by ValidateGeometry.
 type geometryDocument struct {
+	// Geometry is the feature's geometry, or nil if it is null or missing.
 	Geometry *geometryObject `json:"geometry"`
 }
 
+// geometryObject is an undecoded GeoJSON geometry object.
 type geometryObject struct {
-	Type        string           `json:"type"`
-	Coordinates any              `json:"coordinates"`
-	Geometries  []geometryObject `json:"geometries"`
+	// Type is the GeoJSON geometry type.
+	Type string `json:"type"`
+	// Coordinates is the decoded "coordinates" member, used by all types except GeometryCollection.
+	Coordinates any `json:"coordinates"`
+	// Geometries holds the members of a GeometryCollection.
+	Geometries []geometryObject `json:"geometries"`
 }
 
-// ValidateGeometry checks that every position in the geometry of body has exactly two numeric values.
+// ValidateGeometry checks that the geometry of body has a supported type, correctly nested and non-empty coordinate
+// arrays (or, for a GeometryCollection, at least one valid geometry) and exactly two numeric values in every position.
 // Records with a null or missing geometry are considered valid. This is checked against the raw bytes because GeoJSON
 // decoders (notably paulmach/orb) silently turn a malformed position such as `[]` in to `[0,0]`.
 func ValidateGeometry(body []byte) error {
@@ -37,6 +44,7 @@ func ValidateGeometry(body []byte) error {
 	return validateGeometryObject(doc.Geometry)
 }
 
+// validateGeometryObject applies the checks described in ValidateGeometry to 'g', recursing in to GeometryCollections.
 func validateGeometryObject(g *geometryObject) error {
 
 	depth := -1
@@ -83,6 +91,8 @@ func validateGeometryObject(g *geometryObject) error {
 	return nil
 }
 
+// validatePositions checks that 'v' is a 'depth'-level nesting of non-empty arrays of positions (a depth of zero means
+// that 'v' is itself a position).
 func validatePositions(v any, depth int) error {
 
 	list, ok := v.([]any)

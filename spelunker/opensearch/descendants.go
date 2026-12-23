@@ -10,7 +10,7 @@ import (
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
-// GetDescendants retrieves all the Who's On First record that are a descendant of a specific Who's On First ID in an OpenSearchSpelunker index.
+// GetDescendants retrieves all the Who's On First records that are a descendant of a specific Who's On First ID in an OpenSearchSpelunker index.
 func (s *OpenSearchSpelunker) GetDescendants(ctx context.Context, pg_opts pagination.Options, id int64, filters []spelunker.Filter) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	q := s.descendantsQuery(id, filters)

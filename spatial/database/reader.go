@@ -11,7 +11,8 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/geometry"
 )
 
-// IndexDatabaseWithReader will index the data contained in 'r' in 'db'.
+// IndexDatabaseWithReader will index the data contained in 'r', a GeoJSON Feature or FeatureCollection, in 'db'.
+// Features whose geometry type is not 'Polygon' or 'MultiPolygon' are skipped.
 func IndexDatabaseWithReader(ctx context.Context, db SpatialDatabase, r io.Reader) error {
 
 	index_func := func(ctx context.Context, body []byte, geom_type string) error {

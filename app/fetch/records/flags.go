@@ -11,11 +11,22 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/fetch"
 )
 
+// reader_uri is the value of the -reader-uri flag.
 var reader_uri string
+
+// writer_uri is the value of the -writer-uri flag.
 var writer_uri string
+
+// retries is the value of the -retries flag.
 var retries int
+
+// max_clients is the value of the -max-clients flag.
 var max_clients int
+
+// belongs_to holds the values of the -belongs-to flag.
 var belongs_to multi.MultiString
+
+// verbose is the value of the -verbose flag.
 var verbose bool
 
 // DefaultFlagSet returns a new flag set defining the flags used by the fetch application.
@@ -23,8 +34,8 @@ func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("fetch")
 
-	fs.StringVar(&reader_uri, "reader-uri", fetch.WHOSONFIRST_DATA_READER_URI, "A valid whosonfirst/go-reader URI.")
-	fs.StringVar(&writer_uri, "writer-uri", "stdout://", "A valid whosonfirst/go-writer URI.")
+	fs.StringVar(&reader_uri, "reader-uri", fetch.WHOSONFIRST_DATA_READER_URI, "A valid whosonfirst/go-reader/v2.Reader URI.")
+	fs.StringVar(&writer_uri, "writer-uri", "stdout://", "A valid whosonfirst/go-writer/v3.Writer URI.")
 	fs.IntVar(&retries, "retries", 3, "The maximum number of attempts to try fetching a record.")
 	fs.IntVar(&max_clients, "max-clients", 10, "The maximum number of concurrent requests for multiple Who's On First records.")
 

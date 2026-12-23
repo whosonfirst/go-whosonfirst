@@ -39,7 +39,7 @@ func NewCommand(ctx context.Context, uri string) (Command, error) {
 	return registry.New(ctx, uri)
 }
 
-// Schemes returns the list of registered command schemes.
+// Schemes returns the sorted list of registered command schemes, each formatted as "scheme://".
 func Schemes() []string {
 	return registry.Schemes(context.Background())
 }

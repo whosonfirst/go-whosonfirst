@@ -8,6 +8,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
+// facetLabel returns the `spr` table column name for 'f', or an error if 'f' is nil or unsupported.
 func (s *SQLSpelunker) facetLabel(f *spelunker.Facet) (string, error) {
 
 	if f == nil {
@@ -36,6 +37,7 @@ func (s *SQLSpelunker) facetLabel(f *spelunker.Facet) (string, error) {
 	}
 }
 
+// facetWithQuery executes 'q', which must select a (value, count) pair per row, and returns the results.
 func (s *SQLSpelunker) facetWithQuery(ctx context.Context, q string, args ...any) ([]*spelunker.FacetCount, error) {
 
 	rows, err := s.db.QueryContext(ctx, q, args...)

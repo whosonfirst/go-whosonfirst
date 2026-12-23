@@ -16,24 +16,39 @@ const NAMES_TABLE_NAME string = "names"
 
 // NamesTable indexes the names (`name:*` properties) of Who's On First records, split into language tag components.
 type NamesTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
+	// name is the table name.
 	name string
 }
 
 // NamesRow is a row in the names table.
 type NamesRow struct {
-	Id           int64
-	Placetype    string
-	Country      string
-	Language     string
-	ExtLang      string
-	Script       string
-	Region       string
-	Variant      string
-	Extension    string
-	PrivateUse   string
-	Name         string
+	// Id is the Who's On First ID of the record.
+	Id int64
+	// Placetype is the placetype of the record.
+	Placetype string
+	// Country is the country code of the record.
+	Country string
+	// Language is the language subtag of the name's language tag.
+	Language string
+	// ExtLang is the extended language subtag of the name's language tag.
+	ExtLang string
+	// Script is the script subtag of the name's language tag.
+	Script string
+	// Region is the region subtag of the name's language tag.
+	Region string
+	// Variant is the variant subtag of the name's language tag.
+	Variant string
+	// Extension is the extension subtag of the name's language tag.
+	Extension string
+	// PrivateUse is the private use subtag of the name's language tag, for example "x_preferred".
+	PrivateUse string
+	// Name is a single name value.
+	Name string
+	// LastModified is the Unix timestamp when the record was last modified.
 	LastModified int64
 }
 

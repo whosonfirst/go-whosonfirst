@@ -21,6 +21,7 @@ import (
 
 // DeprecateCommand is the wof.Command that deprecates records, optionally marking them as superseded by another record.
 type DeprecateCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by DeprecateCommand.
 	wof.Command
 }
 
@@ -37,7 +38,7 @@ func NewDeprecateCommand(ctx context.Context, cmd string) (wof.Command, error) {
 }
 
 // Run parses 'args' using DefaultFlagSet and, for each record named by the remaining arguments, sets edtf:deprecated to
-// today's date and mz:is_current to 0. If -superseded-by-id is set it also adds that ID to the record's wof:superseded_by and updates the superseding record's wof:supersedes.
+// today's date and mz:is_current to 0. If -superseded-by-id is not -1 it also adds that ID to the record's wof:superseded_by and updates the superseding record's wof:supersedes.
 func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

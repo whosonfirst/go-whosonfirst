@@ -5,12 +5,10 @@ package resolver
 $> cd /usr/local/data/dynamodb
 $> java -Djava.library.path=./DynamoDBLocal_lib -jar DynamoDBLocal.jar -sharedDb
 
-$> cd /usr/local/whosonfirst/go-whosonfirst-findingaid
-$> go run -mod vendor cmd/create-dynamodb-tables/main.go -dynamodb-uri 'awsdynamodb://findingaid?region=us-west-2&endpoint=http://localhost:8000&credentials=static:local:local:local' -refresh
-$> make cli && ./bin/populate -producer-uri 'awsdynamodb://findingaid?region=us-west-2&endpoint=http://localhost:8000&credentials=static:local:local:local&partition_key=id' /usr/local/data/sfomuseum-data-maps/
-
-$> cd /usr/local/whosonfirst/go-reader-findingaid
-$> make cli && ./bin/read -reader-uri 'findingaid://awsdynamodb/findingaid?region=us-west-2&endpoint=http://localhost:8000&credentials=static:local:local:local&partition_key=id&template=https://raw.githubusercontent.com/sfomuseum-data/{repo}/main/data/' 1360391327 | jq '.["properties"]["wof:name"]'
+$> cd /usr/local/whosonfirst/go-whosonfirst
+$> go run -mod vendor ./cmd/wof-findingaid-create-dynamodb-tables -dynamodb-uri 'awsdynamodb://findingaid?region=us-west-2&endpoint=http://localhost:8000&credentials=static:local:local:local' -refresh
+$> go run -mod vendor ./cmd/wof-findingaid-populate -producer-uri 'awsdynamodb://findingaid?region=us-west-2&endpoint=http://localhost:8000&credentials=static:local:local:local&partition_key=id' /usr/local/data/sfomuseum-data-maps/
+$> go run -mod vendor ./cmd/wof-findingaid-read -reader-uri 'findingaid://awsdynamodb/findingaid?region=us-west-2&endpoint=http://localhost:8000&credentials=static:local:local:local&partition_key=id&template=https://raw.githubusercontent.com/sfomuseum-data/{repo}/main/data/' 1360391327 | jq '.["properties"]["wof:name"]'
 
 "SFO (1988)"
 
@@ -27,8 +25,9 @@ import (
 
 // DocstoreResolver implements the `Resolver` interface for data stored in a gocloud.dev/docstore compatible collection.
 type DocstoreResolver struct {
+	// Resolver is the embedded interface; it is left nil and its methods are implemented by DocstoreResolver.
 	Resolver
-	// A Docstore `sql.DB` instance containing Who's On First finding aid data.
+	// collection is the docstore collection containing Who's On First finding aid data.
 	collection *docstore.Collection
 }
 
@@ -68,7 +67,7 @@ func NewDocstoreResolver(ctx context.Context, uri string) (Resolver, error) {
 // GetRepo returns the name of the repository associated with this ID in a Who's On First finding aid.
 func (r *DocstoreResolver) GetRepo(ctx context.Context, id int64) (string, error) {
 
-	// TBD: Import whosonfirst/go-whosonfirst-findingaid/producer/docstore CatalogRecord?
+	// TBD: Import findingaid/producer/docstore CatalogRecord?
 
 	doc := map[string]any{
 		"id":        id,
@@ -89,7 +88,12 @@ func (r *DocstoreResolver) GetRepo(ctx context.Context, id int64) (string, error
 		}
 	}
 
-	repo := doc["repo_name"].(string)
+	repo, ok := doc["repo_name"].(string)
+
+	if !ok {
+		return "", fmt.Errorf("Record for %d has a missing or invalid repo_name value", id)
+	}
+
 	return repo, nil
 }
 

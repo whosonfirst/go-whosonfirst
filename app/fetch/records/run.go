@@ -30,7 +30,7 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 }
 
 // RunWithOptions fetches the records in opts.IDs (and, if set, those belonging to them) from the reader
-// in opts and writes them to the writer in opts.
+// in opts, writes them to the writer in opts and prints the ID of each fetched record to STDOUT.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {

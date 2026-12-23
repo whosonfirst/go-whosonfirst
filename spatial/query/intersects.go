@@ -12,6 +12,7 @@ import (
 
 // IntersectsSpatialFunction is a SpatialFunction that performs an intersects query.
 type IntersectsSpatialFunction struct {
+	// SpatialFunction is embedded to satisfy the interface; it is never set.
 	SpatialFunction
 }
 

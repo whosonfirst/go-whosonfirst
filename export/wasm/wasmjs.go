@@ -12,7 +12,8 @@ import (
 )
 
 // PrepareWithoutTimestampsFunc returns a JavaScript function that takes a feature (string) and returns a Promise resolving to
-// that feature prepared (as an alternate geometry or regular feature as appropriate) without timestamps, or rejecting on error.
+// that feature prepared (as an alternate geometry or regular feature as appropriate) without timestamps. On error the message
+// is printed to standard output and the Promise is rejected.
 func PrepareWithoutTimestampsFunc() js.Func {
 
         return js.FuncOf(func(this js.Value, args []js.Value) interface{} {
@@ -40,7 +41,9 @@ func PrepareWithoutTimestampsFunc() js.Func {
 			}
 			
                         if err != nil {
-                                reject.Invoke(fmt.Printf("Failed to prepare feature, %v\n", err))
+                                msg := fmt.Sprintf("Failed to prepare feature, %v", err)
+                                fmt.Println(msg)
+                                reject.Invoke(msg)
                                 return nil
                         }
 

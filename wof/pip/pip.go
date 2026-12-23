@@ -43,6 +43,7 @@ type RunOptions struct {
 
 // PointInPolygonCommand is the wof.Command that performs point-in-polygon queries for a coordinate.
 type PointInPolygonCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by PointInPolygonCommand.
 	wof.Command
 }
 

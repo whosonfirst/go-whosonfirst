@@ -17,6 +17,7 @@ import (
 
 // LabelCentroidCommand calculates a label point from a feature's geometry.
 type LabelCentroidCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by LabelCentroidCommand.
 	wof.Command
 }
 
@@ -25,7 +26,7 @@ func init() {
 	wof.MustRegisterCommand(ctx, "label-centroid", NewLabelCentroidCommand)
 }
 
-// NewLabelCentroidCommand returns a new LabelCentroidCommand.
+// NewLabelCentroidCommand returns a new LabelCentroidCommand; 'cmd' is ignored.
 func NewLabelCentroidCommand(ctx context.Context, cmd string) (wof.Command, error) {
 	c := &LabelCentroidCommand{}
 	return c, nil

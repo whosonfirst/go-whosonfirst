@@ -45,6 +45,7 @@ type RunOptions struct {
 
 // EditCommand is the wof.Command that serves a local web application for editing records.
 type EditCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by EditCommand.
 	wof.Command
 }
 
@@ -77,6 +78,7 @@ func (c *EditCommand) Run(ctx context.Context, args []string) error {
 
 // RunWithOptions copies the records in 'opts.URIs' to a temporary directory and serves a local web application, opened
 // in a browser, for editing them. Saved edits are written to the configured writer and the temporary directory is removed on return.
+// Settings other than those in 'opts' (reader, writer, map and so on) are taken from the package-level flag variables.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {
@@ -162,7 +164,7 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		return fmt.Errorf("Failed to create reader, %w", err)
 	}
 
-	// Remember: The whosonfirst/go-writer instance is created at runtime fly by the http/api/save handler.
+	// Remember: The whosonfirst/go-writer instance is created at runtime by the http/api/save handler.
 
 	// START OF copy all the records to a temporary directory which
 	// will then be used to serve an os.Root instance from the web server

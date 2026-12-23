@@ -15,8 +15,9 @@ import (
 // GEOMETRIES_TABLE_NAME is the name of the geometries table.
 const GEOMETRIES_TABLE_NAME string = "geometries"
 
-// GeometriesTableOptions configures a GeometriesTable. IndexAltFiles enables indexing of alt geometry files.
+// GeometriesTableOptions configures a GeometriesTable.
 type GeometriesTableOptions struct {
+	// IndexAltFiles enables indexing of alt geometry files.
 	IndexAltFiles bool
 }
 
@@ -32,16 +33,23 @@ func DefaultGeometriesTableOptions() (*GeometriesTableOptions, error) {
 
 // GeometriesTable stores the geometries of Who's On First records as spatial (SpatiaLite or PostGIS) geometry columns.
 type GeometriesTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
-	name    string
+	// name is the table name.
+	name string
+	// options controls which records are indexed.
 	options *GeometriesTableOptions
 }
 
-// GeometriesRow is a row in the geometries table.
+// GeometriesRow describes a row in the geometries table.
 type GeometriesRow struct {
-	Id           int64
-	Body         string
+	// Id is the Who's On First ID of the record.
+	Id int64
+	// Body is the geometry of the record.
+	Body string
+	// LastModified is the Unix timestamp when the record was last modified.
 	LastModified int64
 }
 

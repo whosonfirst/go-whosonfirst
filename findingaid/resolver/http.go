@@ -20,8 +20,11 @@ const DefaultHTTPMaxBodyBytes int64 = 1 << 20
 
 // HTTPResolver implements the `Resolver` interface for data stored in a database exposed via an HTTP endpoint.
 type HTTPResolver struct {
+	// Resolver is the embedded interface; it is left nil and its methods are implemented by HTTPResolver.
 	Resolver
-	endpoint   string
+	// endpoint is the URL of the HTTP endpoint; the ID being resolved is appended to its path.
+	endpoint string
+	// user_agent is the User-Agent header sent with requests, if not empty.
 	user_agent string
 	// timeout is the overall time limit for a request, including reading the response body. Zero means no limit.
 	timeout time.Duration

@@ -17,6 +17,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
 )
 
+// index_alt_all is the wildcard table name meaning "all tables" for alt-file indexing. It is not currently used by this package.
 const index_alt_all string = "*"
 
 // Run indexes records in to database tables using the default flag set, parsed from the command line.

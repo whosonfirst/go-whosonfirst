@@ -9,6 +9,7 @@ import (
 
 // NullProvider is a Provider that never returns a record.
 type NullProvider struct {
+	// Provider is the embedded interface; it is not set.
 	Provider
 }
 

@@ -6,6 +6,7 @@ import (
 
 // NullFlag is a PlacetypeFlag that matches everything and has no placetype.
 type NullFlag struct {
+	// PlacetypeFlag is the embedded interface; it is left nil and its methods are implemented by NullFlag.
 	flags.PlacetypeFlag
 }
 

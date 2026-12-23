@@ -25,16 +25,24 @@ import (
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
+// scroll_duration is how long OpenSearch is asked to keep a scroll (cursor) context alive.
 const scroll_duration time.Duration = 5 * time.Minute
+
+// scroll_trigger is the number of matching records at or above which results are paginated using a scroll (cursor).
 const scroll_trigger int64 = 10000
 
 // OpenSearchSpelunker implements the `spelunker.Spelunker` interface for Who's On First records stored in an OpenSearch index.
 type OpenSearchSpelunker struct {
+	// Spelunker is the embedded interface that `OpenSearchSpelunker` satisfies; it is not assigned.
 	spelunker.Spelunker
+	// client is the OpenSearch API client.
 	client *opensearchapi.Client
-	index  string
+	// index is the name of the OpenSearch index to query.
+	index string
+	// reader is the optional reader for "source" Who's On First documents; if nil one is derived from each record's repository.
 	reader reader.Reader
-	cache  cache.Cache
+	// cache is the optional cache for documents retrieved from a reader.
+	cache cache.Cache
 }
 
 func init() {
@@ -42,15 +50,18 @@ func init() {
 	spelunker.RegisterSpelunker(ctx, "opensearch", NewOpenSearchSpelunker)
 }
 
-// NewOpenSearchSpelunker returns an implementation of  `spelunker.Spelunker` interface for Who's On First records stored in an OpenSearch index
+// NewOpenSearchSpelunker returns an implementation of the `spelunker.Spelunker` interface for Who's On First records stored in an OpenSearch index
 // derived from 'uri' which is expected to take the form of:
 //
 //	opensearch://?{QUERY_PARAMETERS}
 //
 // Where {QUERY_PARAMETERS} may be one or more of the following:
-// * `client-uri={STRING}. A URI in the form of "opensearch://?client-uri={GO_WHOSONFIRST_DATABASE_OPENSEARCH_CLIENT_URI}" for connecting to OpenSearch where .
-// * `reader-uri={STRING}. A valid "whosonfirst/go-reader/v2.Reader" URI used to read raw "source" Who's On First documents (because documents are indexed in a truncated form in OpenSearch).
-// * `cache-uri={STRING}. A valid "whosonfirst/go-cache.Cache" URI used to cache data retrieved from a "reader-uri" source.
+//   - `client-uri={STRING}`. Required. A `database/opensearch/client` URI, in the form of
+//     "opensearch://{HOST}:{PORT}/{INDEX}", for connecting to OpenSearch. The path component names the index and is required.
+//   - `reader-uri={STRING}`. Optional. A valid "whosonfirst/go-reader/v2.Reader" URI used to read raw "source" Who's On First
+//     documents (because documents are indexed in a truncated form in OpenSearch). If absent, documents are read from the
+//     relevant "whosonfirst-data" GitHub repository.
+//   - `cache-uri={STRING}`. Optional. A valid "whosonfirst/go-cache.Cache" URI used to cache "source" documents.
 func NewOpenSearchSpelunker(ctx context.Context, uri string) (spelunker.Spelunker, error) {
 
 	u, err := url.Parse(uri)
@@ -123,6 +134,8 @@ func NewOpenSearchSpelunker(ctx context.Context, uri string) (spelunker.Spelunke
 	return s, nil
 }
 
+// facet executes 'req' and converts its aggregations into `spelunker.Faceting` instances, matching each
+// aggregation name to one of 'facets'. The order of the results is not guaranteed.
 func (s *OpenSearchSpelunker) facet(ctx context.Context, req *opensearchapi.SearchReq, facets []*spelunker.Facet) ([]*spelunker.Faceting, error) {
 
 	body, err := s.searchWithIndex(ctx, req)
@@ -183,6 +196,7 @@ func (s *OpenSearchSpelunker) facet(ctx context.Context, req *opensearchapi.Sear
 }
 
 // searchPaginated wraps all the logic for determining whether to do a cursor-based or plain-vanilla-paginated query
+// for the query body 'q'.
 func (s *OpenSearchSpelunker) searchPaginated(ctx context.Context, pg_opts pagination.Options, q string) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	scroll_id := ""
@@ -217,7 +231,7 @@ func (s *OpenSearchSpelunker) searchPaginated(ctx context.Context, pg_opts pagin
 
 		// See this? Neither of these things are documented anywhere.
 		// Good times...
-		scroll_id = strings.TrimLeft(scroll_id, "after-")
+		scroll_id = strings.TrimPrefix(scroll_id, "after-")
 
 		req := &opensearchapi.ScrollGetReq{
 			ScrollID: scroll_id,
@@ -263,8 +277,8 @@ func (s *OpenSearchSpelunker) searchPaginated(ctx context.Context, pg_opts pagin
 	return s.searchResultsToSPR(ctx, pg_opts, body)
 }
 
-// https://pkg.go.dev/github.com/opensearch-project/opensearch-go/v2@v2.3.0/opensearchapi#SearchRequest
-
+// searchWithIndex executes 'req', against the Spelunker index if 'req' names no indices, and returns the
+// JSON-encoded response.
 func (s *OpenSearchSpelunker) searchWithIndex(ctx context.Context, req *opensearchapi.SearchReq) ([]byte, error) {
 
 	if len(req.Indices) == 0 {
@@ -289,8 +303,7 @@ func (s *OpenSearchSpelunker) searchWithIndex(ctx context.Context, req *opensear
 	return json.Marshal(rsp)
 }
 
-// https://pkg.go.dev/github.com/opensearch-project/opensearch-go/v2/opensearchapi#ScrollRequest
-
+// searchWithScroll fetches the next batch of a scroll described by 'req' and returns the JSON-encoded response.
 func (s *OpenSearchSpelunker) searchWithScroll(ctx context.Context, req *opensearchapi.ScrollGetReq) ([]byte, error) {
 
 	// To do: Add timeout code
@@ -304,6 +317,8 @@ func (s *OpenSearchSpelunker) searchWithScroll(ctx context.Context, req *opensea
 	return json.Marshal(rsp)
 }
 
+// propsToGeoJSON wraps 'props' in a GeoJSON Feature whose Point geometry is derived from the
+// "geom:latitude" and "geom:longitude" properties.
 func (s *OpenSearchSpelunker) propsToGeoJSON(props []byte) []byte {
 
 	// See this? It's a derived geometry. Still working through
@@ -318,6 +333,7 @@ func (s *OpenSearchSpelunker) propsToGeoJSON(props []byte) []byte {
 	return []byte(`{"type": "Feature", "properties": ` + string(props) + `, "geometry": { "type": "Point", "coordinates": [` + lon + `,` + lat + `] } }`)
 }
 
+// countForQuery returns the total number of records matching the query body 'q'.
 func (s *OpenSearchSpelunker) countForQuery(ctx context.Context, q string) (int64, error) {
 
 	sz := 0
@@ -345,6 +361,8 @@ func (s *OpenSearchSpelunker) countForQuery(ctx context.Context, q string) (int6
 	return count, nil
 }
 
+// searchResultsToSPR converts a JSON-encoded search response into SPR results and pagination details.
+// Cursor-based pagination results are returned if the response has a scroll ID.
 func (s *OpenSearchSpelunker) searchResultsToSPR(ctx context.Context, pg_opts pagination.Options, body []byte) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	scroll_rsp := gjson.GetBytes(body, "_scroll_id")
@@ -356,7 +374,8 @@ func (s *OpenSearchSpelunker) searchResultsToSPR(ctx context.Context, pg_opts pa
 	var pg_results pagination.Results
 	var pg_err error
 
-	if scroll_id != "" {
+	// Cursor results need the per-page count from pg_opts
+	if scroll_id != "" && pg_opts != nil {
 
 		page_count := math.Ceil(float64(count) / float64(pg_opts.PerPage()))
 

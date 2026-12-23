@@ -23,7 +23,7 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-// GetDescendants retrieves all the Who's On First record that are a descendant of a specific Who's On First ID in a SQLSpelunker database.
+// GetDescendants retrieves all the Who's On First records that are a descendant of a specific Who's On First ID in a SQLSpelunker database.
 func (s *SQLSpelunker) GetDescendants(ctx context.Context, pg_opts pagination.Options, id int64, filters []spelunker.Filter) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	q_where, q_args, err := s.descendantsQueryWhere(ctx, id, filters)
@@ -164,7 +164,8 @@ func (s *SQLSpelunker) GetDescendantsFaceted(ctx context.Context, id int64, filt
 	return results, nil
 }
 
-// CountDescendants returns the total number of Who's On First records that are a descendant of a specific Who's On First ID in a SQLSpelunker database.
+// CountDescendants returns the total number of Who's On First records that are a descendant of a specific Who's On First ID
+// (excluding the record itself) in a SQLSpelunker database.
 func (s *SQLSpelunker) CountDescendants(ctx context.Context, id int64) (int64, error) {
 
 	var count int64
@@ -184,6 +185,7 @@ func (s *SQLSpelunker) CountDescendants(ctx context.Context, id int64) (int64, e
 	}
 }
 
+// descendantsQueryWhere returns the WHERE conditions and arguments for querying descendants of 'id' constrained by 'filters'.
 func (s *SQLSpelunker) descendantsQueryWhere(ctx context.Context, id int64, filters []spelunker.Filter) ([]string, []any, error) {
 
 	where := []string{
@@ -203,6 +205,7 @@ func (s *SQLSpelunker) descendantsQueryWhere(ctx context.Context, id int64, filt
 	return where, args, nil
 }
 
+// descendantsQueryColumnsAll returns the table-qualified (and aliased) list of SPR columns in the `spr` table.
 func (s *SQLSpelunker) descendantsQueryColumnsAll(ctx context.Context) []string {
 
 	// START OF put me in a function
@@ -232,6 +235,7 @@ func (s *SQLSpelunker) descendantsQueryColumnsAll(ctx context.Context) []string 
 	return fq_cols
 }
 
+// descendantsQueryStatement returns a SELECT statement for 'cols' joining the `spr` and `ancestors` tables, constrained by 'where'.
 func (s *SQLSpelunker) descendantsQueryStatement(ctx context.Context, cols []string, where []string) string {
 
 	str_cols := strings.Join(cols, ",")
@@ -241,6 +245,7 @@ func (s *SQLSpelunker) descendantsQueryStatement(ctx context.Context, cols []str
 
 }
 
+// descendantsQueryCountStatement returns the ID-only statement used to count the descendants matching 'where'.
 func (s *SQLSpelunker) descendantsQueryCountStatement(ctx context.Context, where []string) string {
 
 	cols := []string{
@@ -250,6 +255,7 @@ func (s *SQLSpelunker) descendantsQueryCountStatement(ctx context.Context, where
 	return s.descendantsQueryStatement(ctx, cols, where)
 }
 
+// descendantsQueryFacetStatement returns the statement counting the descendants matching 'where' grouped by 'facet'.
 func (s *SQLSpelunker) descendantsQueryFacetStatement(ctx context.Context, facet *spelunker.Facet, where []string) (string, error) {
 
 	facet_label, err := s.facetLabel(facet)

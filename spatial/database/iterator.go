@@ -8,11 +8,11 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
-// TBD - Should this be remove in favour of IndexDatabaseWithIterators or does it just supplement it?
+// TBD - Should this be removed in favour of IndexDatabaseWithIterators or does it just supplement it?
 
-// IndexDatabaseWithIterator is a general-purpose method for indexing a `database.Spatial.Database` instance with a
-// whosonfirst/go-whosonfirst-iterate/v3 iterator. Only records whose geometry type are 'Polygon' or 'MultiPolygon'
-// will be indexed.
+// IndexDatabaseWithIterator is a general-purpose function for indexing a `SpatialDatabase` instance with a
+// whosonfirst/go-whosonfirst/v5/iterate iterator. Only records whose geometry type is 'Polygon' or 'MultiPolygon'
+// will be indexed. It returns nil, without indexing the remaining records, if ctx is cancelled.
 func IndexDatabaseWithIterator(ctx context.Context, db SpatialDatabase, iterator_uri string, iterator_sources ...string) error {
 
 	iter, err := iterate.NewIterator(ctx, iterator_uri)

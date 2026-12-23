@@ -9,7 +9,7 @@ This package is not stable yet. Specifically:
 * Open-ended queries (things like 2020/ or 2020/.. or /2019) don't work - this is caused by
   the describeRange method returning nil (if a edtf.Timestamp is nil) and the various methods
   for operating on dates returning nil in kind. This isn't a feature, it just hasn't been
-  atteneded to yet
+  attended to yet
 
 */
 
@@ -36,9 +36,13 @@ const OUTER int = 1
 // EDTFDateFlag is a DateFlag backed by an EDTF date. Flags created by this package match using
 // the INTERSECTS mode and OUTER boundary.
 type EDTFDateFlag struct {
+	// DateFlag is the embedded interface; it is left nil and its methods are implemented by EDTFDateFlag.
 	flags.DateFlag
-	date     *edtf.EDTFDate
-	mode     int
+	// date is the parsed EDTF date.
+	date *edtf.EDTFDate
+	// mode is the matching mode, CONTAINS or INTERSECTS.
+	mode int
+	// boundary is the range to compare, INNER or OUTER.
 	boundary int
 }
 
@@ -105,6 +109,7 @@ func (fl *EDTFDateFlag) OuterRange() (*int64, *int64) {
 	return fl.describeRange(start_ts, end_ts)
 }
 
+// describeRange returns the Unix timestamps of 'start_ts' and 'end_ts', using nil for either that is nil.
 func (fl *EDTFDateFlag) describeRange(start_ts *edtf.Timestamp, end_ts *edtf.Timestamp) (*int64, *int64) {
 
 	if start_ts != nil && end_ts != nil {
@@ -154,6 +159,7 @@ func (fl *EDTFDateFlag) MatchesAll(others ...flags.DateFlag) bool {
 	return false
 }
 
+// matches compares the flag with 'o' according to the flag's boundary and mode.
 func (fl *EDTFDateFlag) matches(o flags.DateFlag) bool {
 
 	switch fl.boundary {
@@ -174,6 +180,7 @@ func (fl *EDTFDateFlag) matches(o flags.DateFlag) bool {
 	}
 }
 
+// containsInner returns true if the flag's inner range contains that of 'o'. It returns false if any bound is nil.
 func (fl *EDTFDateFlag) containsInner(o flags.DateFlag) bool {
 
 	start, end := fl.InnerRange()
@@ -190,6 +197,7 @@ func (fl *EDTFDateFlag) containsInner(o flags.DateFlag) bool {
 	return fl.contains(*start, *end, *o_start, *o_end)
 }
 
+// containsOuter returns true if the flag's outer range contains that of 'o'. It returns false if any bound is nil.
 func (fl *EDTFDateFlag) containsOuter(o flags.DateFlag) bool {
 
 	start, end := fl.OuterRange()
@@ -206,6 +214,7 @@ func (fl *EDTFDateFlag) containsOuter(o flags.DateFlag) bool {
 	return fl.contains(*start, *end, *o_start, *o_end)
 }
 
+// contains returns true if the range 'start' to 'end' encloses the range 'o_start' to 'o_end' (bounds are inclusive).
 func (fl *EDTFDateFlag) contains(start int64, end int64, o_start int64, o_end int64) bool {
 
 	if start > o_start {
@@ -219,6 +228,7 @@ func (fl *EDTFDateFlag) contains(start int64, end int64, o_start int64, o_end in
 	return true
 }
 
+// intersectsInner returns true if the flag's inner range overlaps that of 'o'. It returns false if any bound is nil.
 func (fl *EDTFDateFlag) intersectsInner(o flags.DateFlag) bool {
 
 	start, end := fl.InnerRange()
@@ -235,6 +245,7 @@ func (fl *EDTFDateFlag) intersectsInner(o flags.DateFlag) bool {
 	return fl.intersects(*start, *end, *o_start, *o_end)
 }
 
+// intersectsOuter returns true if the flag's outer range overlaps that of 'o'. It returns false if any bound is nil.
 func (fl *EDTFDateFlag) intersectsOuter(o flags.DateFlag) bool {
 
 	start, end := fl.OuterRange()
@@ -251,6 +262,7 @@ func (fl *EDTFDateFlag) intersectsOuter(o flags.DateFlag) bool {
 	return fl.intersects(*start, *end, *o_start, *o_end)
 }
 
+// intersects returns true if the range 'start' to 'end' overlaps the range 'o_start' to 'o_end' (bounds are inclusive).
 func (fl *EDTFDateFlag) intersects(start int64, end int64, o_start int64, o_end int64) bool {
 
 	if o_start > end {

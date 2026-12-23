@@ -9,6 +9,7 @@ type RangeFlag interface {
 	// Above(...RangeFlag) bool
 	// Below(...RangeFlag) bool
 	// Between(...RangeFlag) bool
+
 	// Min returns the lower bound of the range.
 	Min() float64
 	// Max returns the upper bound of the range.
@@ -17,8 +18,11 @@ type RangeFlag interface {
 
 // Float64RangeFlag is a RangeFlag defined by float64 minimum and maximum values.
 type Float64RangeFlag struct {
+	// RangeFlag is the embedded interface; it is left nil and its methods are implemented by Float64RangeFlag.
 	RangeFlag
+	// min is the lower bound of the range.
 	min float64
+	// max is the upper bound of the range.
 	max float64
 }
 

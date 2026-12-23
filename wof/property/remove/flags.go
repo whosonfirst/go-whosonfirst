@@ -9,11 +9,19 @@ import (
 	"github.com/sfomuseum/go-flags/multi"
 )
 
+// iterator_uri is the value of the -iterator-uri flag.
 var iterator_uri string
+
+// exporter_uri is the value of the -exporter-uri flag.
 var exporter_uri string
+
+// writer_uri is the value of the -writer-uri flag.
 var writer_uri string
+
+// verbose is the value of the -verbose flag.
 var verbose bool
 
+// properties holds the values of the -property flags.
 var properties multi.MultiString
 
 // DefaultFlagSet returns the flag.FlagSet for the "remove-property" command.

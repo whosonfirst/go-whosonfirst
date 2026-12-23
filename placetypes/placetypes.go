@@ -9,6 +9,7 @@ import (
 type WOFPlacetypeName struct {
 	// Lang is the RFC 5646 (BCP-47) language tag for the placetype name
 	Lang string `json:"language"`
+	// Kind is the type of name, as encoded in the "kind" JSON property.
 	Kind string `json:"kind"`
 	// Name is the name of the placetype (in the language defined by `Lang`)
 	Name string `json:"name"`
@@ -26,9 +27,13 @@ type WOFPlacetypeAltNames map[string][]string
 // way it will be a breaking change. Doing it v2 (even if there is no explicit v1 release)
 // might be "cleaner"...
 type WOFPlacetype struct {
-	Id     int64   `json:"id"`
-	Name   string  `json:"name"`
-	Role   string  `json:"role"`
+	// Id is the unique numeric ID of the placetype.
+	Id int64 `json:"id"`
+	// Name is the name of the placetype, for example "locality".
+	Name string `json:"name"`
+	// Role is the role of the placetype, for example "common" or "optional".
+	Role string `json:"role"`
+	// Parent is the list of IDs of the placetype's direct parents.
 	Parent []int64 `json:"parent"`
 	// AltNames []WOFPlacetypeAltNames		`json:"names"`
 }
@@ -38,7 +43,7 @@ func (pt *WOFPlacetype) String() string {
 	return pt.Name
 }
 
-// IsCorePlacetype returns a boolean value if 'pt' is one of the "core" Who's On First placetypes.
+// IsCorePlacetype returns a boolean value indicating whether 'pt' is one of the "core" Who's On First placetypes.
 func (pt *WOFPlacetype) IsCorePlacetype() bool {
 	return isCorePlacetype(pt.Name)
 }
@@ -53,7 +58,10 @@ func (pt *WOFPlacetype) IsCorePlacetype() bool {
 // has been moved in specification.go (and are now methods on individual WOFPlacetypeSpecification
 // instances). These methods have been preserved for backwards compatibility.
 
+// specification is the default placetype specification used by the package-level functions.
 var specification *WOFPlacetypeSpecification
+
+// core_placetypes maps the names of the placetypes in the default specification to their IDs.
 var core_placetypes *sync.Map
 
 func init() {
@@ -79,27 +87,30 @@ func init() {
 	specification = s
 }
 
-// GetPlacetypeByName returns the `WOFPlacetype` instance associated with 'name'.
+// GetPlacetypeByName returns the `WOFPlacetype` instance associated with 'name', or an error if there is none.
 func GetPlacetypeByName(name string) (*WOFPlacetype, error) {
 	return specification.GetPlacetypeByName(name)
 }
 
-// GetPlacetypeById returns the `WOFPlacetype` instance associated with 'id'.
+// GetPlacetypeById returns the `WOFPlacetype` instance associated with 'id', or an error if there is none.
 func GetPlacetypeById(id int64) (*WOFPlacetype, error) {
 	return specification.GetPlacetypeById(id)
 }
 
-// AppendPlacetype appends 'pt' to the catalog of available placetypes.
+// AppendPlacetype appends 'pt' to the catalog of the default specification. It returns an error if the ID or
+// name of 'pt' is already registered. Cached relationships are not cleared.
 func AppendPlacetype(pt WOFPlacetype) error {
 	return specification.AppendPlacetype(pt)
 }
 
-// AppendPlacetypeSpecification appends the placetypes defined in 'other_spec' to the catalog of available placetypes in 'spec'.
+// AppendPlacetypeSpecification appends the placetypes defined in 'spec' to the catalog of the default
+// specification. It returns an error if any ID or name is already registered; placetypes appended before the
+// error remain in the catalog.
 func AppendPlacetypeSpecification(spec *WOFPlacetypeSpecification) error {
 	return specification.AppendPlacetypeSpecification(spec)
 }
 
-// Placetypes returns all the known placetypes which are descendants of "planet" for the 'common', 'optional', 'common_optional', and 'custom' roles.
+// Placetypes returns "planet" followed by all its descendants with the 'common', 'optional', 'common_optional', or 'custom' roles.
 func Placetypes() ([]*WOFPlacetype, error) {
 
 	roles := []string{
@@ -112,7 +123,8 @@ func Placetypes() ([]*WOFPlacetype, error) {
 	return PlacetypesForRoles(roles)
 }
 
-// PlacetypesForRoles returns all the known placetypes which are descendants of "planet" whose role match any of those defined in 'roles'.
+// PlacetypesForRoles returns "planet" (regardless of its role) followed by its descendants whose role matches
+// any of those in 'roles'.
 func PlacetypesForRoles(roles []string) ([]*WOFPlacetype, error) {
 	return specification.PlacetypesForRoles(roles)
 }
@@ -137,7 +149,7 @@ func IsDescendant(a *WOFPlacetype, b *WOFPlacetype) bool {
 	return specification.IsDescendant(a, b)
 }
 
-// Children returns the immediate child placetype of 'pt'.
+// Children returns the immediate child placetypes of 'pt', of any role.
 func Children(pt *WOFPlacetype) []*WOFPlacetype {
 	return specification.Children(pt)
 }
@@ -172,6 +184,7 @@ func ParentsForRoles(pt *WOFPlacetype, roles []string) []*WOFPlacetype {
 	return specification.ParentsForRoles(pt, roles)
 }
 
+// isCorePlacetype reports whether 'n' is the name of a placetype in the default specification.
 func isCorePlacetype(n string) bool {
 	_, exists := core_placetypes.Load(n)
 	return exists

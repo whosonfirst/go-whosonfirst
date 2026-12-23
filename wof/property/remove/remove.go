@@ -20,6 +20,7 @@ import (
 
 // RemovePropertyCommand is the wof.Command that removes properties from records.
 type RemovePropertyCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by RemovePropertyCommand.
 	wof.Command
 }
 

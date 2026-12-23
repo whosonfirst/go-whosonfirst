@@ -13,6 +13,7 @@ import (
 
 // URICommand is the wof.Command that prints the relative (nested) path for Who's On First IDs.
 type URICommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by URICommand.
 	wof.Command
 }
 

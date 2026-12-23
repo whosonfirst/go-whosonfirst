@@ -22,17 +22,24 @@ import (
 // Reader is used to read each record, Writer receives the FeatureCollection and the path resolvers
 // determine which record paths to read.
 type AsFeatureCollectionOptions struct {
-	Reader           reader.Reader
-	Writer           io.Writer
-	SPRPathResolver  SPRPathResolver
+	// Reader is used to read each record.
+	Reader reader.Reader
+	// Writer is where the FeatureCollection is written.
+	Writer io.Writer
+	// SPRPathResolver derives the path to read for a result. If nil, the result's Path method is used.
+	SPRPathResolver SPRPathResolver
+	// JSONPathResolver derives the paths to read from a JSON document. It is required by AsFeatureCollectionWithJSON.
 	JSONPathResolver JSONPathResolver
 }
 
 // ToFeatureCollectionOptions defines options for deriving an in-memory GeoJSON FeatureCollection.
 type ToFeatureCollectionOptions struct {
-	SPRPathResolver  SPRPathResolver
+	// SPRPathResolver derives the path to read for a result. If nil, the result's Path method is used.
+	SPRPathResolver SPRPathResolver
+	// JSONPathResolver derives the paths to read from a JSON document. It is required by ToFeatureCollectionWithJSON.
 	JSONPathResolver JSONPathResolver
-	Reader           reader.Reader
+	// Reader is used to read each record.
+	Reader reader.Reader
 }
 
 // ToFeatureCollection reads the records for each result in 'rsp' (see AsFeatureCollection) and returns them as an in-memory FeatureCollection.

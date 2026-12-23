@@ -12,18 +12,31 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
+// out_path is the value of the -out flag: the output path, or "-" for STDOUT.
 var out_path string
+
+// iterator_uri is the value of the -iterator-uri flag.
 var iterator_uri string
 
+// forgiving is the value of the -forgiving flag: whether to continue past errors.
 var forgiving bool
+
+// include_alt_geoms is the value of the -include-alt-geoms flag.
 var include_alt_geoms bool
+
+// as_featurecollection is the value of the -featurecollection flag.
 var as_featurecollection bool
 
+// format is the value of the -format flag.
 var format string
 
+// queries holds the values of the -query flags.
 var queries query.QueryFlags
+
+// query_mode is the value of the -query-mode flag.
 var query_mode string
 
+// csv_append_properties holds the values of the -csv-append-property flags.
 var csv_append_properties multi.KeyValueString
 
 // DefaultFlagSet returns the flag.FlagSet for the "emit" command.

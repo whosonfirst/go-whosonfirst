@@ -12,26 +12,28 @@ import (
 	wof_reader "github.com/whosonfirst/go-whosonfirst/v5/reader"
 )
 
-// TravelFunc is a callback function to be invoked for each `geojson.Feature` encountered during a travel session.
+// TravelFunc is a callback function to be invoked for each GeoJSON Feature encountered during a travel session. It
+// receives the body of the Feature and its step number.
 type TravelFunc func(context.Context, []byte, int64) error
 
 // TravelOptions is a struct containing configuration details for a travel session.
 type TravelOptions struct {
-	// TravelFunc is a callback function to be invoked for each `geojson.Feature` encountered during a travel session.
+	// Callback is the function to be invoked for each GeoJSON Feature encountered during a travel session. It may be
+	// invoked concurrently.
 	Callback TravelFunc
-	// A `reader.Reader` instance used to load GeoJSON Feature data.
+	// Reader is the `reader.Reader` instance used to load GeoJSON Feature data.
 	Reader reader.Reader
-	// A boolean flag to indicate whether to record timing information.
+	// Timings is a boolean flag to indicate whether to log timing information.
 	Timings bool
-	// A boolean flag to indcate whether or not the same record should be traveled more than once. If true then records will only be traveled once.
+	// Singleton is a boolean flag which, if true, means that a record already traveled will not be traveled again.
 	Singleton bool
-	// A boolean flag to indicate whether a travel session should include the records that a feature supersedes .
+	// Supersedes is a boolean flag to indicate whether a travel session should include the records that a feature supersedes.
 	Supersedes bool
-	// A boolean flag to indicate whether a travel session should include the records that a feature is superseded by .
+	// SupersededBy is a boolean flag to indicate whether a travel session should include the records that a feature is superseded by.
 	SupersededBy bool
-	// A boolean flag to indicate whether a travel session should include a feature's parent record.
+	// ParentID is a boolean flag to indicate whether a travel session should include a feature's parent record.
 	ParentID bool
-	// A boolean flag to indicate whether a travel session should include the record in a feature's hierarchy.
+	// Hierarchy is a boolean flag to indicate whether a travel session should include the records in a feature's hierarchies.
 	Hierarchy bool
 }
 
@@ -74,7 +76,8 @@ func DefaultTravelFunc() (TravelFunc, error) {
 	return f, nil
 }
 
-// DefaultTravelOptions returns a TravelOptions struct configured as a singleton and to use the DefaultTravelFunc callback, a `null://` reader.
+// DefaultTravelOptions returns a TravelOptions struct configured as a singleton, using the DefaultTravelFunc callback
+// and a `null://` reader, with no relationships enabled.
 func DefaultTravelOptions() (*TravelOptions, error) {
 
 	cb, err := DefaultTravelFunc()
@@ -103,13 +106,17 @@ func DefaultTravelOptions() (*TravelOptions, error) {
 	return &opts, nil
 }
 
-// Traveler is a struct for walking the tree of supersedes or superseded_by relations for a Who's On First record.
+// Traveler is a struct for walking the records related to a Who's On First record: its parent, the records in its
+// hierarchies and those it supersedes or is superseded by.
 type Traveler struct {
 	// Options is a TravelOptions struct containing configuration details for the travel session.
-	Options  *TravelOptions
-	mu       *sync.RWMutex
+	Options *TravelOptions
+	// mu guards travelog and Step.
+	mu *sync.RWMutex
+	// travelog maps record IDs to the number of times they have been visited.
 	travelog map[int64]int
-	Step     int64
+	// Step is the number of the most recent step, that is the number of records passed to the callback.
+	Step int64
 }
 
 // NewTraveler constructs a [Traveler] with the supplied options.
@@ -129,7 +136,8 @@ func NewTraveler(opts *TravelOptions) (*Traveler, error) {
 	return &t, nil
 }
 
-// TravelFeature follows the configured relationships for the GeoJSON feature f.
+// TravelFeature invokes the callback for the GeoJSON feature f and then follows its configured relationships
+// concurrently. Errors encountered while traveling related records are discarded. It does nothing if ctx is done.
 func (t *Traveler) TravelFeature(ctx context.Context, f []byte) error {
 
 	select {
@@ -147,14 +155,20 @@ func (t *Traveler) TravelFeature(ctx context.Context, f []byte) error {
 		return fmt.Errorf("Failed to derive ID for %d, %w", id, err)
 	}
 
-	t.mu.RLock()
+	// Checking and recording the visit happens under one lock so that only one Go routine can claim a record
+	t.mu.Lock()
 
-	visits, visited := t.travelog[id]
-
-	if opts.Singleton && visited {
-		t.mu.RUnlock()
+	if opts.Singleton && t.travelog[id] > 0 {
+		t.mu.Unlock()
 		return nil
 	}
+
+	t.travelog[id] += 1
+
+	t.Step += 1
+	step := t.Step
+
+	t.mu.Unlock()
 
 	t1 := time.Now()
 
@@ -165,30 +179,23 @@ func (t *Traveler) TravelFeature(ctx context.Context, f []byte) error {
 		}()
 	}
 
-	t.mu.RUnlock()
-
-	t.mu.Lock()
-	t.Step += 1
-	step := t.Step
-	t.mu.Unlock()
-
 	cb := opts.Callback
 	err = cb(ctx, f, step)
 
 	if err != nil {
+
+		// A failed callback does not count as a visit
+		t.mu.Lock()
+		t.travelog[id] -= 1
+
+		if t.travelog[id] == 0 {
+			delete(t.travelog, id)
+		}
+
+		t.mu.Unlock()
+
 		return err
 	}
-
-	t.mu.Lock()
-
-	if !visited {
-		visits = 1
-	} else {
-		visits += 1
-	}
-
-	t.travelog[id] = visits
-	t.mu.Unlock()
 
 	wg := new(sync.WaitGroup)
 
@@ -225,7 +232,7 @@ func (t *Traveler) TravelFeature(ctx context.Context, f []byte) error {
 	return nil
 }
 
-// TravelID loads the record for id and follows its configured relationships.
+// TravelID loads the record for id and passes it to TravelFeature.
 // The ID must be able to be read by the Traveler's `reader.Reader` instance defined in the `TravelOptions`.
 func (t *Traveler) TravelID(ctx context.Context, id int64) error {
 
@@ -247,7 +254,7 @@ func (t *Traveler) TravelID(ctx context.Context, id int64) error {
 	return t.TravelFeature(ctx, f)
 }
 
-// travelParent() will travel the record for the value of the "wof:parent_id" property in 'f'.
+// travelParent will travel the record for the value of the "wof:parent_id" property in 'f'.
 func (t *Traveler) travelParent(ctx context.Context, f []byte) error {
 
 	parent_id, err := properties.ParentId(f)
@@ -259,7 +266,7 @@ func (t *Traveler) travelParent(ctx context.Context, f []byte) error {
 	return t.TravelID(ctx, parent_id)
 }
 
-// travelSupersedes() will travel the record for the values of the "wof:supersedes" property in 'f'.
+// travelSupersedes will travel the records for the values of the "wof:supersedes" property in 'f', ignoring errors.
 func (t *Traveler) travelSupersedes(ctx context.Context, f []byte) error {
 
 	supersedes := properties.Supersedes(f)
@@ -271,7 +278,7 @@ func (t *Traveler) travelSupersedes(ctx context.Context, f []byte) error {
 	return nil
 }
 
-// travelSupersededBy() will travel the record for the values of the "wof:superseded_by" property in 'f'.
+// travelSupersededBy will travel the records for the values of the "wof:superseded_by" property in 'f', ignoring errors.
 func (t *Traveler) travelSupersededBy(ctx context.Context, f []byte) error {
 
 	superseded_by := properties.SupersededBy(f)
@@ -283,7 +290,7 @@ func (t *Traveler) travelSupersededBy(ctx context.Context, f []byte) error {
 	return nil
 }
 
-// travelHierarchies() will travel the record for the values of the "wof:iherarchy" property in 'f'.
+// travelHierarchies will travel the records for the values of the "wof:hierarchy" property in 'f', ignoring errors.
 func (t *Traveler) travelHierarchies(ctx context.Context, f []byte) error {
 
 	hierarchies := properties.Hierarchies(f)

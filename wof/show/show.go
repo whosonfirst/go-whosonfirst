@@ -14,14 +14,19 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
 )
 
+// style_json is the embedded contents of style.json. It is currently unused.
+//
 //go:embed style.json
 var style_json string
 
+// point_style_json is the embedded contents of point_style.json. It is currently unused.
+//
 //go:embed point_style.json
 var point_style_json string
 
 // ShowCommand is the wof.Command that displays records on a map.
 type ShowCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by ShowCommand.
 	wof.Command
 }
 

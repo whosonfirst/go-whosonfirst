@@ -22,6 +22,7 @@ type RunOptions struct {
 
 // FormatCommand is the wof.Command that formats GeoJSON records according to Who's On First conventions.
 type FormatCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by FormatCommand.
 	wof.Command
 }
 

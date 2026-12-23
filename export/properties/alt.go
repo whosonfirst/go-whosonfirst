@@ -7,7 +7,7 @@ import (
 	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
-// EnsureSourceAltLabel returns an error if feature has no valid, non-empty src:alt_label property. It does not modify feature.
+// EnsureSourceAltLabel returns an error if feature has no non-empty src:alt_label property. It does not modify feature.
 func EnsureSourceAltLabel(ctx context.Context, feature []byte) ([]byte, error) {
 
 	label, err := wof_properties.AltLabel(feature)

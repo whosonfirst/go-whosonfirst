@@ -19,6 +19,7 @@ import (
 
 	"github.com/google/go-github/v93/github"
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
 )
 
 var tests_access_token = flag.String("tests-access-token", "", "A valid GitHub API access token.")
@@ -50,6 +51,68 @@ func newFakeIterator(t *testing.T) *GitHubAPIIterator {
 		client:     cl,
 		concurrent: true,
 		iterating:  new(atomic.Bool),
+	}
+}
+
+func TestBranchParameter(t *testing.T) {
+
+	var requested_ref string
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requested_ref = r.URL.Query().Get("ref")
+		fmt.Fprint(w, `{"path":"data/1.geojson","content":"{}"}`)
+	}))
+
+	defer srv.Close()
+
+	base_url := srv.URL + "/"
+
+	cl, err := github.NewClient(github.WithURLs(&base_url, &base_url))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, branch := range []string{"", "staging"} {
+
+		it := &GitHubAPIIterator{
+			client:    cl,
+			branch:    branch,
+			iterating: new(atomic.Bool),
+		}
+
+		for rec, err := range it.Iterate(context.Background(), "data/1.geojson") {
+
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			rec.Body.Close()
+		}
+
+		if requested_ref != branch {
+			t.Fatalf("Expected ref '%s' but got '%s'", branch, requested_ref)
+		}
+	}
+}
+
+func TestFilteredFileIsSkipped(t *testing.T) {
+
+	it := newFakeIterator(t)
+
+	q := url.Values{}
+	q.Set("include", "properties.wof:id=1")
+
+	f, err := filters.NewQueryFiltersFromQuery(context.Background(), q)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	it.filters = f
+
+	for rec, err := range it.Iterate(context.Background(), "data/1.geojson") {
+		t.Fatalf("Expected no results but got %v, %v", rec, err)
 	}
 }
 

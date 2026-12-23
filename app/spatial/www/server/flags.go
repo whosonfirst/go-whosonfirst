@@ -15,56 +15,76 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 )
 
-// The root URL for all API handlers
+// path_api is the value of the -path-api flag: the root URL for all API handlers.
 var path_api string
 
-// The URL for the ping (health check) handler
+// path_ping is the value of the -path-ping flag: the URL for the ping (health check) handler.
 var path_ping string
 
-// Enable the interactive /debug endpoint to query points and display results.
+// enable_www is the value of the -enable-www flag: serve the web interface, the placetypes API and the map configuration.
 var enable_www bool
 
-// Enable GeoJSON output for point-in-polygon API calls.
+// enable_geojson is the value of the -enable-geojson flag: enable GeoJSON output for point-in-polygon and intersects API calls.
 var enable_geojson bool
 
-// Enable CORS headers for data-related and API handlers.
+// enable_cors is the value of the -enable-cors flag: enable CORS headers for data-related and API handlers.
 var enable_cors bool
 
-// Allow HTTP credentials to be included in CORS requests.
+// cors_allow_credentials is the value of the -cors-allow-credentials flag: allow HTTP credentials in CORS requests.
 var cors_allow_credentials bool
 
-// One or more hosts to allow CORS requests from; may be a comma-separated list.
+// cors_origins holds the values of the -cors-origin flag: hosts to allow CORS requests from.
 var cors_origins multi.MultiCSVString
 
-// Enable gzip-encoding for data-related and API handlers.
+// enable_gzip is the value of the -enable-gzip flag: enable gzip-encoding for data-related and API handlers.
 var enable_gzip bool
 
-// A valid aaronland/go-http-server URI.
+// server_uri is the value of the -server-uri flag: a valid aaronland/go-http-server URI.
 var server_uri string
 
-// A valid sfomuseum/go-http-auth URI.
+// authenticator_uri is the value of the -authenticator-uri flag: a valid sfomuseum/go-http-auth URI.
 var authenticator_uri string
 
-// Emit timing metrics to the application's logger
+// log_timings is the value of the -log-timings flag: emit timing metrics to the application's logger.
 var log_timings bool
 
+// max_request_body_bytes is the value of the -max-request-body-bytes flag.
 var max_request_body_bytes int64
 
+// spatial_database_uri is the value of the -spatial-database-uri flag.
 var spatial_database_uri string
+
+// properties_reader_uri is the value of the -properties-reader-uri flag.
 var properties_reader_uri string
+
+// enable_custom_placetypes is the value of the -enable-custom-placetypes flag.
 var enable_custom_placetypes bool
+
+// custom_placetypes is the value of the -custom-placetypes flag.
 var custom_placetypes string
 
+// iterator_uris holds the values of the -iterator-uri flag.
 var iterator_uris iter_flags.MultiCSVIteratorURIFlag
 
+// initial_view is the value of the -initial-view flag.
 var initial_view string
+
+// map_provider is the value of the -map-provider flag.
 var map_provider string
+
+// map_tile_uri is the value of the -map-tile-uri flag.
 var map_tile_uri string
+
+// protomaps_theme is the value of the -protomaps-theme flag.
 var protomaps_theme string
+
+// leaflet_style is the value of the -leaflet_style flag.
 var leaflet_style string
+
+// leaflet_point_style is the value of the -leaflet_point_style flag.
 var leaflet_point_style string
 
-// DefaultFlagSet returns a new flag set defining the flags used by the spatial HTTP server.
+// DefaultFlagSet returns a new flag set defining the flags used by the spatial HTTP server. The returned error is always nil.
 func DefaultFlagSet() (*flag.FlagSet, error) {
 
 	fs := flagset.NewFlagSet("server")

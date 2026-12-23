@@ -19,54 +19,57 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
-// concurrentIterator implements the `Iterator` interface wrapping an exiting
+// concurrentIterator implements the `Iterator` interface wrapping an existing
 // `Iterator` instance and performing additional file-matching checks and retry-on-error
 // handling.
 type concurrentIterator struct {
+	// Iterator is the embedded interface; it is left nil. The wrapped instance is stored in iterator.
 	Iterator
+	// iterator is the wrapped `Iterator` instance.
 	iterator Iterator
-	// The count of documents that have been processed.
+	// seen is the count of documents that have been processed.
 	seen int64
-	// Boolean value indicating whether records are still being iterated.
+	// iterating is a boolean value indicating whether records are still being iterated.
 	iterating *atomic.Bool
-	// The number maximum (CPU) processes to used to process documents simultaneously.
+	// max_procs is the maximum number of URIs to iterate simultaneously.
 	max_procs int
-	// A `regexp.Regexp` instance used to test and exclude (if matching) the paths of documents as they are iterated through.
+	// exclude_paths is a `regexp.Regexp` instance used to test and exclude (if matching) the paths of documents as they are iterated through.
 	exclude_paths *regexp.Regexp
-	// Exclude Who's On First style "alternate geometry" file paths.
+	// exclude_alt_files indicates whether to exclude Who's On First style "alternate geometry" file paths.
 	exclude_alt_files bool
-	// A `regexp.Regexp` instance used to test and include (if matching) the paths of documents as they are iterated through.
+	// include_paths is a `regexp.Regexp` instance used to test and include (if matching) the paths of documents as they are iterated through.
 	include_paths *regexp.Regexp
-	// The maximum numbers of attempts to iterate a source. Default is 1.
+	// max_attempts is the maximum number of attempts to iterate a source. Default is 1.
 	max_attempts int
-	// The number of seconds to wait between retry attempts. Default is 10.
+	// retry_after is the base number of seconds to wait between attempts, multiplied by the number of attempts made.
+	// Default is 10; zero disables retries.
 	retry_after int
-	// Skip records (specifically their relative URI) that have already been processed
+	// dedupe indicates whether to skip records (specifically their relative URI) that have already been processed.
 	dedupe bool
-	// Lookup table to track records (specifically their relative URI) that have been processed
+	// dedupe_map is a lookup table to track records (specifically their relative URI) that have been processed.
 	dedupe_map *sync.Map
-	// Boolean flag indicating whether stats should be logged. Default is true.
+	// with_stats is a boolean flag indicating whether stats should be logged. Default is true.
 	with_stats bool
-	// The inteval at which stats are logged. Default is 60 seconds.
+	// stats_interval is the interval at which stats are logged. Default is 60 seconds.
 	stats_interval time.Duration
-	// The level at which stats are logged. Default is INFO.
+	// stats_level is the level at which stats are logged. Default is INFO.
 	stats_level slog.Level
 }
 
 // NewConcurrentIterator returns a new `Iterator` instance derived from 'iterator_uri' and 'it'. The former is expected
 // to be a valid `iterate.Iterator` URI defined by the following parameters:
 //
-//   - `?_max_procs=` Explicitly set the number maximum processes to use for iterating documents simultaneously. (Default is the value of `runtime.NumCPU()`.)
-//   - `?_exclude=` A valid regular expresion used to test and exclude (if matching) the paths of documents as they are iterated through.
-//   - `?_exclude_alt_files= A boolean value indicating whether Who's On First style "alternate geometry" file paths should be excluded. (Default is false.)
-//   - `?_include=` A valid regular expresion used to test and include (if matching) the paths of documents as they are iterated through.
-//   - `?_dedupe=` A boolean value to track and skip records (specifically their relative URI) that have already been processed.
+//   - `?_max_procs=` The maximum number of URIs to iterate simultaneously. Must be positive. (Default is the value of `runtime.NumCPU()`.)
+//   - `?_exclude=` A valid regular expression used to test and exclude (if matching) the paths of documents as they are iterated through.
+//   - `?_exclude_alt=` A boolean value indicating whether Who's On First style "alternate geometry" file paths should be excluded. (Default is false.)
+//   - `?_include=` A valid regular expression used to test and include (if matching) the paths of documents as they are iterated through.
+//   - `?_dedupe=` A boolean value to track and skip records (specifically their relative URI) that have already been processed. (Default is false.)
 //   - `?_retry=` A boolean value indicating whether failed iterators should be retried. (Default is false.)
-//   - `?_max_attempts=` The number of times to retry a failed iterator. (Default is 1.)
-//   - `?_retry_after=` The number of seconds to wait before retrying a failed iterator. (Default is 10.)
+//   - `?_max_retries=` The maximum number of attempts to iterate a URI, including the first. Only read if `_retry` is true. (Default is 1.)
+//   - `?_retry_after=` The number of seconds, multiplied by the number of attempts made, to wait before retrying. Zero disables retries. Only read if `_retry` is true. (Default is 10.)
 //   - `?_with_stats=` Boolean flag indicating whether stats should be logged. Default is true.
 //   - `?_stats_interval=` The number of seconds between stats logging events. Default is 60.
-//   - `?_stas_level=` The (slog/log) level at which stats are logged. Default is INFO.
+//   - `?_stats_level=` The (log/slog) level at which stats are logged: DEBUG, INFO, WARN or ERROR. Default is INFO.
 //
 // These parameters will be used to wrap and perform additional checks when iterating through documents using 'it'.
 func NewConcurrentIterator(ctx context.Context, iterator_uri string, it Iterator) (Iterator, error) {
@@ -241,6 +244,7 @@ func NewConcurrentIterator(ctx context.Context, iterator_uri string, it Iterator
 	return i, nil
 }
 
+// showStats logs, at stats_level, the time elapsed since 't1', the number of records seen and memory statistics.
 func (it *concurrentIterator) showStats(ctx context.Context, t1 time.Time) {
 
 	var m runtime.MemStats
@@ -499,6 +503,8 @@ func (it *concurrentIterator) Close() error {
 	return it.iterator.Close()
 }
 
+// shouldYieldRecord returns true if 'rec' passes the include, exclude, alternate file and dedupe checks. When
+// deduplication is enabled it records the record's relative path as seen.
 func (it *concurrentIterator) shouldYieldRecord(ctx context.Context, rec *Record) (bool, error) {
 
 	if it.include_paths != nil {

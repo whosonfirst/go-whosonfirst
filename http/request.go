@@ -13,13 +13,18 @@ import (
 	wof_uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
+// re_path_id captures the ID in a "/id/{id}/..." URL path.
 var re_path_id = regexp.MustCompile(`/id/(\d+)/.*$`)
 
 // URI describes the Who's On First record requested by an HTTP request or path.
 type URI struct {
-	Id          int64
-	URI         string
-	URIArgs     *wof_uri.URIArgs
+	// Id is the Who's On First ID of the record.
+	Id int64
+	// URI is the filename of the record without its extension.
+	URI string
+	// URIArgs describes the alternate geometry, if any, being requested.
+	URIArgs *wof_uri.URIArgs
+	// IsAlternate indicates whether an alternate geometry is being requested.
 	IsAlternate bool
 }
 

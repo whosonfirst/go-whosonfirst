@@ -14,6 +14,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
 )
 
+// sanitizeOpts are the options used to sanitize input strings.
 var sanitizeOpts *sanitize.Options
 
 func init() {
@@ -22,31 +23,52 @@ func init() {
 
 // SPRInputs defines the string and integer values used to create an SPRFilter with NewSPRFilterFromInputs.
 type SPRInputs struct {
-	Placetypes          []string
-	IsCurrent           []int64
-	IsCeased            []int64
-	IsDeprecated        []int64
-	IsSuperseded        []int64
-	IsSuperseding       []int64
-	Geometries          []string
+	// Placetypes are placetype names; each may be a comma-separated list.
+	Placetypes []string
+	// IsCurrent are the accepted "is current" existential flag values.
+	IsCurrent []int64
+	// IsCeased are the accepted "is ceased" existential flag values.
+	IsCeased []int64
+	// IsDeprecated are the accepted "is deprecated" existential flag values.
+	IsDeprecated []int64
+	// IsSuperseded are the accepted "is superseded" existential flag values.
+	IsSuperseded []int64
+	// IsSuperseding are the accepted "is superseding" existential flag values.
+	IsSuperseding []int64
+	// Geometries selects the geometries to match: "all", "alt" (or "alternate") or "default". Only the first value is used.
+	Geometries []string
+	// AlternateGeometries are alternate geometry labels; each may be a comma-separated list.
 	AlternateGeometries []string
-	InceptionDate       string
-	CessationDate       string
+	// InceptionDate is an EDTF date string to match inception dates against.
+	InceptionDate string
+	// CessationDate is an EDTF date string to match cessation dates against.
+	CessationDate string
 }
 
 // SPRFilter is a spatial.Filter that tests SPR properties against collections of flags.
 type SPRFilter struct {
+	// Filter is embedded to satisfy the interface; it is never set.
 	spatial.Filter
-	Placetypes          []flags.PlacetypeFlag
-	Current             []flags.ExistentialFlag
-	Deprecated          []flags.ExistentialFlag
-	Ceased              []flags.ExistentialFlag
-	Superseded          []flags.ExistentialFlag
-	Superseding         []flags.ExistentialFlag
-	AlternateGeometry   flags.AlternateGeometryFlag
+	// Placetypes are the accepted placetype flags.
+	Placetypes []flags.PlacetypeFlag
+	// Current are the accepted "is current" flags.
+	Current []flags.ExistentialFlag
+	// Deprecated are the accepted "is deprecated" flags.
+	Deprecated []flags.ExistentialFlag
+	// Ceased are the accepted "is ceased" flags.
+	Ceased []flags.ExistentialFlag
+	// Superseded are the accepted "is superseded" flags.
+	Superseded []flags.ExistentialFlag
+	// Superseding are the accepted "is superseding" flags.
+	Superseding []flags.ExistentialFlag
+	// AlternateGeometry determines whether alternate and/or default geometries are accepted.
+	AlternateGeometry flags.AlternateGeometryFlag
+	// AlternateGeometries are the accepted alternate geometry labels.
 	AlternateGeometries []flags.AlternateGeometryFlag
-	InceptionDate       flags.DateFlag
-	CessationDate       flags.DateFlag
+	// InceptionDate is the flag that inception dates are matched against.
+	InceptionDate flags.DateFlag
+	// CessationDate is the flag that cessation dates are matched against.
+	CessationDate flags.DateFlag
 }
 
 // MatchesInception returns true if the inception date flag matches the filter's inception date.
@@ -158,7 +180,7 @@ func (f *SPRFilter) HasAlternateGeometry(fl flags.AlternateGeometryFlag) bool {
 	return false
 }
 
-// NewSPRInputs returns a new SPRInputs with all fields empty.
+// NewSPRInputs returns a new SPRInputs with all fields empty. The error is always nil.
 func NewSPRInputs() (*SPRInputs, error) {
 
 	i := SPRInputs{
@@ -350,6 +372,7 @@ func NewSPRFilterFromInputs(inputs *SPRInputs) (spatial.Filter, error) {
 	return f, nil
 }
 
+// dateFlags returns an EDTF date flag for each date in the comma-separated lists in inputs.
 func dateFlags(inputs []string) ([]flags.DateFlag, error) {
 
 	possible := make([]flags.DateFlag, 0)
@@ -377,6 +400,7 @@ func dateFlags(inputs []string) ([]flags.DateFlag, error) {
 	return possible, nil
 }
 
+// placetypeFlags returns a placetype flag for each name in the comma-separated lists in inputs.
 func placetypeFlags(inputs []string) ([]flags.PlacetypeFlag, error) {
 
 	possible := make([]flags.PlacetypeFlag, 0)
@@ -404,6 +428,7 @@ func placetypeFlags(inputs []string) ([]flags.PlacetypeFlag, error) {
 	return possible, nil
 }
 
+// existentialFlags returns a "known unknown" existential flag for each value in inputs.
 func existentialFlags(inputs []int64) ([]flags.ExistentialFlag, error) {
 
 	possible := make([]flags.ExistentialFlag, 0)
@@ -422,6 +447,7 @@ func existentialFlags(inputs []int64) ([]flags.ExistentialFlag, error) {
 	return possible, nil
 }
 
+// hasAlternateGeometryFlags returns an alternate geometry flag for each label in the comma-separated lists in input.
 func hasAlternateGeometryFlags(input []string) ([]flags.AlternateGeometryFlag, error) {
 
 	possible := make([]flags.AlternateGeometryFlag, 0)
@@ -451,6 +477,7 @@ func hasAlternateGeometryFlags(input []string) ([]flags.AlternateGeometryFlag, e
 	return possible, nil
 }
 
+// stringList sanitizes raw and splits it on sep, trimming spaces and omitting empty elements.
 func stringList(raw string, sep string) ([]string, error) {
 
 	str, err := sanitize.SanitizeString(raw, sanitizeOpts)
@@ -477,6 +504,7 @@ func stringList(raw string, sep string) ([]string, error) {
 	return str_list, nil
 }
 
+// int64List is like stringList but parses each element as a base 10 integer.
 func int64List(raw string, sep string) ([]int64, error) {
 
 	str, err := sanitize.SanitizeString(raw, sanitizeOpts)

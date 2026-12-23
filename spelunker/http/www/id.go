@@ -18,35 +18,51 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
+// idHandlerAncestor is a single ancestor in one of a record's hierarchies.
 type idHandlerAncestor struct {
+	// Placetype is the placetype of the ancestor.
 	Placetype string
-	Id        int64
+	// Id is the Who's On First ID of the ancestor.
+	Id int64
 }
 
+// idHandlerVars are the variables passed to the "id" and "alt" templates.
 type idHandlerVars struct {
-	Id               int64
-	RequestId        string
-	URIArgs          *uri.URIArgs
-	PageTitle        string
-	URIs             *sp_http.URIs
-	Properties       string
+	// Id is the Who's On First ID of the record.
+	Id int64
+	// RequestId is the record's filename, without its extension, including any alternate geometry details.
+	RequestId string
+	// URIArgs are the URI arguments derived from the request.
+	URIArgs *uri.URIArgs
+	// PageTitle is the title of the page (the record's name).
+	PageTitle string
+	// URIs are the URIs for this Spelunker instance.
+	URIs *sp_http.URIs
+	// Properties is the JSON-encoded Spelunker record.
+	Properties string
+	// CountDescendants is the number of descendants of the record.
 	CountDescendants int64
-	Hierarchies      [][]*idHandlerAncestor
-	RelPath          string
-	GitHubURL        string
-	WriteFieldURL    string
-	OpenGraph        *OpenGraph
+	// Hierarchies are the record's hierarchies, each ordered from the highest to the lowest placetype.
+	Hierarchies [][]*idHandlerAncestor
+	// RelPath is the relative path of the record's file.
+	RelPath string
+	// GitHubURL is the URL of the record's file on GitHub.
+	GitHubURL string
+	// WriteFieldURL is the URL of the raw record file.
+	WriteFieldURL string
+	// OpenGraph is the OpenGraph metadata for the page.
+	OpenGraph *OpenGraph
 }
 
 // IdHandlerOptions  defines configuration options for the `IdHandler` method.
 type IdHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
-	// An instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface.
+	// Authenticator is an instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface. It is not currently used.
 	Authenticator auth.Authenticator
-	// An `html/template.Template` instance containing the named template "id".
+	// Templates is an `html/template.Template` instance containing the named templates "id" and "alt".
 	Templates *template.Template
-	// URIs are the `wof_http.URIs` details for this Spelunker instance.
+	// URIs are the `sp_http.URIs` details for this Spelunker instance.
 	URIs *sp_http.URIs
 }
 

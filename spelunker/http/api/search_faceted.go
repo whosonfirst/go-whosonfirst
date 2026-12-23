@@ -15,12 +15,13 @@ import (
 
 // SearchFacetedHandlerOptions defines options for invoking the `SearchFacetedHandler` method.
 type SearchFacetedHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
 	// Authenticator auth.Authenticator
 }
 
 // SearchFacetedHandler returns an `http.Handler` for returning faceted results for a search query.
+// The "q" and "facet" query parameters are required.
 func SearchFacetedHandler(opts *SearchFacetedHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

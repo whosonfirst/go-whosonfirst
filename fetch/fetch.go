@@ -18,20 +18,20 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
-// Options is a struct containing configuration options for fetching Who's On First record
+// Options is a struct containing configuration options for fetching Who's On First records.
 type Options struct {
-	// Timings is a boolean flag to indicate whether timings should be recorded.
+	// Timings is a boolean flag to indicate whether the time taken to process each ID should be logged (at debug level).
 	Timings bool
-	// MaxClients is the number of simultaneous clients in use to fetch Who's On First records.
+	// MaxClients is the maximum number of records read and written concurrently. It must be greater than zero.
 	MaxClients int
-	// Retries is the number of times to retry a failed attemp to fetch a Who's On First record.
+	// Retries is the number of times to retry a failed attempt to read a Who's On First record.
 	Retries int
-	// Throw errors when any given record can not be fetched.
+	// Strict, if true, causes FetchIDs to return an error when any given record can not be fetched. Otherwise errors are only logged.
 	Strict bool
 }
 
-// DefaultOptions returns a `Options` instance with: timings and retries disabled, the maximum number of simultaneous
-// clients set to 10 and a `log.Default` logging instance.
+// DefaultOptions returns an `Options` instance with timings and retries disabled, the maximum number of simultaneous
+// clients set to 10 and strict mode enabled. The error is always nil.
 func DefaultOptions() (*Options, error) {
 
 	o := Options{
@@ -46,24 +46,32 @@ func DefaultOptions() (*Options, error) {
 
 // inflight tracks a record that is being fetched so that other callers can wait for its result.
 type inflight struct {
+	// done is closed when the record has been copied or the attempt has failed.
 	done chan struct{}
-	// err and cancelled may only be read once done is closed
-	err       error
+	// err is the error from copying the record, if any. It may only be read once done is closed.
+	err error
+	// cancelled reports whether the attempt failed and its context was done. It may only be read once done is closed.
 	cancelled bool
 }
 
 // Fetcher is a struct for retrieving Who's On First documents.
 type Fetcher struct {
-	reader     reader.Reader
-	writer     writer.Writer
+	// reader is the source of records.
+	reader reader.Reader
+	// writer is the destination for records.
+	writer writer.Writer
+	// processing maps the IDs currently being fetched to their *inflight state.
 	processing *sync.Map
-	processed  *sync.Map
-	throttle   chan bool
-	options    *Options
+	// processed holds the IDs that have been successfully copied.
+	processed *sync.Map
+	// throttle holds the tokens that limit the number of concurrent copies.
+	throttle chan bool
+	// options is the Fetcher's configuration.
+	options *Options
 }
 
-// NewFetcher returns a new `Fecther` instance configured to read Who's On First documents using 'rdr' and to store
-// them using 'wr'. Additional configuration options are defined by 'opts'
+// NewFetcher returns a new `Fetcher` instance configured to read Who's On First documents using 'rdr' and to store
+// them using 'wr'. Additional configuration options are defined by 'opts'. The error is always nil.
 func NewFetcher(ctx context.Context, rdr reader.Reader, wr writer.Writer, opts *Options) (*Fetcher, error) {
 
 	processing := new(sync.Map)
@@ -90,7 +98,9 @@ func NewFetcher(ctx context.Context, rdr reader.Reader, wr writer.Writer, opts *
 
 // FetchIDs retrieves Who's On First documents matching 'ids'. If 'belongs_to' is non-empty it is assumed to be
 // a list of valid Who's On First placetypes and used to determine additional ancestor records listed in each
-// record retrieved that will subsequently be fetched.
+// record's hierarchies that will subsequently be fetched; the single value "all" selects every ID in the record's
+// wof:belongsto property. Negative IDs are skipped. It returns, in no particular order, all the IDs successfully
+// processed by f so far, including those from earlier calls.
 func (f *Fetcher) FetchIDs(ctx context.Context, ids []int64, belongs_to ...string) ([]int64, error) {
 
 	ctx, cancel := context.WithCancel(ctx)
@@ -141,10 +151,9 @@ func (f *Fetcher) FetchIDs(ctx context.Context, ids []int64, belongs_to ...strin
 	return processed, nil
 }
 
-// FetchID will retrieve the Who's On First record for 'id'. If 'belongs_to' is non-empty it is assumed to be
-// a list of valid Who's On First placetypes and used to determine additional ancestor records listed in each
-// record retrieved that will subsequently be fetched. This method is designed to be run in a Go routine and
-// signals the 'done_ch' and 'err_ch' channels with it is complete or an error is triggered.
+// FetchID will retrieve the Who's On First record for 'id'. 'fetch_belongsto' determines which ancestor records are
+// also fetched, as described in FetchIDs. This method is designed to be run in a Go routine: any error is sent to
+// 'err_ch' and then 'done_ch' is always signalled. Nothing is fetched if 'ctx' is already done.
 func (f *Fetcher) FetchID(ctx context.Context, id int64, fetch_belongsto []string, done_ch chan bool, err_ch chan error) {
 
 	defer func() {
@@ -166,9 +175,8 @@ func (f *Fetcher) FetchID(ctx context.Context, id int64, fetch_belongsto []strin
 	}
 }
 
-// fetchID will retrieve the Who's On First record for 'id'. If 'belongs_to' is non-empty it is assumed to be
-// a list of valid Who's On First placetypes and used to determine additional ancestor records listed in each
-// record retrieved that will subsequently be fetched.
+// fetchID will retrieve the Who's On First record for 'id', waiting for any fetch of it already in progress, and then
+// the ancestors selected by 'belongs_to' as described in FetchIDs.
 func (f *Fetcher) fetchID(ctx context.Context, id int64, belongs_to ...string) error {
 
 	logger := slog.Default()
@@ -281,7 +289,8 @@ func (f *Fetcher) fetchID(ctx context.Context, id int64, belongs_to ...string) e
 }
 
 // copyRecord reads the record for 'id', writes it and returns its body. It holds a throttle token
-// only for its own duration so that fetching ancestors can't deadlock waiting for one.
+// only for its own duration so that fetching ancestors can't deadlock waiting for one. The body is nil if 'id' has
+// already been processed.
 func (f *Fetcher) copyRecord(ctx context.Context, id int64) ([]byte, error) {
 
 	logger := slog.Default()

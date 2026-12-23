@@ -8,9 +8,16 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// action is the value of the -action flag.
 var action string
+
+// source is the value of the -source flag.
 var source string
+
+// format is the value of the -format flag.
 var format string
+
+// stdout is the value of the -stdout flag.
 var stdout bool
 
 // DefaultFlagSet returns the flag.FlagSet for the "geometry" command.

@@ -16,9 +16,12 @@ import (
 
 // SVGSize defines a named maximum size for rendered SVG output.
 type SVGSize struct {
-	Label     string
+	// Label is the name of the size, for example "sm".
+	Label string
+	// MaxHeight is the maximum height of the output.
 	MaxHeight int
-	MaxWidth  int
+	// MaxWidth is the maximum width of the output.
+	MaxWidth int
 }
 
 // SVGHandlerOptions defines configuration options for SVGHandler.

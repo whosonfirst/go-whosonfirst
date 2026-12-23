@@ -16,6 +16,7 @@ import (
 )
 
 // Read returns the cached GeoJSON feature (geometry and SPR properties) for the Who's On First ID in str_uri.
+// Alternate geometries are not supported; the primary geometry is always returned.
 func (r *RTreeSpatialDatabase) Read(ctx context.Context, str_uri string) (io.ReadSeekCloser, error) {
 
 	id, _, err := uri.ParseURI(str_uri)

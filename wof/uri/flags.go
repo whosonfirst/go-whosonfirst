@@ -8,6 +8,7 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// prefix is the value of the -prefix flag.
 var prefix string
 
 // DefaultFlagSet returns the flag.FlagSet for the "uri" command.

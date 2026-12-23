@@ -14,19 +14,28 @@ var FS embed.FS
 
 // WOFSource describes an individual Who's On First data source.
 type WOFSource struct {
-	Id          int64  `json:"id"`
-	Fullname    string `json:"fullname"`
-	Name        string `json:"name"`
-	Prefix      string `json:"prefix"`
-	Key         string `json:"key"`
-	URL         string `json:"url"`
-	License     string `json:"license"`
+	// Id is the numeric ID of the source.
+	Id int64 `json:"id"`
+	// Fullname is the full, human-readable name of the source.
+	Fullname string `json:"fullname"`
+	// Name is the short name of the source.
+	Name string `json:"name"`
+	// Prefix is the prefix associated with the source.
+	Prefix string `json:"prefix"`
+	// Key is the name of the source's identifier property, for example "id" or "guid".
+	Key string `json:"key"`
+	// URL is the web address of the source.
+	URL string `json:"url"`
+	// License describes, or links to, the license of the source's data.
+	License string `json:"license"`
+	// Description is a description of the source.
 	Description string `json:"description"`
 }
 
-// WOFSourceSpecification maps source keys to their `WOFSource` definitions.
+// WOFSourceSpecification maps source IDs, encoded as strings, to their `WOFSource` definitions.
 type WOFSourceSpecification map[string]WOFSource
 
+// specification is the source specification loaded from spec.json by init.
 var specification *WOFSourceSpecification
 
 func init() {

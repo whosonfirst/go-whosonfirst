@@ -12,7 +12,7 @@ import (
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
-// GetPlacetypes retrieves the list of unique placetypes in a Spleunker index in an OpenSearchSpelunker index.
+// GetPlacetypes retrieves the list of unique placetypes, and their record counts, in an OpenSearchSpelunker index.
 func (s *OpenSearchSpelunker) GetPlacetypes(ctx context.Context) (*spelunker.Faceting, error) {
 
 	pt_facet := spelunker.NewFacet("placetype")
@@ -38,6 +38,10 @@ func (s *OpenSearchSpelunker) GetPlacetypes(ctx context.Context) (*spelunker.Fac
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to facet placetypes, %w", err)
+	}
+
+	if len(f) == 0 {
+		return nil, fmt.Errorf("Failed to facet placetypes, no results")
 	}
 
 	return f[0], nil

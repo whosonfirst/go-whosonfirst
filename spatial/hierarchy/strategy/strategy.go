@@ -31,10 +31,11 @@ import (
 //	body ──► resolver ──► PIP ──► Context{Parents, Candidates, ...} ──► Strategy.Resolve ──► *Resolution
 //	                                                                                              │
 //	      updated body  ◄── export.AssignPropertiesIfChanged ◄── Resolution.Assignments() ◄───────┘
-//
+
 // SkipChecker is optionally implemented by a Strategy that can tell the resolver
 // to skip point-in-polygon queries entirely for a record.
 type SkipChecker interface {
+	// ShouldSkip reports whether the record in body should be left alone without running any queries.
 	ShouldSkip(body []byte) bool
 }
 

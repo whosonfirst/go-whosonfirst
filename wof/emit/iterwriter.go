@@ -28,15 +28,24 @@ import (
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// iterwriterCallbackOptions configures the callback returned by iterwriterCallbackFunc.
 type iterwriterCallbackOptions struct {
-	Format              string
-	Forgiving           bool
-	QuerySet            *query.QuerySet
-	IncludeAltGeoms     bool
+	// Format is the output format: "csv", "parquet", "spr" or "spr-geojson". Any other value emits records unchanged.
+	Format string
+	// Forgiving causes SPR, Parquet and write errors to be logged rather than returned.
+	Forgiving bool
+	// QuerySet, if not nil, filters records to those it matches.
+	QuerySet *query.QuerySet
+	// IncludeAltGeoms causes alternate geometry records to be emitted.
+	IncludeAltGeoms bool
+	// CSVAppendProperties maps extra CSV column names to the GeoJSON paths that populate them.
 	CSVAppendProperties map[string]string
-	ParquetWriter       *sfom_parquet.ParquetWriter[*parquet.Record]
+	// ParquetWriter is the destination for records when Format is "parquet".
+	ParquetWriter *sfom_parquet.ParquetWriter[*parquet.Record]
 }
 
+// iterwriterCallbackFunc returns a callback that filters each record according to 'opts', converts it to the
+// requested format and writes it under its WOF relative path.
 func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.IterwriterCallback {
 
 	counter := int64(0)
@@ -150,6 +159,9 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 					if !opts.Forgiving {
 						return fmt.Errorf("Failed to derive (alt) SPR for %s, %w", rec.Path, err)
 					}
+
+					// There is no SPR to emit so skip this record
+					return nil
 				}
 
 				spr_rsp = rsp
@@ -163,6 +175,8 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 					if !opts.Forgiving {
 						return fmt.Errorf("Failed to derive SPR for %s, %w", rec.Path, err)
 					}
+
+					return nil
 				}
 
 				spr_rsp = rsp
@@ -180,6 +194,8 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 					if !opts.Forgiving {
 						return fmt.Errorf("Failed to derive SPR map for %s, %w", rec.Path, err)
 					}
+
+					return nil
 				}
 
 				spr_row["mz:uri"] = strings.Replace(spr_row["mz:uri"], "https://data.whosonfirst.org/", "", 1)

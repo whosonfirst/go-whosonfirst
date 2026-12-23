@@ -10,21 +10,22 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
-// BelongsToTravelFunc defines custom callback function to be invoked for records matching a "wof:belongs_to" condition.
+// BelongsToTravelFunc defines a custom callback function to be invoked for records matching a "wof:belongsto"
+// condition. It receives the body of the record and the matching ID that it belongs to.
 type BelongsToTravelFunc func(context.Context, []byte, int64) error
 
 // BelongsToTraveler iterates over records and invokes Callback for those matching its belongs-to criteria.
 type BelongsToTraveler struct {
-	// Callback is a `BelongsToTravelFunc` function to be invoked for records matching a "wof:belongs_to" condition.
+	// Callback is a `BelongsToTravelFunc` function to be invoked for records matching a "wof:belongsto" condition.
 	Callback BelongsToTravelFunc
-	// IteratorURI is a valid `whosonfirst/go-whosonfirst-iterate/v2` URI used to crawl (iterate) records.
+	// IteratorURI is a valid `whosonfirst/go-whosonfirst/v5/iterate` URI used to crawl (iterate) records.
 	IteratorURI string
-	// BelongsTo list of WOF IDs that matching records should belong to.
+	// BelongsTo is the list of WOF IDs that matching records should belong to.
 	BelongsTo []int64
 }
 
-// NewDefaultBelongsToTravelFunc() returns a `BelongsToTravelFunc` instance that prints metadata about records
-// matching a "wof:belongs_to" condition to STDOUT.
+// NewDefaultBelongsToTravelFunc returns a `BelongsToTravelFunc` instance that prints metadata about records
+// matching a "wof:belongsto" condition to STDOUT.
 func NewDefaultBelongsToTravelFunc() (BelongsToTravelFunc, error) {
 
 	cb := func(ctx context.Context, f []byte, container_id int64) error {
@@ -48,9 +49,9 @@ func NewDefaultBelongsToTravelFunc() (BelongsToTravelFunc, error) {
 	return cb, nil
 }
 
-// NewDefaultBelongsToTraveler() returns a a `BelongsToTraveler` with default values. Specifically
+// NewDefaultBelongsToTraveler returns a `BelongsToTraveler` with default values. Specifically
 // one that expects to iterate documents in `repo://` mode, using a default callback function (defined
-// by `NewDefaultBelongsToTravelFunc` and an empty list of the IDs that matching records should belong
+// by `NewDefaultBelongsToTravelFunc`) and an empty list of the IDs that matching records should belong
 // to.
 func NewDefaultBelongsToTraveler() (*BelongsToTraveler, error) {
 
@@ -71,8 +72,8 @@ func NewDefaultBelongsToTraveler() (*BelongsToTraveler, error) {
 	return &t, nil
 }
 
-// Travel() iterates through all the records emitted by 'uris' and invokes `t.Callback` for records
-// whose "wof:belongs_to" values match one or more of the IDs defined in `t.BelongTo`.
+// Travel iterates through all the records emitted by 'uris', skipping alternate geometry files, and invokes
+// `t.Callback` once for each "wof:belongsto" value of a record that matches one of the IDs defined in `t.BelongsTo`.
 func (t *BelongsToTraveler) Travel(ctx context.Context, uris ...string) error {
 
 	iter, err := iterate.NewIterator(ctx, t.IteratorURI)

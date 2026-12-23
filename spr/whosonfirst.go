@@ -19,39 +19,66 @@ import (
 // https://github.com/golang/go/issues/45669
 // https://github.com/golang/go/issues/22480
 
-// WOFStandardPlacesResult is a struct that implements the `StandardPlacesResult` for
+// WOFStandardPlacesResult is a struct that implements the `StandardPlacesResult` interface for
 // Who's On First GeoJSON Feature records.
 type WOFStandardPlacesResult struct {
+	// StandardPlacesResult is embedded to declare the interface; it is left nil.
 	StandardPlacesResult `json:"-"`
-	EDTFInception        string  `json:"edtf:inception"`
-	EDTFCessation        string  `json:"edtf:cessation"`
-	WOFId                int64   `json:"wof:id"`
-	WOFParentId          int64   `json:"wof:parent_id"`
-	WOFName              string  `json:"wof:name"`
-	WOFPlacetype         string  `json:"wof:placetype"`
-	WOFCountry           string  `json:"wof:country"`
-	WOFRepo              string  `json:"wof:repo"`
-	WOFPath              string  `json:"wof:path"`
-	WOFSupersededBy      []int64 `json:"wof:superseded_by"`
-	WOFSupersedes        []int64 `json:"wof:supersedes"`
-	WOFBelongsTo         []int64 `json:"wof:belongsto"`
-	MZURI                string  `json:"mz:uri"`
-	MZLatitude           float64 `json:"mz:latitude"`
-	MZLongitude          float64 `json:"mz:longitude"`
-	MZMinLatitude        float64 `json:"mz:min_latitude"`
-	MZMinLongitude       float64 `json:"mz:min_longitude"`
-	MZMaxLatitude        float64 `json:"mz:max_latitude"`
-	MZMaxLongitude       float64 `json:"mz:max_longitude"`
-	MZIsCurrent          int64   `json:"mz:is_current"`
-	MZIsCeased           int64   `json:"mz:is_ceased"`
-	MZIsDeprecated       int64   `json:"mz:is_deprecated"`
-	MZIsSuperseded       int64   `json:"mz:is_superseded"`
-	MZIsSuperseding      int64   `json:"mz:is_superseding"`
-	WOFLastModified      int64   `json:"wof:lastmodified"`
+	// EDTFInception is the `edtf:inception` date string.
+	EDTFInception string `json:"edtf:inception"`
+	// EDTFCessation is the `edtf:cessation` date string.
+	EDTFCessation string `json:"edtf:cessation"`
+	// WOFId is the `wof:id` of the record.
+	WOFId int64 `json:"wof:id"`
+	// WOFParentId is the `wof:parent_id` of the record.
+	WOFParentId int64 `json:"wof:parent_id"`
+	// WOFName is the `wof:name` of the record.
+	WOFName string `json:"wof:name"`
+	// WOFPlacetype is the `wof:placetype` of the record.
+	WOFPlacetype string `json:"wof:placetype"`
+	// WOFCountry is the `wof:country` code of the record.
+	WOFCountry string `json:"wof:country"`
+	// WOFRepo is the `wof:repo` repository name of the record.
+	WOFRepo string `json:"wof:repo"`
+	// WOFPath is the relative path of the record.
+	WOFPath string `json:"wof:path"`
+	// WOFSupersededBy is the list of IDs that supersede the record.
+	WOFSupersededBy []int64 `json:"wof:superseded_by"`
+	// WOFSupersedes is the list of IDs that the record supersedes.
+	WOFSupersedes []int64 `json:"wof:supersedes"`
+	// WOFBelongsTo is the list of ancestor IDs of the record.
+	WOFBelongsTo []int64 `json:"wof:belongsto"`
+	// MZURI is the https://data.whosonfirst.org URL of the record.
+	MZURI string `json:"mz:uri"`
+	// MZLatitude is the latitude of the record's centroid.
+	MZLatitude float64 `json:"mz:latitude"`
+	// MZLongitude is the longitude of the record's centroid.
+	MZLongitude float64 `json:"mz:longitude"`
+	// MZMinLatitude is the minimum latitude of the geometry's bounding box.
+	MZMinLatitude float64 `json:"mz:min_latitude"`
+	// MZMinLongitude is the minimum longitude of the geometry's bounding box.
+	MZMinLongitude float64 `json:"mz:min_longitude"`
+	// MZMaxLatitude is the maximum latitude of the geometry's bounding box.
+	MZMaxLatitude float64 `json:"mz:max_latitude"`
+	// MZMaxLongitude is the maximum longitude of the geometry's bounding box.
+	MZMaxLongitude float64 `json:"mz:max_longitude"`
+	// MZIsCurrent is the `mz:is_current` existential flag value (1, 0 or -1).
+	MZIsCurrent int64 `json:"mz:is_current"`
+	// MZIsCeased is the `mz:is_ceased` existential flag value (1, 0 or -1).
+	MZIsCeased int64 `json:"mz:is_ceased"`
+	// MZIsDeprecated is the `mz:is_deprecated` existential flag value (1, 0 or -1).
+	MZIsDeprecated int64 `json:"mz:is_deprecated"`
+	// MZIsSuperseded is the `mz:is_superseded` existential flag value (1, 0 or -1).
+	MZIsSuperseded int64 `json:"mz:is_superseded"`
+	// MZIsSuperseding is the `mz:is_superseding` existential flag value (1, 0 or -1).
+	MZIsSuperseding int64 `json:"mz:is_superseding"`
+	// WOFLastModified is the `wof:lastmodified` Unix timestamp.
+	WOFLastModified int64 `json:"wof:lastmodified"`
 }
 
 // WhosOnFirstSPR derives a new `WOFStandardPlacesResult` instance from the Who's On First GeoJSON Feature 'f'.
-// It returns an error if 'f' is an alternate geometry or required properties are missing or invalid.
+// Deprecated EDTF date strings are replaced with their current equivalents. It returns an error if 'f' is an
+// alternate geometry or required properties are missing or invalid.
 func WhosOnFirstSPR(f []byte) (StandardPlacesResult, error) {
 
 	if alt.IsAlt(f) {
@@ -252,6 +279,7 @@ func (spr *WOFStandardPlacesResult) Cessation() *edtf.EDTFDate {
 	return spr.edtfDate(spr.EDTFCessation)
 }
 
+// edtfDate parses edtf_str, returning nil if it can not be parsed.
 func (spr *WOFStandardPlacesResult) edtfDate(edtf_str string) *edtf.EDTFDate {
 
 	d, err := parser.ParseString(edtf_str)
@@ -363,12 +391,13 @@ func (spr *WOFStandardPlacesResult) LastModified() int64 {
 	return spr.WOFLastModified
 }
 
+// existentialFlag returns the `flags.ExistentialFlag` for i; values other than 0 and 1 yield the unknown (-1) flag.
+//
 // we're going to assume that this won't fail since we already go through
-// the process of instantiating `flags.ExistentialFlag` thingies in SPR()
+// the process of instantiating `flags.ExistentialFlag` thingies in WhosOnFirstSPR()
 // if we need to we'll just cache those instances in the `spr *WOFStandardPlacesResult`
 // thingy (and omit them from the JSON output) but today that is unnecessary
 // (20170816/thisisaaronland)
-
 func existentialFlag(i int64) flags.ExistentialFlag {
 	fl, _ := existential.NewKnownUnknownFlag(i)
 	return fl

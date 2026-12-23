@@ -14,7 +14,9 @@ import (
 
 // ReaderProvider is a Provider that retrieves records using a go-reader Reader.
 type ReaderProvider struct {
+	// Provider is the embedded interface; it is not set.
 	Provider
+	// reader is the Reader that records are read from.
 	reader reader.Reader
 }
 

@@ -11,7 +11,7 @@ import (
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
-// GetAlternatePlacetypes retrieves the list of alternate placetype ("wof:placetype_alt") in an OpenSearchSpelunker index.
+// GetAlternatePlacetypes retrieves the list of alternate placetypes ("wof:placetype_alt") in an OpenSearchSpelunker index.
 func (s *OpenSearchSpelunker) GetAlternatePlacetypes(ctx context.Context) (*spelunker.Faceting, error) {
 
 	pt_facet := spelunker.NewFacet("placetypealt")
@@ -39,10 +39,14 @@ func (s *OpenSearchSpelunker) GetAlternatePlacetypes(ctx context.Context) (*spel
 		return nil, fmt.Errorf("Failed to facet alternate placetypes, %w", err)
 	}
 
+	if len(f) == 0 {
+		return nil, fmt.Errorf("Failed to facet alternate placetypes, no results")
+	}
+
 	return f[0], nil
 }
 
-// HasAlternatePlacetypes retrieves the list of Who's On First records with a given alternate placetype ("wof:placetype_alt") in an OpenSearchSpelunker index.
+// HasAlternatePlacetype retrieves the list of Who's On First records with a given alternate placetype ("wof:placetype_alt") in an OpenSearchSpelunker index.
 func (s *OpenSearchSpelunker) HasAlternatePlacetype(ctx context.Context, pg_opts pagination.Options, pt string, filters []spelunker.Filter) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
 	q := s.hasAlternatePlacetypeQuery(pt, filters)

@@ -15,26 +15,37 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
+// hasConcordanceHandlerVars are the variables passed to the "concordance" template.
 type hasConcordanceHandlerVars struct {
-	PageTitle        string
-	URIs             *wof_http.URIs
-	Concordance      *spelunker.Concordance
-	Places           []spr.StandardPlacesResult
-	Pagination       pagination.Results
-	PaginationURL    string
-	FacetsURL        string
+	// PageTitle is the title of the page.
+	PageTitle string
+	// URIs are the URIs for this Spelunker instance.
+	URIs *wof_http.URIs
+	// Concordance is the concordance being queried.
+	Concordance *spelunker.Concordance
+	// Places are the records on the current page of results.
+	Places []spr.StandardPlacesResult
+	// Pagination are the pagination details for 'Places'.
+	Pagination pagination.Results
+	// PaginationURL is the base URL for pagination links.
+	PaginationURL string
+	// FacetsURL is the URL of the faceting API endpoint.
+	FacetsURL string
+	// FacetsContextURL is the base URL for links that apply a facet as a filter.
 	FacetsContextURL string
-	Source           *sources.WOFSource
-	OpenGraph        *OpenGraph
+	// Source is the source matching the concordance namespace, or nil.
+	Source *sources.WOFSource
+	// OpenGraph is the OpenGraph metadata for the page.
+	OpenGraph *OpenGraph
 }
 
-// HasConcordancesHandlerOptions defines configuration options for the `HasConcordanceHandler` method.
+// HasConcordanceHandlerOptions defines configuration options for the `HasConcordanceHandler` method.
 type HasConcordanceHandlerOptions struct {
-	// An instance implemeting the `spelunker.Spelunker` interface.
+	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.
 	Spelunker spelunker.Spelunker
-	// An instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface.
+	// Authenticator is an instance implementing the `aaronland/go-http/v5/auth.Authenticator` interface. It is not currently used.
 	Authenticator auth.Authenticator
-	// An `html/template.Template` instance containing the named template "concordance".
+	// Templates is an `html/template.Template` instance containing the named template "concordance".
 	Templates *template.Template
 	// URIs are the `wof_http.URIs` details for this Spelunker instance.
 	URIs *wof_http.URIs

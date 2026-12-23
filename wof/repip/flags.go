@@ -10,11 +10,19 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/strategy"
 )
 
+// strategy_uri is the value of the -strategy flag.
 var strategy_uri string
+
+// spatial_database_uri is the value of the -spatial-database-uri flag.
 var spatial_database_uri string
+
+// placetype is the value of the -placetype flag.
 var placetype string
 
+// stdout is the value of the -stdout flag.
 var stdout bool
+
+// exportify is the value of the -export flag.
 var exportify bool
 
 // DefaultFlagSet returns the flag.FlagSet for the "repip" command.

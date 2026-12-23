@@ -18,9 +18,12 @@ type ListCommitFileCallback func(context.Context, *github.CommitFile) error
 
 // ListCommitFilesOptions defines the repository and commits to inspect.
 type ListCommitFilesOptions struct {
+	// AccessToken is an optional GitHub access token.
 	AccessToken string
-	Org         string
-	Repo        string
+	// Org is the owner (organization or user) of the repository.
+	Org string
+	// Repo is the name of the repository.
+	Repo string
 	// Since limits commits to those after this time.
 	Since *time.Time
 	// MaxCommits limits the number of commits examined; zero or less means no limit.
@@ -57,7 +60,8 @@ func ListCommitFiles(ctx context.Context, opts *ListCommitFilesOptions) ([]strin
 }
 
 // ListCommitFilesWithCallback invokes 'cb' for each file changed in the commits described by 'opts'. It stops and
-// returns an error if any GitHub request or callback fails.
+// returns an error if any GitHub request or callback fails. Only the first page of commits returned by GitHub is
+// examined, and 'cb' may be invoked more than once for a file changed in several commits.
 func ListCommitFilesWithCallback(ctx context.Context, opts *ListCommitFilesOptions, cb ListCommitFileCallback) error {
 
 	client, _, err := util.NewClientAndContext(opts.AccessToken)

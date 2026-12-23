@@ -19,6 +19,7 @@ func init() {
 
 // FeatureCollectionIterator implements the `Iterator` interface for crawling features in a GeoJSON FeatureCollection record.
 type FeatureCollectionIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by FeatureCollectionIterator.
 	Iterator
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
@@ -109,7 +110,7 @@ func (it *FeatureCollectionIterator) Iterate(ctx context.Context, uris ...string
 
 				select {
 				case <-ctx.Done():
-					break
+					return
 				default:
 					// pass
 				}

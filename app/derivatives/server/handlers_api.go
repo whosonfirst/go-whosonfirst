@@ -10,6 +10,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/derivatives/http/api"
 )
 
+// geoJSONHandlerFunc returns the handler for GeoJSON requests, running the API setup first if necessary.
 func geoJSONHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupAPIOnce.Do(setupAPI)
@@ -36,6 +37,7 @@ func geoJSONHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return h, nil
 }
 
+// geoJSONLDHandlerFunc returns the handler for GeoJSON-LD requests, running the API setup first if necessary.
 func geoJSONLDHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupAPIOnce.Do(setupAPI)
@@ -62,6 +64,7 @@ func geoJSONLDHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return h, nil
 }
 
+// sprHandlerFunc returns the handler for standard places response (SPR) requests, running the API setup first if necessary.
 func sprHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupAPIOnce.Do(setupAPI)
@@ -88,6 +91,8 @@ func sprHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return h, nil
 }
 
+// selectHandlerFunc returns the handler for select requests, which extract "properties." paths from a record,
+// running the API setup first if necessary.
 func selectHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupAPIOnce.Do(setupAPI)
@@ -125,6 +130,7 @@ func selectHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return h, nil
 }
 
+// navPlaceHandlerFunc returns the handler for IIIF navPlace requests, running the API setup first if necessary.
 func navPlaceHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupAPIOnce.Do(setupAPI)
@@ -152,6 +158,7 @@ func navPlaceHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return h, nil
 }
 
+// svgHandlerFunc returns the handler for SVG requests, running the API setup first if necessary.
 func svgHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupAPIOnce.Do(setupAPI)
@@ -181,6 +188,7 @@ func svgHandlerFunc(ctx context.Context) (http.Handler, error) {
 	return h, nil
 }
 
+// wktHandlerFunc returns the handler for WKT requests, running the API setup first if necessary.
 func wktHandlerFunc(ctx context.Context) (http.Handler, error) {
 
 	setupAPIOnce.Do(setupAPI)

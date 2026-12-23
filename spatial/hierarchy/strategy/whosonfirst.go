@@ -106,16 +106,23 @@ const (
 	updateNothing
 )
 
+// maxCandidateCacheSize is the number of entries at which the candidate cache is emptied before adding more.
 const maxCandidateCacheSize = 4096
 
+// candidateCacheKey identifies a cached candidate record.
 type candidateCacheKey struct {
+	// reader_id is the formatted pointer of the reader the record was loaded from.
 	reader_id string
-	id        int64
+	// id is the `wof:id` of the record.
+	id int64
 }
 
+// candidateCacheEntry holds the cached properties of a candidate record.
 type candidateCacheEntry struct {
+	// hierarchies is the record's `wof:hierarchy`.
 	hierarchies []map[string]int64
-	country     string
+	// country is the record's `wof:country`.
+	country string
 }
 
 // WhosOnFirstStrategy is the `Strategy` that applies the Who's On First hierarchy rules. Create one with
@@ -123,8 +130,10 @@ type candidateCacheEntry struct {
 type WhosOnFirstStrategy struct {
 	// TrimCounties enables `trimCounties`, which costs one extra point-in-polygon query for some records.
 	TrimCounties bool
-	cache_mu     sync.RWMutex
-	cache        map[candidateCacheKey]candidateCacheEntry
+	// cache_mu guards cache.
+	cache_mu sync.RWMutex
+	// cache holds previously loaded candidate records.
+	cache map[candidateCacheKey]candidateCacheEntry
 }
 
 // ShouldSkip implements `SkipChecker`, allowing the resolver to skip point-in-polygon queries
@@ -133,6 +142,8 @@ func (s *WhosOnFirstStrategy) ShouldSkip(body []byte) bool {
 	return modeFromControlled(body) == updateNothing
 }
 
+// loadCandidateMeta returns the `wof:hierarchy` and `wof:country` of record cid, reading it from r unless already
+// cached. The returned hierarchies are shared with the cache and must not be modified.
 func (s *WhosOnFirstStrategy) loadCandidateMeta(ctx context.Context, r reader.Reader, cid int64) ([]map[string]int64, string, error) {
 	reader_id := fmt.Sprintf("%p", r)
 	key := candidateCacheKey{
@@ -248,7 +259,7 @@ func modeFromControlled(body []byte) updateMode {
 }
 
 // Resolve implements `Strategy`. It reads the hierarchies of every candidate in 'c' and returns the `wof:parent_id`,
-// `wof:hierarchy` (and, for a single candidate, `wof:country`) properties following the Python rules:
+// `wof:hierarchy` (and, where the candidates agree, `wof:country`) properties following the Python rules:
 //
 //   - no candidates: parent -1 and a hierarchy holding only the record itself
 //   - one candidate: its ID as the parent and its hierarchies
@@ -263,7 +274,7 @@ func modeFromControlled(body []byte) updateMode {
 //
 //   - (nil, nil): nothing to change (both properties are controlled). The resolver leaves the record alone.
 //   - a Resolution with Hierarchies always set; ParentId only when `wof:parent_id` is not controlled; Country only
-//     in that case AND with exactly ONE candidate (with several candidates the country is ambiguous so it is left alone).
+//     in that case AND when every candidate has the same non-empty `wof:country`.
 //   - an error if the record has no id or placetype, or a candidate cannot be read.
 //
 // Cost: one reader load per candidate, plus at most one `c.PIP` call (county trimming).

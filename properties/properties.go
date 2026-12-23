@@ -15,7 +15,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/id"
 )
 
-// re_name is a regular expression for testing whether a property key is a `name:*` property.
+// re_name matches property names containing "_x_", as the names of `name:*` properties do.
 var re_name *regexp.Regexp
 
 func init() {
@@ -27,15 +27,15 @@ type PropertyType any
 
 // Property is a struct that maps to a machine-readable data file describing a Who's On First property.
 type Property struct {
-	// The unique ID of this property
+	// Id is the unique ID of this property.
 	Id int64 `json:"id"`
-	// The name of the property
+	// Name is the name of the property, without its prefix.
 	Name string `json:"name"`
-	// The namespace (prefix) of this property
+	// Prefix is the namespace of this property.
 	Prefix string `json:"prefix"`
-	// A description of the property targeted at humans (rather than machines)
+	// Description is a description of the property targeted at humans (rather than machines).
 	Description string `json:"description"`
-	// The expected (JSON schema) type of this property
+	// Type is the expected (JSON schema) type of this property.
 	Type PropertyType `json:"type"`
 }
 
@@ -54,7 +54,7 @@ func (p *Property) RelPath() string {
 	return filepath.Join(p.Prefix, p.Filename())
 }
 
-// IsName returns a boolean value indicating whether or not the property name matches the `name:*` pattern (contains "_x_").
+// IsName returns a boolean value indicating whether or not the property name looks like that of a `name:*` property (contains "_x_"). The prefix is not checked.
 func (p *Property) IsName() bool {
 	return re_name.MatchString(p.Name)
 }

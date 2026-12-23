@@ -6,6 +6,7 @@ import (
 
 // NullDateFlag is a DateFlag with no date range that matches everything.
 type NullDateFlag struct {
+	// DateFlag is the embedded interface; it is left nil and its methods are implemented by NullDateFlag.
 	flags.DateFlag
 }
 

@@ -9,10 +9,12 @@ import (
 	"text/template"
 )
 
+// FS contains the embedded ".js" templates.
+//
 //go:embed *.js
 var FS embed.FS
 
-// LoadTemplates instantiates ".js" templates.
+// LoadTemplates parses the ".js" templates in `FS`.
 func LoadTemplates(ctx context.Context) (*template.Template, error) {
 
 	return sfomuseum_text.LoadTemplatesMatching(ctx, "*.js", FS)

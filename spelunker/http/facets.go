@@ -10,7 +10,9 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
 )
 
-// FacetsFromRequest derives faceting criteria from 'req' for query parameters matching 'params'.
+// FacetsFromRequest derives faceting criteria from the "facet" query parameter in 'req'. An error is returned
+// if the parameter is empty or, when 'params' is non-empty, its value is not listed in 'params'. At most one
+// facet is returned.
 func FacetsFromRequest(ctx context.Context, req *http.Request, params []string) ([]*spelunker.Facet, error) {
 
 	// TBD...

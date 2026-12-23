@@ -9,20 +9,34 @@ import (
 	"github.com/sfomuseum/go-flags/multi"
 )
 
+// org is the value of the -org flag.
 var org string
 
+// prefix holds the values of the -prefix flags.
 var prefix multi.MultiString
+
+// exclude holds the values of the -exclude flags.
 var exclude multi.MultiString
 
+// updated_since is the value of the -updated-since flag.
 var updated_since string
+
+// forked is the value of the -forked flag.
 var forked bool
+
+// not_forked is the value of the -not-forked flag.
 var not_forked bool
 
+// token is the value of the -token flag.
 var token string
 
+// exclude_archived is the value of the -exclude-archived flag.
 var exclude_archived bool
+
+// ensure_commits is the value of the -ensure-commits flag.
 var ensure_commits bool
 
+// verbose is the value of the -verbose flag.
 var verbose bool
 
 // DefaultFlagSet returns the flag.FlagSet for the "repos" command.

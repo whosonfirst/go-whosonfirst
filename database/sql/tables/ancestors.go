@@ -16,17 +16,24 @@ const ANCESTORS_TABLE_NAME string = "ancestors"
 
 // AncestorsTable indexes the ancestors (from `wof:hierarchy`) of Who's On First records.
 type AncestorsTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
+	// name is the table name.
 	name string
 }
 
 // AncestorsRow is a row in the ancestors table.
 type AncestorsRow struct {
-	Id                int64
-	AncestorID        int64
+	// Id is the Who's On First ID of the record.
+	Id int64
+	// AncestorID is the Who's On First ID of one of the record's ancestors.
+	AncestorID int64
+	// AncestorPlacetype is the placetype of the ancestor.
 	AncestorPlacetype string
-	LastModified      int64
+	// LastModified is the Unix timestamp when the record was last modified.
+	LastModified int64
 }
 
 // NewAncestorsTableWithDatabase returns a new ancestors table and creates it in db if necessary.

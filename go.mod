@@ -45,7 +45,7 @@ require (
 	github.com/sfomuseum/go-flags v0.12.1
 	github.com/sfomuseum/go-geojson-show v0.3.1
 	github.com/sfomuseum/go-geojsonld v1.0.0
-	github.com/sfomuseum/go-parquet v0.5.3
+	github.com/sfomuseum/go-parquet v0.6.0
 	github.com/sfomuseum/go-template v1.12.0
 	github.com/sfomuseum/go-timings v1.4.0
 	github.com/sfomuseum/go-www-show/v2 v2.1.0

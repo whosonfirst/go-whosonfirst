@@ -1023,7 +1023,7 @@ github.com/sfomuseum/go-geojson-show/static/www
 # github.com/sfomuseum/go-geojsonld v1.0.0
 ## explicit; go 1.13
 github.com/sfomuseum/go-geojsonld
-# github.com/sfomuseum/go-parquet v0.5.3
+# github.com/sfomuseum/go-parquet v0.6.0
 ## explicit; go 1.27.0
 github.com/sfomuseum/go-parquet
 # github.com/sfomuseum/go-template v1.12.0

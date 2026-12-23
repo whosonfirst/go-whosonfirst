@@ -6,6 +6,7 @@ import (
 	"io"
 
 	_ "github.com/whosonfirst/go-whosonfirst/v5/geojson"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 
 	"github.com/paulmach/orb/encoding/wkb"
 	"github.com/paulmach/orb/geojson"
@@ -26,6 +27,11 @@ type Record struct {
 	Geometry []byte `parquet:"geometry,geometry"`
 	// Properties is the JSON-encoded properties dictionary of the feature.
 	Properties []byte `parquet:"properties,json,zstd"`
+	// URI is the Who's On First filename of the feature, for example "123.geojson" or, for an alternate
+	// geometry, "123-alt-{label}.geojson". Unlike Id it distinguishes a record from its alternate geometries.
+	// It is empty when reading files written before this column was added. It needs to remain the last field
+	// since FindRecord matches columns by position.
+	URI string `parquet:"uri,zstd"`
 }
 
 // AsGeoJSON returns the record as a GeoJSON feature built from its geometry and properties.
@@ -89,6 +95,7 @@ func RecordFromGeoJSONBytes(body []byte) (*Record, error) {
 }
 
 // RecordFromGeoJSONFeature returns a Record for 'f'. The geometry is WKB-encoded and the properties JSON-encoded.
+// The URI is derived from "wof:id" and, for alternate geometries, "src:alt_label".
 // It returns an error if the geometry can't be marshaled or "wof:id" is missing. A missing "wof:parent_id" becomes -1,
 // a missing "wof:placetype" becomes "custom" and a missing "wof:country" becomes "XX". It panics if one of these
 // properties has a value of an unexpected type.
@@ -114,10 +121,29 @@ func RecordFromGeoJSONFeature(f *geojson.Feature) (*Record, error) {
 	pt := f.Properties.MustString("wof:placetype", "custom")
 	co := f.Properties.MustString("wof:country", "XX")
 
+	uri_args := uri.NewDefaultURIArgs()
+	alt_label := f.Properties.MustString("src:alt_label", "")
+
+	if alt_label != "" {
+
+		uri_args, err = uri.NewAlternateURIArgsFromAltLabel(alt_label)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to parse alt label, %w", err)
+		}
+	}
+
+	fname, err := uri.Id2Fname(id, uri_args)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to derive URI for %d, %w", id, err)
+	}
+
 	props, err := json.Marshal(f.Properties, json.Deterministic(true))
 
 	record := &Record{
 		Id:         id,
+		URI:        fname,
 		ParentId:   pid,
 		Placetype:  pt,
 		Country:    co,

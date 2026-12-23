@@ -18,6 +18,7 @@ Usage: wof [CMD] [OPTIONS]
 Valid commands are:
 * centroid
 * deprecate
+* dist
 * edit
 * emit
 * ensure-property
@@ -69,6 +70,16 @@ Usage:
 ```
 
 Examples can be found in [deprecate/README.md](../../wof/deprecate/README.md)
+
+#### wof dist
+
+Build distributions of Who's On First data. `wof dist parquet` creates a Parquet file for each source and for each placetype. It accepts the same iterator, Git and query flags as `wof iter-writer`.
+
+```
+$> ./bin/wof dist parquet -output /usr/local/data/dist /usr/local/data/whosonfirst-data-admin-ca
+```
+
+See [dist/README.md](../../wof/dist/README.md) for all the options.
 
 #### wof edit
 
@@ -628,6 +639,10 @@ Disable the `wof centroid` command.
 
 Disable the `wof deprecate` command.
 
+##### no_dist
+
+Disable the `wof dist` command.
+
 ##### no_edit
 
 Disable the `wof edit` command.
@@ -664,13 +679,13 @@ Disable the `wof iter-writer` command.
 
 Disable the `git://` iterator.
 
-This affects the `wof emit` and `wof iter-writer` commands.
+This affects the `wof dist`, `wof emit` and `wof iter-writer` commands.
 
 ##### no_iterator_org
 
 Disable the `githuborg://` iterator.
 
-This affects the `wof emit` and `wof iter-writer` commands.
+This affects the `wof dist`, `wof emit` and `wof iter-writer` commands.
 
 ##### no_label_centroid
 

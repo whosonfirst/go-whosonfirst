@@ -85,27 +85,34 @@ func (t *SupersedesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.
 
 	db_driver := database_sql.Driver(db)
 
+	var delete_q string
 	var insert_q string
 
 	switch db_driver {
 	case database_sql.POSTGRES_DRIVER:
 
+		delete_q = fmt.Sprintf(`DELETE FROM %s WHERE id = $1`, t.Name())
+
 		insert_q = fmt.Sprintf(`INSERT INTO %s (
 				id, superseded_id, superseded_by_id, lastmodified
 			) VALUES (
 			  	 $1, $2, $3, $4
-			) ON CONFLICT(id) DO UPDATE SET
-				superseded_id = EXCLUDED.superseded_id,
-				superseded_by_id = EXCLUDED.superseded_by_id,
+			) ON CONFLICT(id, superseded_id, superseded_by_id) DO UPDATE SET
 				lastmodified = EXCLUDED.lastmodified`, t.Name())
 
 	default:
+
+		delete_q = fmt.Sprintf(`DELETE FROM %s WHERE id = ?`, t.Name())
 
 		insert_q = fmt.Sprintf(`INSERT OR REPLACE INTO %s (
 				id, superseded_id, superseded_by_id, lastmodified
 			) VALUES (
 			  	 ?, ?, ?, ?
 			)`, t.Name())
+	}
+
+	if _, err := tx.ExecContext(ctx, delete_q, id); err != nil {
+		return database_sql.ExecuteStatementError(t, err)
 	}
 
 	stmt, err := tx.Prepare(insert_q)

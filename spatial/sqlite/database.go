@@ -123,6 +123,11 @@ func NewSQLiteSpatialDatabase(ctx context.Context, uri string) (database.Spatial
 		tmp_path = f.Name()
 		is_tmp = true
 
+		if err := f.Close(); err != nil {
+			os.Remove(tmp_path)
+			return nil, fmt.Errorf("Failed to close temp file, %w", err)
+		}
+
 		q.Del("dsn")
 		q.Set("dsn", tmp_path)
 
@@ -130,15 +135,24 @@ func NewSQLiteSpatialDatabase(ctx context.Context, uri string) (database.Spatial
 		uri = u.String()
 	}
 
+	cleanup_tmp := func() {
+		if is_tmp {
+			os.Remove(tmp_path)
+		}
+	}
+
 	db, err := database_sql.OpenWithURI(ctx, uri)
 
 	if err != nil {
+		cleanup_tmp()
 		return nil, fmt.Errorf("Failed to create new database, %w", err)
 	}
 
 	spatial_db, err := NewSQLiteSpatialDatabaseWithDatabase(ctx, uri, db)
 
 	if err != nil {
+		db.Close()
+		cleanup_tmp()
 		return nil, err
 	}
 

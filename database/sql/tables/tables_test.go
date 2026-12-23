@@ -70,6 +70,64 @@ func TestRTreeReplaceVariant(t *testing.T) {
 	}
 }
 
+func TestNamesScriptAndRegion(t *testing.T) {
+	ctx := t.Context()
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	table, err := NewNamesTableWithDatabase(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := `{"properties":{"wof:id":123,"wof:placetype":"locality","wof:country":"US","name:eng_Latn_US_x_preferred":["Example"]},"geometry":{"type":"Point","coordinates":[0,0]}}`
+	if err := database_sql.IndexRecord(ctx, db, []byte(f), table); err != nil {
+		t.Fatal(err)
+	}
+	var script, region string
+	if err := db.QueryRow("SELECT script, region FROM names WHERE id = 123").Scan(&script, &region); err != nil {
+		t.Fatal(err)
+	}
+	if script != "Latn" || region != "US" {
+		t.Fatalf("script=%q region=%q, want script=\"Latn\" region=\"US\"", script, region)
+	}
+}
+
+func TestSupersedesMultipleRelations(t *testing.T) {
+	ctx := t.Context()
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	table, err := NewSupersedesTableWithDatabase(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f1 := `{"properties":{"wof:id":100,"wof:superseded_by":[200,201],"wof:supersedes":[50,51]},"geometry":{"type":"Point","coordinates":[0,0]}}`
+	if err := database_sql.IndexRecord(ctx, db, []byte(f1), table); err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	if err := db.QueryRow("SELECT count(*) FROM supersedes WHERE id = 100").Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 4 {
+		t.Fatalf("got %d supersedes rows, want 4", count)
+	}
+	f2 := `{"properties":{"wof:id":100,"wof:superseded_by":[200]},"geometry":{"type":"Point","coordinates":[0,0]}}`
+	if err := database_sql.IndexRecord(ctx, db, []byte(f2), table); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow("SELECT count(*) FROM supersedes WHERE id = 100").Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("after reindex got %d supersedes rows, want 1", count)
+	}
+}
+
 func TestLoadSchema(t *testing.T) {
 
 	t.Skip()

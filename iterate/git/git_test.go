@@ -12,7 +12,7 @@ func TestGitIterator(t *testing.T) {
 
 	ctx := context.Background()
 
-	it, err := iterate.NewIterator(ctx, "git:///tmp")
+	it, err := iterate.NewIterator(ctx, "git://"+t.TempDir())
 
 	if err != nil {
 		t.Fatalf("Failed to create iterator, %v", err)

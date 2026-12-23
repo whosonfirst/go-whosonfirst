@@ -15,6 +15,7 @@ import (
 	"github.com/paulmach/orb/encoding/wkt"
 	"github.com/paulmach/orb/geojson"
 	sql_spr "github.com/whosonfirst/go-whosonfirst/v5/database/sql/spr"
+	sqlite_spr "github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/geo"
@@ -203,6 +204,16 @@ func TestReindexGeometryAndCache(t *testing.T) {
 	}
 	if _, ok := db.gocache.Get("101737491"); ok {
 		t.Fatal("Removed record still cached")
+	}
+
+	altKey := "101737491-alt-test"
+	db.gocache.Set(altKey, &sqlite_spr.SQLiteStandardPlacesResult{}, -1)
+	altBody := `{"properties":{"wof:id":101737491,"wof:name":"alt","src:alt_label":"test","src:geom":"test"},"geometry":{"type":"Polygon","coordinates":[[[5,6],[8,6],[8,9],[5,9],[5,6]]]}}`
+	if err := db.IndexFeature(ctx, []byte(altBody)); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := db.gocache.Get(altKey); ok {
+		t.Fatalf("Reindexed alt record %q still cached", altKey)
 	}
 }
 

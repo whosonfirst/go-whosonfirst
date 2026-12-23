@@ -19,6 +19,7 @@ import (
 	"github.com/paulmach/orb/planar"
 	database_sql "github.com/sfomuseum/go-database/sql"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/prune"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
@@ -64,13 +65,24 @@ func (r *SQLiteSpatialDatabase) IndexFeature(ctx context.Context, body []byte) e
 		return fmt.Errorf("Failed to derive feature ID, %w", err)
 	}
 
+	cache_key := strconv.FormatInt(id, 10)
+	if alt.IsAlt(body) {
+		alt_label, err := properties.AltLabel(body)
+		if err != nil {
+			return fmt.Errorf("Failed to derive alt label, %w", err)
+		}
+		if alt_label != "" {
+			cache_key = fmt.Sprintf("%d-alt-%s", id, alt_label)
+		}
+	}
+
 	err = database_sql.IndexRecord(ctx, r.db, body, tables...)
 
 	if err != nil {
 		return fmt.Errorf("Failed to index record, %w", err)
 	}
 
-	r.gocache.Delete(strconv.FormatInt(id, 10))
+	r.gocache.Delete(cache_key)
 	return nil
 }
 

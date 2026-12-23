@@ -1,6 +1,7 @@
 CREATE TABLE {{ .Name }} (
-	id BIGINT NOT NULL PRIMARY KEY,
+	id BIGINT NOT NULL,
 	superseded_id BIGINT NOT NULL,
 	superseded_by_id BIGINT NOT NULL,
-	lastmodified BIGINT
+	lastmodified BIGINT,
+	PRIMARY KEY (id, superseded_id, superseded_by_id)
 );

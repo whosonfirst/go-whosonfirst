@@ -153,7 +153,7 @@ func (t *NamesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f
 				insert_q = fmt.Sprintf(`INSERT INTO %s (
 	    				id, placetype, country,
 					language, extlang,
-					region, script, variant,
+					script, region, variant,
 	    				extension, privateuse,
 					name,
 	    				lastmodified
@@ -171,7 +171,7 @@ func (t *NamesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f
 				insert_q = fmt.Sprintf(`INSERT INTO %s (
 	    				id, placetype, country,
 					language, extlang,
-					region, script, variant,
+					script, region, variant,
 	    				extension, privateuse,
 					name,
 	    				lastmodified

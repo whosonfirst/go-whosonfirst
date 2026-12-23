@@ -4,10 +4,66 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/whosonfirst/go-whosonfirst/v5/parquet"
 )
+
+func TestParquetIteratorPaths(t *testing.T) {
+
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "test.parquet")
+
+	wr, err := parquet.NewWriter(ctx, path)
+
+	if err != nil {
+		t.Fatalf("Failed to create writer, %v", err)
+	}
+
+	// 0 is a valid WOF ID
+	_, err = wr.Write([]*parquet.Record{
+		{Id: 0, Properties: []byte(`{"wof:id":0}`), Geometry: []byte{1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
+		{Id: 1511838385, Properties: []byte(`{"wof:id":1511838385}`), Geometry: []byte{1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
+	})
+
+	if err != nil {
+		t.Fatalf("Failed to write records, %v", err)
+	}
+
+	err = wr.Close()
+
+	if err != nil {
+		t.Fatalf("Failed to close writer, %v", err)
+	}
+
+	it, err := NewParquetIterator(ctx, "parquet://")
+
+	if err != nil {
+		t.Fatalf("Failed to create iterator, %v", err)
+	}
+
+	paths := make([]string, 0)
+
+	for rec, err := range it.Iterate(ctx, path) {
+
+		if err != nil {
+			t.Fatalf("Iterator yielded an error, %v", err)
+		}
+
+		paths = append(paths, rec.Path)
+		rec.Body.Close()
+	}
+
+	expected := []string{"0/0.geojson", "151/183/838/5/1511838385.geojson"}
+
+	if !slices.Equal(paths, expected) {
+		t.Fatalf("Unexpected paths: %v", paths)
+	}
+}
 
 func TestNewParquetIteratorInvalidLimits(t *testing.T) {
 

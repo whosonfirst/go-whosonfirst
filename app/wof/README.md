@@ -26,6 +26,7 @@ Valid commands are:
 * fmt
 * geometry
 * index
+* iter-writer
 * label-centroid
 * open
 * pip
@@ -281,6 +282,18 @@ $> ./bin/wof index sql -h
 ```
 
 Examples can be found in [index/README.md](index/README.md#examples)
+
+#### wof iter-writer
+
+Copy records from an iterator to a [go-writer](https://github.com/whosonfirst/go-writer) target, writing each record under its Who's On First relative path. Use `wof emit` for output formats (CSV, SPR) which are not writers.
+
+```
+$> ./bin/wof iter-writer -writer-uri fs:///usr/local/data/out /usr/local/data/whosonfirst-data-admin-ca
+```
+
+The default `-iterator-uri` is `repo://`.
+
+See [iterwriter/README.md](../../wof/iterwriter/README.md) for all the options.
 
 #### wof label-centroid
 
@@ -616,13 +629,17 @@ Disable the `wof geometry` command.
 
 Disable import of the [whosonfirst/go-whosonfirst-iterate-git/v3](https://github.com/whosonfirst/go-whosonfirst-iterate-git) package.
 
-This affects the `wof emit` command.
+This affects the `wof emit` and `wof iter-writer` commands.
 
 ##### no_iterator_org
 
 Disable import of the [whosonfirst/go-whosonfirst-iterate-organization/v3](https://github.com/whosonfirst/go-whosonfirst-iterate-organization) package.
 
-This affects the `wof emit` command.
+This affects the `wof emit` and `wof iter-writer` commands.
+
+##### no_iter_writer
+
+Disable the `wof iter-writer` command.
 
 ##### no_label_centroid
 

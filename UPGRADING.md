@@ -564,7 +564,10 @@ Several standalone commands have been retired. Not all have direct replacements.
 | `wof-format` | `wof fmt` writes to STDOUT. Replace `-overwrite` with `-stdout=false`. Use shell redirection for `-output`; there is no `-check` mode. |
 | `wof-validate` | `wof validate` |
 | `wof-iterate-emit` | `wof emit` writes to STDOUT or to a file with `-out PATH`. |
-| `wof-iterwriter` | For file output use `wof emit -out PATH`. There is no `-writer-uri` flag for arbitrary writers. |
+| `wof-iterwriter` | `wof iter-writer`. It takes a single, plain `-writer-uri` value rather than one or more `runtimevar` URIs. |
+| `wof-parquet-export` | `wof iter-writer -iterator-uri git:// -writer-uri 'parquet://{ROOT}/{repo}.parquet'`, replacing `-writer-root {ROOT}`. The `-git-*` flags are unchanged. `-iterator-uri` defaults to `repo://`, so pass `git://` explicitly to clone repositories. There is no default `-writer-uri`. |
+| `wof-parquet-write` | `wof iter-writer -writer-uri parquet://{PATH}`, or `parquet://-` for STDOUT. |
+| `wof-inner-point`, `wof-spatial-inner-point` | `wof label-centroid -geojson`. It takes one path per invocation, so use a shell loop for several. The point is rounded and has `lbl:latitude` and `lbl:longitude` properties instead of `hello`. |
 | `wof-sql-iterwriter` | No direct CLI replacement. Use `wof index sql` for bulk indexing or `database/sql/writer` in Go for streaming writes. |
 | `wof-spatial-pip` | `wof pip` resolves `wof:parent_id`, `wof:hierarchy` and `wof:country`, not the list of spatial matches. Use `spatial/query` in Go for query results. |
 | `wof-spatial-update-hierarchies` | `wof repip` writes changed records to STDOUT. Use `-stdout=false` to update files in place. |

@@ -23,7 +23,6 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-findingaid-sources`](wof-findingaid-sources/README.md) | Lists iterator sources supplied by a finding aid provider. |
 | [`wof-format-wasi`](wof-format-wasi/README.md) | WASI module for the Who's On First GeoJSON formatter. |
 | [`wof-format-wasm`](wof-format-wasm/README.md) | Registers the Who's On First GeoJSON formatter as a JavaScript function. |
-| [`wof-inner-point`](wof-inner-point/README.md) | Computes a point within a GeoJSON geometry and prints it as a GeoJSON feature. |
 | [`wof-iterate-count`](wof-iterate-count/README.md) | Counts records from one or more sources using a configured iterator. |
 | [`wof-names-parse`](wof-names-parse/README.md) | Parses Who's On First name language tags. |
 | [`wof-opensearch-create-index`](wof-opensearch-create-index/README.md) | Creates an OpenSearch index. |
@@ -35,9 +34,7 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-opensearch-put-settings`](wof-opensearch-put-settings/README.md) | Updates the settings for an OpenSearch index. |
 | [`wof-opensearch-query`](wof-opensearch-query/README.md) | Submits a search query to OpenSearch and prints the response. |
 | [`wof-opensearch-sign-request`](wof-opensearch-sign-request/README.md) | Signs an OpenSearch HTTP request using AWS credentials. |
-| [`wof-parquet-export`](wof-parquet-export/README.md) | Exports records from Who's On First repositories to Parquet files. |
 | [`wof-parquet-find`](wof-parquet-find/README.md) | Finds a Who's On First record by ID in a Parquet file. |
-| [`wof-parquet-write`](wof-parquet-write/README.md) | Converts records from a configured iterator to Parquet rows and writes them to a configured destination. |
 | [`wof-placetypes`](wof-placetypes/README.md) | Lists known Who's On First placetypes. |
 | [`wof-placetypes-ancestors`](wof-placetypes-ancestors/README.md) | Lists ancestor placetypes, with optional role filtering. |
 | [`wof-placetypes-children`](wof-placetypes-children/README.md) | Lists immediate child placetypes, with optional role filtering. |
@@ -52,7 +49,6 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-spatial-grpc-client`](wof-spatial-grpc-client/README.md) | Queries a Who's On First spatial gRPC service from the command line. |
 | [`wof-spatial-grpc-server`](wof-spatial-grpc-server/README.md) | Serves Who's On First spatial queries over gRPC. |
 | [`wof-spatial-http-server`](wof-spatial-http-server/README.md) | Serves the Who's On First spatial HTTP API and web interface. |
-| [`wof-spatial-inner-point`](wof-spatial-inner-point/README.md) | Computes a point within a GeoJSON geometry and prints it as a GeoJSON feature. |
 | [`wof-spatial-intersects`](wof-spatial-intersects/README.md) | Queries a spatial index for records intersecting a geometry. |
 | [`wof-spr-as-geojson`](wof-spr-as-geojson/README.md) | Reads features referenced by a standard places response and outputs a GeoJSON FeatureCollection. |
 | [`wof-sql-create`](wof-sql-create/README.md) | Creates SQL tables for Who's On First data. |

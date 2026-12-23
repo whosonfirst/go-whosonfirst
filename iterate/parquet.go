@@ -257,7 +257,8 @@ func (it *ParquetIterator) yieldParquetRecord(ctx context.Context, uri string, i
 
 	path := fmt.Sprintf("%s#%d", uri, idx)
 
-	if p_rec.Id > 0 {
+	// 0 is a valid WOF ID
+	if p_rec.Id >= 0 {
 
 		uri_args := &wof_uri.URIArgs{}
 		alt_rsp := gjson.GetBytes(body, "properties.src:alt_label")

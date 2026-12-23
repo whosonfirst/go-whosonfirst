@@ -117,8 +117,6 @@ cli-names:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-names-parse cmd/wof-names-parse/main.go
 
 cli-parquet:
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-parquet-write cmd/wof-parquet-write/main.go
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-parquet-export cmd/wof-parquet-export/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-parquet-find cmd/wof-parquet-find/main.go
 
 cli-placetypes:

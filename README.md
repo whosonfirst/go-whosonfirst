@@ -134,7 +134,7 @@ Indexes Who's On First records into OpenSearch (optionally creating the index wi
 | --- | --- |
 | [`database/sql/writer`](database/sql/writer/) | Streaming `go-writer` pipeline in Go that writes records individually to SQL tables. |
 | `spatial/database`, `spatial/sqlite`, `spatial/pmtiles` | Runtime/tile `SpatialDatabase` writers and indexers (in-memory R-tree, SQLite, on-demand PMTiles). |
-| `cmd/wof-parquet-write` (`parquet/writer.go`) | Exports Who's On First GeoJSON features to Parquet files. |
+| [`wof iter-writer`](wof/iterwriter/) with a `parquet://` writer (`parquet/wof_writer.go`) | Exports Who's On First GeoJSON features to Parquet files. |
 
 ## Point-in-polygon queries
 

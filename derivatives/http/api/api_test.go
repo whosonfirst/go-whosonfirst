@@ -1,0 +1,69 @@
+package api
+
+import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
+)
+
+type testProvider struct {
+	derivatives.Provider
+	body string
+}
+
+type testBody struct {
+	*strings.Reader
+}
+
+func (testBody) Close() error {
+	return nil
+}
+
+func (p *testProvider) GetFeature(ctx context.Context, id int64, args *uri.URIArgs) (io.ReadSeekCloser, error) {
+	return testBody{strings.NewReader(p.body)}, nil
+}
+
+func TestHandlersWithBadInput(t *testing.T) {
+
+	prv := &testProvider{
+		body: `{"type":"Feature","properties":{"wof:id":1,"wof:placetype":"locality"},"geometry":null}`,
+	}
+
+	wkt_handler, err := WKTHandler(&WKTHandlerOptions{Provider: prv})
+
+	if err != nil {
+		t.Fatalf("Failed to create WKT handler, %v", err)
+	}
+
+	svg_handler, err := SVGHandler(&SVGHandlerOptions{Provider: prv, Sizes: DefaultSVGSizes()})
+
+	if err != nil {
+		t.Fatalf("Failed to create SVG handler, %v", err)
+	}
+
+	tests := []struct {
+		handler http.Handler
+		url     string
+		status  int
+	}{
+		{wkt_handler, "/?id=1", http.StatusNotFound},
+		{svg_handler, "/?id=1&size=%ff", http.StatusBadRequest},
+		{svg_handler, "/?id=1", http.StatusInternalServerError},
+	}
+
+	for _, test := range tests {
+
+		rec := httptest.NewRecorder()
+		test.handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, test.url, nil))
+
+		if rec.Code != test.status {
+			t.Fatalf("Unexpected status for %s, %d (%s)", test.url, rec.Code, rec.Body.String())
+		}
+	}
+}

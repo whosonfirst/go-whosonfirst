@@ -37,6 +37,6 @@ Records are viewable at http://localhost:63675
 
 This should automatically open a new window in your default browser like this:
 
-![](../docs/images/wof-show-montreal.png)
+![](../../app/wof/docs/images/wof-show-montreal.png)
 
 As of this writing there is minimal styling and little to no interactivity. That may (or may not) change. Right now this tool is principally just to be able to look at one or more Who's On First features on a map.

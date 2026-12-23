@@ -6,6 +6,12 @@ Command-line tool for common Who's On First operations.
 
 ### wof
 
+To build the `wof` tool, run the following from the root of this repository:
+
+```
+$> make cli-wof
+```
+
 ```
 $> ./bin/wof -h
 Usage: wof [CMD] [OPTIONS]
@@ -19,15 +25,16 @@ Valid commands are:
 * fmt
 * geometry
 * index
+* iter-writer
 * label-centroid
 * open
 * pip
 * property
 * rebuild-hierarchy
 * remove-property
+* repip
 * repos
 * show
-* spelunker
 * supersede
 * uri
 * validate
@@ -44,7 +51,7 @@ Usage:
 	 ./bin/wof emit [options] path(N) path(N)
 ```
 
-Examples can be found in [centroid/README.md](centroid/README.md#examples)
+Examples can be found in [centroid/README.md](../../wof/centroid/README.md#examples)
 
 #### wof deprecate
 
@@ -56,12 +63,12 @@ Usage:
   -superseded-by-id -1
     	The ID to supersede each record with. If -1 then this flag will be ignored. (default -1)
   -superseded-by-reader-uri -1
-    	A valid whosonfirst/go-reader URI used to load records that are doing the superseding. Required if -superseding-id is not -1. (default "null://")
+    	A valid whosonfirst/go-reader URI used to load records that are doing the superseding. Required if -superseded-by-id is not -1.
   -superseded-by-writer-uri -1
-    	A valid whosonfirst/go-writer URI used to update records that are doing the superseding. Required if -superseding-id is not -1. (default "null://")
+    	A valid whosonfirst/go-writer URI used to update records that are doing the superseding. Required if -superseded-by-id is not -1.
 ```
 
-Examples can be found in [deprecate/README.md](deprecate/README.md#examples)
+Examples can be found in [deprecate/README.md](../../wof/deprecate/README.md)
 
 #### wof edit
 
@@ -79,7 +86,7 @@ Usage:
   -map-tile-uri string
     	A valid Leaflet tile layer URI. See documentation for special-case (interpolated tile) URIs. (default "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
   -protomaps-max-data-zoom int
-    	The maximum zoom (tile) level for data in a PMTiles database. Necessary for "over-zooming".
+    	The maximum zoom (tile) level for data in a PMTiles database. Necessary for "over-zooming". (default 15)
   -protomaps-theme string
     	A valid Protomaps theme label. (default "light")
   -reader-uri string
@@ -90,7 +97,7 @@ Usage:
     	An optional whosonfirst/go-writer/v3.Writer URI used to write records to alternate sources. If defined then the -reader-uri flag must also be populated.
 ```
 
-Examples can be found in [edit/README.md](edit/README.md#examples)
+Examples can be found in [edit/README.md](../../wof/edit/README.md#examples)
 
 #### wof emit
 
@@ -99,29 +106,27 @@ $> ./bin/wof emit -h
 Emit one or more Who's On First records.
 Usage:
 	 ./bin/wof emit [options] path(N) path(N)
-  -as-spr
-    	Emit Who's On First records formatted as Standard Place Response (SPR) records. This flag is DEPRECATED. Please use '-format spr' instead.
-  -as-spr-geojson
-    	Emit Who's On First records as GeoJSON records where the 'properties' element is replaced by a Standard Place Response (SPR) representation of the record. This flag is DEPRECATED. Please use '-format geojson' instead.
   -csv-append-property value
     	Zero or more additional properties to append to each CSV row. Properties should be in the format of {COLUMN_NAME}={PATH}. This flag is only honoured if the -format flag has a value of "csv".
+  -featurecollection
+    	Wrap GeoJSON / spr-geojson output in a GeoJSON FeatureCollection instead of line-separated JSON.
   -forgiving
     	Do not stop processing when errors are encountered.
   -format string
-    	Valid options are: csv, spr, spr-geojson or [none]. If none then the raw GeoJSON for each matching record will be emitted.
+    	Valid options are: csv, geojson, parquet, spr, spr-geojson or [none]. If geojson or none then the raw GeoJSON for each matching record will be emitted.
   -include-alt-geoms
     	Emit alternate geometry records. (default true)
   -iterator-uri string
-    	A valid whosonfirst/go-whosonfirst-iterate/v2/emitter URI. If URI is "-" then this flag will be assigned a value of "file://" whose input will be the expanded URIs derived from additional arguments. Available options are: cwd://, directory://, featurecollection://, file://, filelist://, geojsonl://, null://, repo:// (default "repo://")
+    	A valid whosonfirst/go-whosonfirst-iterate/v3.Iterator URI. If URI is "-" then this flag will be assigned a value of "file://" whose input will be the expanded URIs derived from additional arguments. Available options are: cwd://, directory://, featurecollection://, file://, filelist://, geojsonl://, git://, githubapi://, githuborg://, null://, parquet://, reader://, repo:// (default "repo://")
+  -out string
+    	Path to write emitted records to. Use "-" (or empty) to write to STDOUT. (default "-")
   -query value
     	One or more {PATH}={REGEXP} parameters for filtering records.
   -query-mode string
     	Specify how query filtering should be evaluated. Valid modes are: ALL, ANY (default "ALL")
-  -writer-uri string
-    	A valid whosonfirst/go-writer.Writer URI. Available options are: cwd://, featurecollection://, fs://, geoparquet://, io://, jsonl://, null://, repo://, sqlite://, stdout:// (default "jsonl://?writer=stdout://")
 ```
 
-Examples can be found in [emit/README.md](emit/README.md#examples)
+Examples can be found in [emit/README.md](../../wof/emit/README.md#examples)
 
 #### wof ensure-property
 
@@ -163,7 +168,7 @@ Valid options are:
     	A valid whosonfirst/go-writer/v3.Writer URI. (default "null://")
 ```
 
-Examples can be found in [property/ensure/README.md](property/ensure/README.md#examples)
+Examples can be found in [property/ensure/README.md](../../wof/property/ensure/README.md#examples)
 
 #### wof export
 
@@ -187,7 +192,7 @@ Usage:
     	Boolean flag signaling that updated records should be written to STDOUT. If false input files will be overwritten. (default true)
 ```
 
-Examples can be found in [format/README.md](format/README.md#examples)
+Examples can be found in [format/README.md](../../wof/format/README.md#examples)
 
 #### wof geometry
 
@@ -206,7 +211,7 @@ Usage:
     	Boolean flag signaling that updated records should be written to STDOUT. If false input files will be overwritten.
 ```
 
-Examples can be found in [geometry/README.md](geometry/README.md#examples)
+Examples can be found in [geometry/README.md](../../wof/geometry/README.md#examples)
 
 #### wof index
 
@@ -217,6 +222,7 @@ $> ./bin/wof index -h
 Usage: wof index [TARGET] [OPTIONS]
 Valid commands are:
 * sql
+* opensearch
 ```
 
 ##### wof index sql
@@ -232,11 +238,11 @@ $> ./bin/wof index sql -h
   -concordances
     	Index the 'concordances' tables
   -database-uri string
-    	A URI in the form of 'sql://{DATABASE_SQL_ENGINE}?dsn={DATABASE_SQL_DSN}'. For example: sql://sqlite3?dsn=test.db
+    	A URI in the form of 'sql://{DATABASE_SQL_ENGINE}?dsn={DATABASE_SQL_DSN}'. For example: sql://sqlite?dsn=test.db
   -geojson
     	Index the 'geojson' table
   -geometries
-    	Index the 'geometries' table (requires that libspatialite already be installed)
+    	Index the 'geometries' table (requires that libspatialite already be installed if using SQLite)
   -index-alt value
     	Zero or more table names where alt geometry files should be indexed.
   -index-relations
@@ -244,7 +250,7 @@ $> ./bin/wof index sql -h
   -index-relations-reader-uri string
     	A valid go-reader.Reader URI from which to read data for a relations candidate.
   -iterator-uri string
-    	A valid whosonfirst/go-whosonfirst-iterate/v3.Iterator URI. Supported iterator URI schemes are: cwd://,directory://,featurecollection://,file://,filelist://,geojsonl://,git://,githubapi://,githuborg://,null://,reader://,repo:// (default "repo://")
+    	A valid whosonfirst/go-whosonfirst/v5/iterate.Iterator URI. Supported iterator URI schemes are: cwd://,directory://,featurecollection://,file://,filelist://,geojsonl://,git://,githubapi://,githuborg://,null://,parquet://,reader://,repo:// (default "repo://")
   -names
     	Index the 'names' table
   -optimize
@@ -255,8 +261,8 @@ $> ./bin/wof index sql -h
     	Index the 'properties' table
   -rtree
     	Index the 'rtree' table
-  -search
-    	Index the 'search' table (using SQLite FTS4 full-text indexer)
+  -search fts5
+    	Index the 'search' table. If using the SQLite FTS5 full-text indexer requires the fts5 build tag.
   -spatial-tables
     	If true then index the necessary tables for use with the whosonfirst/go-whosonfirst-spatial-sqlite package.
   -spelunker
@@ -273,7 +279,36 @@ $> ./bin/wof index sql -h
     	Enable verbose (debug) logging
 ```
 
-Examples can be found in [index/README.md](index/README.md#examples)
+##### wof index opensearch
+
+Index one or more Who's On First style data sources in to an OpenSearch index.
+
+```
+$> ./bin/wof index opensearch -h
+  -client-uri string
+    	A valid whosonfirst/go-whosonfirst-database/opensearch/client URI in the form of "opensearch://{OPENSEARCH_HOST}:{OPENSEARCH_PORT}/{OPENSEARCH_INDEX}?{QUERY_PARAMETERS}".
+  -create-index
+    	Create a new OpenSearch index before indexing records.
+  -forgiving
+    	Be "forgiving" of failed writes, logging the issue(s) but not triggering errors (default true)
+  -iterator-uri string
+    	A valid whosonfirst/go-whosonfirst/v5/iterate.Iterator URI. Supported iterator URI schemes are: cwd://,directory://,featurecollection://,file://,filelist://,geojsonl://,git://,githubapi://,githuborg://,null://,parquet://,reader://,repo:// (default "repo://")
+  -verbose
+    	Enable verbose (debug) logging
+```
+
+Examples can be found in [index/README.md](../../wof/index/README.md)
+
+#### wof iter-writer
+
+Copy records from an iterator to a [go-writer](https://github.com/whosonfirst/go-writer) target, writing each record under its Who's On First relative path. Use `wof emit` for output formats (CSV, SPR) which are not writers. The default `-iterator-uri` is `repo://`.
+
+```
+$> ./bin/wof iter-writer -writer-uri fs:///usr/local/data/out /usr/local/data/whosonfirst-data-admin-ca
+$> ./bin/wof iter-writer -writer-uri parquet:///usr/local/data/ca.parquet /usr/local/data/whosonfirst-data-admin-ca
+```
+
+See [iterwriter/README.md](../../wof/iterwriter/README.md) for all the options.
 
 #### wof label-centroid
 
@@ -296,6 +331,8 @@ Usage:
   -editor string
     	The editor to use for opening Who's On First records. If empty the value of the EDITOR environment variable will be used.
 ```
+
+Examples can be found in [open/README.md](../../wof/open/README.md)
 
 #### wof pip
 
@@ -326,7 +363,11 @@ Usage:
     	A valid whosonfirst/go-whosonfirst-spatial/database URI. Options are: [null:// rtree:// sqlite://] (default "rtree://")
   -strategy string
     	A hierarchy strategy URI, used to choose the parent and hierarchies of the point. Valid schemes are: first://, forgiving://, single://, whosonfirst:// (default "whosonfirst://")
+  -verbose
+    	Enable verbose (debug) logging.
 ```
+
+Examples can be found in [pip/README.md](../../wof/pip/README.md#examples)
 
 #### wof repip
 
@@ -349,6 +390,8 @@ Usage:
     	A hierarchy strategy URI, used to choose the parent and hierarchies of each record. Valid schemes are: first://, forgiving://, single://, whosonfirst:// (default "whosonfirst://")
 ```
 
+Examples can be found in [repip/README.md](../../wof/repip/README.md)
+
 #### wof property
 
 Print one or more properties for one or more Who's On First IDs.
@@ -366,7 +409,7 @@ Usage:
     	If not empty this prefix will be appended (and separated by a ".") to each -path argument
 ```
 
-Examples can be found in [property/README.md](property/README.md#examples)
+Examples can be found in [property/README.md](../../wof/property/README.md#examples)
 
 #### wof rebuild-hierarchy
 
@@ -390,7 +433,9 @@ Valid options are:
     	Enable verbose (debug) logging
   -writer-uri string
     	A valid whosonfirst/go-writer/v3.Writer URI. (default "null://")
-```	
+```
+
+Examples can be found in [hierarchy/rebuild/README.md](../../wof/hierarchy/rebuild/README.md)
 
 #### wof remove-property
 
@@ -414,7 +459,7 @@ Valid options are:
     	A valid whosonfirst/go-writer/v3.Writer URI. (default "null://")
 ```
 
-Examples can be found in [property/remove/README.md](property/remove/README.md#examples)
+Examples can be found in [property/remove/README.md](../../wof/property/remove/README.md#examples)
 
 #### wof repos
 
@@ -447,7 +492,7 @@ Usage:
     	Enable verbose (debug) logging
 ```
 
-Examples can be found in [repos/README.md](repos/README.md#examples)
+Examples can be found in [repos/README.md](../../wof/repos/README.md#examples)
 
 #### wof show
 
@@ -459,45 +504,39 @@ Command-line tool for serving GeoJSON features from an on-demand web server.
 Usage:
 	 ./bin/wof path(N) path(N)
 Valid options are:
+  -browser-uri string
+    	A valid sfomuseum/go-www-show/v2.Browser URI. Valid options are: web:// (default "web://")
+  -cluster-markers
+    	Cluster markers that a proximate to one another.
+  -esri-feature-layer value
+    	One or more ESRI Feature layer URIs to use as a base map. Required if -map-provider is 'esri'.
+  -featurecollection
+    	Boolean flag indicating input data is a GeoJSON FeatureCollection.
   -label value
     	Zero or more (GeoJSON Feature) properties to use to construct a label for a feature's popup menu when it is clicked on.
   -map-provider string
-    	Valid options are: leaflet, protomaps (default "leaflet")
+    	Valid options are: leaflet, protomaps, esri. (default "leaflet")
   -map-tile-uri string
     	A valid Leaflet tile layer URI. See documentation for special-case (interpolated tile) URIs. (default "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
+  -pane value
+    	Zero or more {LABEL}={Z_INDEX} pairs used to define Leaflet pane information.
   -point-style string
     	A custom Leaflet style definition for point geometries. This may either be a JSON-encoded string or a path on disk.
   -port int
     	The port number to listen for requests on (on localhost). If 0 then a random port number will be chosen.
+  -protomaps-max-data-zoom int
+    	The maximum zoom (tile) level for data in a PMTiles database. Necessary for "over-zooming".
   -protomaps-theme string
     	A valid Protomaps theme label. (default "white")
   -style string
     	A custom Leaflet style definition for geometries. This may either be a JSON-encoded string or a path on disk.
+  -verbose
+    	Enable verbose (debug) logging.
 
 If the only path as input is "-" then data will be read from STDIN.
 ```
 
-Examples can be found in [show/README.md](show/README.md#examples)
-
-#### wof spelunker
-
-Launch a local [Who's On First Spelunker website](https://spelunker.whosonfirst.org) for browsing custom Who's On First style data.
-
-```
-$> ./bin/wof spelunker -h
-  -authenticator-uri string
-    	A valid aaronland/go-http/v3/auth.Authenticator URI. This is future-facing work and can be ignored for now. (default "null://")
-  -protomaps-api-key string
-    	A valid Protomaps API key for displaying maps.
-  -root-url string
-    	The root URL for all public-facing URLs and links. If empty then the value of the -server-uri flag will be used.
-  -server-uri string
-    	A valid `aaronland/go-http/v3/server.Server URI. (default "http://localhost:8080")
-  -spelunker-uri string
-    	A URI in the form of 'sql://{DATABASE_SQL_ENGINE}?dsn={DATABASE_SQL_DSN}' referencing the underlying Spelunker database. For example: sql://sqlite3?dsn=spelunker.db (default "null://")
-```
-
-Examples can be found in [spelunker/README.md](spelunker/README.md#examples)
+Examples can be found in [show/README.md](../../wof/show/README.md#examples)
 
 #### wof supersede
 
@@ -512,17 +551,17 @@ Usage:
     	Each record being superseded should also be marked as deprecated.
   -parent-id int
     	The parent ID to assign to the new record. (default -1)
-  -parent-reader-uri string
+  -parent-reader-uri -1
     	A valid whosonfirst/go-reader URI used to load parent records if -superseded-id is -1. Required if -parent-id is not `-1`. (default "null://")
-  -superseding-id int
+  -superseding-id -1
     	The ID to supersede each record with. If -1 then each record will be cloned and the new ID of the clone will be used as the superseding_id. (default -1)
-  -superseding-reader-uri string
-    	A valid whosonfirst/go-reader URI used to load records that are doing the superseding. Required if -superseding-id is not -1. (default "null://")
+  -superseding-reader-uri -1
+    	A valid whosonfirst/go-reader URI used to load records that are doing the superseding. Required if -superseding-id is not -1.
   -superseding-writer-uri string
-    	A valid whosonfirst/go-writer URI used to update records that are doing the superseding. Required if -superseding-id is not -1. (default "null://")
+    	A valid whosonfirst/go-writer URI used to write new or updated records that are doing the superseding. Required.
 ```
 
-Examples can be found in [supersede/README.md](supersede/README.md#examples)
+Examples can be found in [supersede/README.md](../../wof/supersede/README.md#examples)
 
 #### wof uri
 
@@ -537,7 +576,7 @@ Usage:
     	An optional prefix to append to the final URI.
 ```
 
-Examples can be found in [uri/README.md](uri/README.md#examples)
+Examples can be found in [uri/README.md](../../wof/uri/README.md#examples)
 
 #### wof validate
 
@@ -550,20 +589,20 @@ Usage:
 	 ./bin/wof path(N) path(N)
 ```
 
-Examples can be found in [validate/README.md](validate/README.md#examples)
+Examples can be found in [validate/README.md](../../wof/validate/README.md#examples)
 
 ## Paths and URIs
 
 The default behaviour for the `wof` command is to assume that all the URIs it is passed are paths on the local computer.
 
-That being said all the tool also "expand" each path using the [uris.ExpandURIsWithCallback](uris/uris.go) method which allows for more sophisticated behaviour in the future.
+That being said all the tool also "expand" each path using the [uris.ExpandURIsWithCallback](../../wof/uris/uris.go) method which allows for more sophisticated behaviour in the future.
 
 ### Expansions
 
 Currently there is only two supported "expansions":
 
 1. Treating bare numbers as Who's On First IDs, resolving them to their relative path and looking for that file in a parent "data" directory inside the current working directory. Basically it's a shortcut for resolving a Who's On First record to its GeoJSON representation inside a `whosonfirst-data` repository.
-2. URIs prefixed with `repo://` will be treated as a [whosonfirst/go-whosonfirst-iterate/v2 "repo" emitter URI](https://github.com/whosonfirst/go-whosonfirst-iterate?tab=readme-ov-file#repo) and all the files in that repository will be processed.
+2. URIs prefixed with `repo://` are treated as the path to a Who's On First repository, which is read using the `repo://` [iterator](../../iterate), and all the records in that repository will be processed.
 
 Eventually there may be other "expansions" most notably support for the Go `./...` syntax to process all the Who's On First records in the current working directory.
 
@@ -573,10 +612,10 @@ Eventually there may be other "expansions" most notably support for the Go `./..
 
 Features and functionality are enable through the use of (Go language) build tags. By default the proverbial "kitchen sink" (meaning all features and functionality) is enabled but you can compile your own more limited copy of the `wof` through the use of `no_{FEATURE}` build tags.
 
-For example to build the `wof` command line tool without suport for the [whosonfirst/go-writer-geoparquet](https://github.com/whosonfirst/go-writer-geoparquet) package (which would shave about 20MB off the size of the final binary) you would do this:
+For example to build the `wof` command line tool without the `wof show` and `wof edit` commands you would do this:
 
 ```
-$> go build -mod vendor -ldflags="-s -w" -tags no_writer_geoparquet -o bin/wof cmd/wof/main.go
+$> go build -mod vendor -ldflags="-s -w" -tags no_show,no_edit -o bin/wof cmd/wof/main.go
 ```
 
 #### Available build tags
@@ -584,6 +623,14 @@ $> go build -mod vendor -ldflags="-s -w" -tags no_writer_geoparquet -o bin/wof c
 ##### no_centroid
 
 Disable the `wof centroid` command.
+
+##### no_deprecate
+
+Disable the `wof deprecate` command.
+
+##### no_edit
+
+Disable the `wof edit` command.
 
 ##### no_emit
 
@@ -599,23 +646,31 @@ Disable the `wof export` command.
 
 ##### no_format
 
-Disable the `wof format` command.
+Disable the `wof fmt` command.
 
 ##### no_geometry
 
 Disable the `wof geometry` command.
 
+##### no_index
+
+Disable the `wof index` command.
+
+##### no_iter_writer
+
+Disable the `wof iter-writer` command.
+
 ##### no_iterator_git
 
-Disable import of the [whosonfirst/go-whosonfirst-iterate-git/v3](https://github.com/whosonfirst/go-whosonfirst-iterate-git) package.
+Disable the `git://` iterator.
 
-This affects the `wof emit` command.
+This affects the `wof emit` and `wof iter-writer` commands.
 
 ##### no_iterator_org
 
-Disable import of the [whosonfirst/go-whosonfirst-iterate-organization/v3](https://github.com/whosonfirst/go-whosonfirst-iterate-organization) package.
+Disable the `githuborg://` iterator.
 
-This affects the `wof emit` command.
+This affects the `wof emit` and `wof iter-writer` commands.
 
 ##### no_label_centroid
 
@@ -633,9 +688,17 @@ Disable the `wof pip` command.
 
 Disable the `wof property` command.
 
+##### no_rebuild_hierarchy
+
+Disable the `wof rebuild-hierarchy` command.
+
 ##### no_remove_property
 
 Disable the `wof remove-property` command.
+
+##### no_repip
+
+Disable the `wof repip` command.
 
 ##### no_repos
 
@@ -668,12 +731,6 @@ Disable the `wof uri` command.
 ##### no_validate
 
 Disable the `wof validate` command.
-
-##### no_writer_geoparquet
-
-Disable import of the [whosonfirst/go-writer-geoparquet](https://github.com/whosonfirst/go-writer-geoparquet) package.
-
-This affects the `wof emit` command.
 
 ## See also
 

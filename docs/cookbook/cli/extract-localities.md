@@ -30,6 +30,6 @@ For a spreadsheet, start with the Standard Places Result (SPR) columns and add a
   -out localities.csv "$repo"
 ```
 
-For a quick trial, replace `"$repo"` with `-iterator-uri file:// "$file"` where `file` is a WOF file with its original numeric filename. For large analytical extracts, use `-format parquet -out localities.parquet` instead of the CSV options. See the [CLI cookbook](../../../app/wof/COOKBOOK.md) for multi-repository GeoParquet examples.
+For a quick trial, replace `"$repo"` with `-iterator-uri file:// "$file"` where `file` is a WOF file with its original numeric filename. For large analytical extracts, use `-format parquet -out localities.parquet` instead of the CSV options.
 
 [Back to the cookbook](../README.md)

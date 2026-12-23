@@ -50,7 +50,7 @@ make cli-wof
 ./bin/wof -h
 ```
 
-Run `make cli` to build `wof` and the standalone tools included in the Makefile's `cli` target. Binaries are written to `bin/`. See the [command-line tools](cmd/README.md) for individual commands and the [wof cookbook](app/wof/COOKBOOK.md) for examples.
+Run `make cli` to build `wof` and the standalone tools included in the Makefile's `cli` target. Binaries are written to `bin/`. See the [command-line tools](cmd/README.md) for individual commands.
 
 ## Packages
 

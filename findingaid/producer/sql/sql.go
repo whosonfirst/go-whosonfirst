@@ -2,6 +2,7 @@ package sql
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 
@@ -93,6 +94,23 @@ func AddToCatalog(ctx context.Context, db *gosql.DB, id int64, repo_id int64) er
 	}
 
 	return nil
+}
+
+// GetSourceID returns the ID of 'repo_name' in the sources table. The boolean value is false if it isn't listed.
+func GetSourceID(ctx context.Context, db *gosql.DB, repo_name string) (int64, bool, error) {
+
+	var repo_id int64
+
+	err := db.QueryRowContext(ctx, "SELECT id FROM sources WHERE name = ?", repo_name).Scan(&repo_id)
+
+	switch {
+	case errors.Is(err, gosql.ErrNoRows):
+		return 0, false, nil
+	case err != nil:
+		return 0, false, fmt.Errorf("Failed to look up %s, %w", repo_name, err)
+	default:
+		return repo_id, true, nil
+	}
 }
 
 // AddToSources inserts a row mapping 'repo_name' to 'repo_id' in the sources table, updating the ID if 'repo_name' already exists.

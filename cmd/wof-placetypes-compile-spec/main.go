@@ -31,21 +31,36 @@ func main() {
 
 	ctx := context.Background()
 
-	mu := new(sync.RWMutex)
+	spec, err := compileSpec(ctx, *iterator_uri, *iterator_source)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	err = json.MarshalWrite(os.Stdout, spec, json.Deterministic(true))
+	os.Stdout.WriteString("\n")
+
+	if err != nil {
+		log.Fatalf("Failed to encode spec, %v", err)
+	}
+}
+
+func compileSpec(ctx context.Context, iterator_uri string, iterator_source string) (map[string]*placetypes.WOFPlacetype, error) {
+
 	parent_map := new(sync.Map)
 
 	wof_placetypes := make([]*placetypes.WOFPlacetypeRecord, 0)
 
-	iter, err := iterate.NewIterator(ctx, *iterator_uri)
+	iter, err := iterate.NewIterator(ctx, iterator_uri)
 
 	if err != nil {
-		log.Fatalf("Failed to create iterator, %v", err)
+		return nil, fmt.Errorf("Failed to create iterator, %w", err)
 	}
 
-	for rec, err := range iter.Iterate(ctx, *iterator_source) {
+	for rec, err := range iter.Iterate(ctx, iterator_source) {
 
 		if err != nil {
-			log.Fatalf("Iterator yielded error, %v", err)
+			return nil, fmt.Errorf("Iterator yielded error, %w", err)
 		}
 
 		defer rec.Body.Close()
@@ -59,13 +74,10 @@ func main() {
 		err := json.UnmarshalRead(rec.Body, &pt)
 
 		if err != nil {
-			log.Fatalf("Failed to decode %s, %v", rec.Path, err)
+			return nil, fmt.Errorf("Failed to decode %s, %w", rec.Path, err)
 		}
 
 		parent_map.Store(pt.Name, pt.Id)
-
-		mu.Lock()
-		defer mu.Unlock()
 
 		wof_placetypes = append(wof_placetypes, pt)
 	}
@@ -87,7 +99,7 @@ func main() {
 			p_id, ok := parent_map.Load(p)
 
 			if !ok {
-				log.Fatalf("Unable to derive parent ID for %s", p)
+				return nil, fmt.Errorf("Unable to derive parent ID for %s", p)
 			}
 
 			parent_ids[idx] = p_id.(int64)
@@ -101,10 +113,5 @@ func main() {
 		}
 	}
 
-	err = json.MarshalWrite(os.Stdout, spec, json.Deterministic(true))
-	os.Stdout.WriteString("\n")
-
-	if err != nil {
-		log.Fatalf("Failed to encode spec, %v", err)
-	}
+	return spec, nil
 }

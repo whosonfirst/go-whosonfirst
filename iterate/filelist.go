@@ -134,14 +134,16 @@ func (it *FileListIterator) Iterate(ctx context.Context, uris ...string) iter.Se
 				rec := NewRecord(path, r2)
 
 				if !yield(rec, nil) {
-					break
+					return
 				}
 			}
 
 			err = scanner.Err()
 
 			if err != nil {
-				yield(nil, err)
+				if !yield(nil, err) {
+					return
+				}
 			}
 		}
 	}

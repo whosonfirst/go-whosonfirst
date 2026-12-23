@@ -374,7 +374,8 @@ whosonfirst.spelunker.yesnofix = (function(){
 	
 	'render_text': function(d, ctx){
 	    
-	    var text = self.htmlspecialchars(d);
+	    // only ever inserted as a text node or attribute value, so not HTML-escaped
+	    var text = d;
 	    
 	    var span = document.createElement("span");
 	    span.setAttribute("id", ctx);
@@ -692,7 +693,7 @@ whosonfirst.spelunker.yesnofix = (function(){
 	    self.collapse(id);
 
 	    var body = document.getElementById("yesnofix-report-body");
-	    body.innerHTML = self.report();
+	    body.textContent = self.report();
 
 	    if (body.style.display != "block"){
 		var show = document.getElementById("yesnofix-report-show");

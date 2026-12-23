@@ -6,9 +6,52 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/whosonfirst/go-reader/v2"
 )
+
+func TestTravelFeatureAfterError(t *testing.T) {
+
+	ctx := context.Background()
+
+	opts, err := DefaultTravelOptions()
+
+	if err != nil {
+		t.Fatalf("Failed to create default travel options, %v", err)
+	}
+
+	opts.Callback = func(ctx context.Context, body []byte, step int64) error {
+		return nil
+	}
+
+	tr, err := NewTraveler(opts)
+
+	if err != nil {
+		t.Fatalf("Failed to create new traveler, %v", err)
+	}
+
+	err = tr.TravelFeature(ctx, []byte(`{"properties":{}}`))
+
+	if err == nil {
+		t.Fatal("Expected an error for a feature without an ID")
+	}
+
+	done_ch := make(chan error, 1)
+
+	go func() {
+		done_ch <- tr.TravelFeature(ctx, []byte(`{"properties":{"wof:id":1}}`))
+	}()
+
+	select {
+	case err := <-done_ch:
+		if err != nil {
+			t.Fatalf("Failed to travel feature, %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("TravelFeature deadlocked")
+	}
+}
 
 func TestDefaultTravelFunc(t *testing.T) {
 

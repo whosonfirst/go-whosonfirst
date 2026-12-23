@@ -157,7 +157,7 @@ func HasConcordanceHandler(opts *HasConcordanceHandlerOptions) (http.Handler, er
 			logger.Info("WUT")
 		}
 
-		facets_context_url = req.URL.Path
+		facets_context_url = req.URL.EscapedPath()
 
 		vars := hasConcordanceHandlerVars{
 			PageTitle:        page_title,

@@ -14,6 +14,7 @@ import (
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	spr "github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
+	"golang.org/x/sync/errgroup"
 )
 
 func (s *SQLSpelunker) queryCount(ctx context.Context, col string, q string, args ...any) (int64, error) {
@@ -81,30 +82,20 @@ func (s *SQLSpelunker) querySPR(ctx context.Context, pg_opts pagination.Options,
 		where = fmt.Sprintf("%s LIMIT %d OFFSET %d", where, limit, offset)
 	}
 
-	pg_ch := make(chan pagination.Results, 1)
-	results_ch := make(chan wof_spr.StandardPlacesResults, 1)
+	var pg_results pagination.Results
+	var spr_results wof_spr.StandardPlacesResults
 
-	done_ch := make(chan bool, 2)
-	err_ch := make(chan error, 2)
+	g, ctx := errgroup.WithContext(ctx)
 
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	go func() {
-
-		defer func() {
-			done_ch <- true
-		}()
+	g.Go(func() error {
 
 		count_q := fmt.Sprintf("SELECT %s.id AS id FROM %s WHERE %s", tables.SPR_TABLE_NAME, tables.SPR_TABLE_NAME, where)
 		count, err := s.queryCount(ctx, "id", count_q, args...)
 
 		if err != nil {
-			err_ch <- fmt.Errorf("Failed to derive query count, %w", err)
-			return
+			return fmt.Errorf("Failed to derive query count, %w", err)
 		}
 
-		var pg_results pagination.Results
 		var pg_err error
 
 		if pg_opts != nil {
@@ -114,18 +105,13 @@ func (s *SQLSpelunker) querySPR(ctx context.Context, pg_opts pagination.Options,
 		}
 
 		if pg_err != nil {
-			err_ch <- fmt.Errorf("Failed to derive pagination results, %w", pg_err)
-			return
+			return fmt.Errorf("Failed to derive pagination results, %w", pg_err)
 		}
 
-		pg_ch <- pg_results
-	}()
+		return nil
+	})
 
-	go func() {
-
-		defer func() {
-			done_ch <- true
-		}()
+	g.Go(func() error {
 
 		results_q := s.selectSPR(ctx, where)
 
@@ -133,8 +119,7 @@ func (s *SQLSpelunker) querySPR(ctx context.Context, pg_opts pagination.Options,
 
 		if err != nil {
 			slog.Error("Failed to query SPR", "query", results_q, "error", err)
-			err_ch <- fmt.Errorf("Failed to execute query, %w", err)
-			return
+			return fmt.Errorf("Failed to execute query, %w", err)
 		}
 
 		defer rows.Close()
@@ -143,50 +128,38 @@ func (s *SQLSpelunker) querySPR(ctx context.Context, pg_opts pagination.Options,
 
 		for rows.Next() {
 
-			if ctx.Err() != nil {
-				break
-			}
-
 			spr_row, err := spr.RetrieveSPRWithRows(ctx, rows)
 
 			if err != nil {
-				err_ch <- fmt.Errorf("Failed to derive SPR from row, %w", err)
-				return
+				return fmt.Errorf("Failed to derive SPR from row, %w", err)
 			}
 
 			results = append(results, spr_row)
 		}
 
+		err = rows.Err()
+
+		if err != nil {
+			return fmt.Errorf("Failed to iterate results rows, %w", err)
+		}
+
 		err = rows.Close()
 
 		if err != nil {
-			err_ch <- fmt.Errorf("Failed to close results rows for descendants, %w", err)
-			return
+			return fmt.Errorf("Failed to close results rows for descendants, %w", err)
 		}
 
-		spr_results := &spr.SQLiteResults{
+		spr_results = &spr.SQLiteResults{
 			Places: results,
 		}
 
-		results_ch <- spr_results
-	}()
+		return nil
+	})
 
-	var pg_results pagination.Results
-	var spr_results wof_spr.StandardPlacesResults
+	err := g.Wait()
 
-	remaining := 2
-
-	for remaining > 0 {
-		select {
-		case <-done_ch:
-			remaining -= 1
-		case r := <-pg_ch:
-			pg_results = r
-		case r := <-results_ch:
-			spr_results = r
-		case err := <-err_ch:
-			return nil, nil, err
-		}
+	if err != nil {
+		return nil, nil, err
 	}
 
 	return spr_results, pg_results, nil
@@ -228,104 +201,84 @@ func (s *SQLSpelunker) querySearchDo(ctx context.Context, pg_opts pagination.Opt
 		q = fmt.Sprintf("%s LIMIT %d OFFSET %d", q, limit, offset)
 	}
 
-	pg_ch := make(chan pagination.Results, 1)
-	id_ch := make(chan int64)
+	var pg_results pagination.Results
+	str_ids := make([]string, 0)
 
-	done_ch := make(chan bool, 2)
-	err_ch := make(chan error, 2)
+	g, g_ctx := errgroup.WithContext(ctx)
 
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	g.Go(func() error {
 
-	go func() {
-
-		defer func() {
-			done_ch <- true
-		}()
-
-		count, err := s.queryCount(ctx, fmt.Sprintf("%s.id", tables.SEARCH_TABLE_NAME), q, args...)
+		count, err := s.queryCount(g_ctx, fmt.Sprintf("%s.id", tables.SEARCH_TABLE_NAME), q, args...)
 
 		if err != nil {
-			err_ch <- fmt.Errorf("Failed to derive query count, %w", err)
-			return
+			return fmt.Errorf("Failed to derive query count, %w", err)
 		}
 
 		slog.Debug("Pagination", "query", q, "count", count)
 
-		pg_results, err := countable.NewResultsFromCountWithOptions(pg_opts, count)
+		pg_results, err = countable.NewResultsFromCountWithOptions(pg_opts, count)
 
 		if err != nil {
-			err_ch <- fmt.Errorf("Failed to derive pagination results, %w", err)
-			return
+			return fmt.Errorf("Failed to derive pagination results, %w", err)
 		}
 
-		pg_ch <- pg_results
-	}()
+		return nil
+	})
 
-	go func() {
-
-		defer func() {
-			done_ch <- true
-		}()
+	g.Go(func() error {
 
 		slog.Debug("Do search", "q", q, "args", args)
 
-		rows, err := s.db.QueryContext(ctx, q, args...)
+		rows, err := s.db.QueryContext(g_ctx, q, args...)
 
 		if err != nil {
 			slog.Error("Failed to execute search query", "query", q, "error", err)
-			err_ch <- fmt.Errorf("Failed to execute search query, %w", err)
-			return
+			return fmt.Errorf("Failed to execute search query, %w", err)
 		}
 
 		defer rows.Close()
 
 		for rows.Next() {
 
-			if ctx.Err() != nil {
-				break
-			}
-
 			var id int64
 			err := rows.Scan(&id)
 
 			if err != nil {
-				err_ch <- fmt.Errorf("Failed to scan ID, %w", err)
-				return
+				return fmt.Errorf("Failed to scan ID, %w", err)
 			}
 
-			select {
-			case id_ch <- id:
-			case <-ctx.Done():
-				return
-			}
+			str_ids = append(str_ids, strconv.FormatInt(id, 10))
+		}
+
+		err = rows.Err()
+
+		if err != nil {
+			return fmt.Errorf("Failed to iterate search results rows, %w", err)
 		}
 
 		err = rows.Close()
 
 		if err != nil {
-			err_ch <- fmt.Errorf("Failed to close results rows for descendants, %w", err)
-			return
+			return fmt.Errorf("Failed to close results rows for descendants, %w", err)
 		}
-	}()
 
-	var pg_results pagination.Results
-	str_ids := make([]string, 0)
+		return nil
+	})
 
-	remaining := 2
+	err := g.Wait()
 
-	for remaining > 0 {
-		select {
-		case <-done_ch:
-			remaining -= 1
-		case r := <-pg_ch:
-			pg_results = r
-		case id := <-id_ch:
-			str_id := strconv.FormatInt(id, 10)
-			str_ids = append(str_ids, str_id)
-		case err := <-err_ch:
-			return nil, nil, err
+	if err != nil {
+		return nil, nil, err
+	}
+
+	// "IN ()" is a syntax error in MySQL and PostgreSQL
+	if len(str_ids) == 0 {
+
+		spr_results := &spr.SQLiteResults{
+			Places: make([]wof_spr.StandardPlacesResult, 0),
 		}
+
+		return spr_results, pg_results, nil
 	}
 
 	spr_where := fmt.Sprintf("id IN (%s)", strings.Join(str_ids, ","))

@@ -73,6 +73,10 @@ func EnsureGeomCoords(ctx context.Context, feature []byte) ([]byte, error) {
 		return nil, fmt.Errorf("Failed to unmarshal feature, %w", err)
 	}
 
+	if f.Geometry == nil {
+		return nil, wof_properties.MissingProperty(wof_properties.PATH_GEOMETRY)
+	}
+
 	centroid, area := planar.CentroidArea(f.Geometry)
 
 	feature, err = sjson.SetBytes(feature, wof_properties.PATH_GEOM_LATITUDE, centroid.Y())

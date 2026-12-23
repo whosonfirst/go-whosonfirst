@@ -608,7 +608,11 @@ func (spec *WOFPlacetypeSpecification) fetchAncestors(pt *WOFPlacetype, roles []
 
 	for _, id := range pt.Parent {
 
-		parent, _ := spec.GetPlacetypeById(id)
+		parent, err := spec.GetPlacetypeById(id)
+
+		if err != nil {
+			continue
+		}
 
 		role_ok := slices.Contains(roles, parent.Role)
 

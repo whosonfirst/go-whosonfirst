@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"fmt"
 	"net/http"
 
@@ -102,7 +103,7 @@ func SVGHandler(opts *SVGHandlerOptions) (http.Handler, error) {
 		req_sz, err := sanitize.SanitizeString(query_sz, sn_opts)
 
 		if err != nil {
-			http.Error(rsp, err.Error(), status)
+			http.Error(rsp, err.Error(), http.StatusBadRequest)
 			return
 		}
 
@@ -117,13 +118,12 @@ func SVGHandler(opts *SVGHandlerOptions) (http.Handler, error) {
 			return
 		}
 
-		rsp.Header().Set("Content-Type", "application/json")
-		rsp.Header().Set("Content-Type", "image/svg+xml")
+		var buf bytes.Buffer
 
 		opts := svg.NewDefaultOptions()
 		opts.Height = float64(sz_info.MaxHeight)
 		opts.Width = float64(sz_info.MaxWidth)
-		opts.Writer = rsp
+		opts.Writer = &buf
 
 		// to do: support for custom styles:
 		// https://github.com/whosonfirst/go-whosonfirst-browser/v6issues/19
@@ -157,7 +157,16 @@ func SVGHandler(opts *SVGHandlerOptions) (http.Handler, error) {
 			return attrs, nil
 		}
 
-		svg.FeatureToSVG(f, opts)
+		err = svg.FeatureToSVG(f, opts)
+
+		if err != nil {
+			logger.Error("Failed to render SVG", "error", err)
+			http.Error(rsp, "Internal server error", http.StatusInternalServerError)
+			return
+		}
+
+		rsp.Header().Set("Content-Type", "image/svg+xml")
+		rsp.Write(buf.Bytes())
 	}
 
 	h := http.HandlerFunc(fn)

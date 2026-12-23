@@ -33,6 +33,8 @@ type RTreeSpatialDatabase struct {
 	gocache         *gocache.Cache
 	mu              *sync.RWMutex
 	strict          bool
+	// entries lists the R-tree entries for each feature ID, for removal. Guarded by mu.
+	entries map[string][]*RTreeSpatialIndex
 }
 
 // RTreeSpatialIndex is an entry in the R-tree: the bounding box of a single (part of a) feature geometry.
@@ -134,6 +136,7 @@ func NewRTreeSpatialDatabase(ctx context.Context, uri string) (SpatialDatabase, 
 		gocache:         gc,
 		strict:          strict,
 		mu:              mu,
+		entries:         make(map[string][]*RTreeSpatialIndex),
 	}
 
 	return db, nil

@@ -10,6 +10,7 @@ import (
 
 	"github.com/tidwall/gjson"
 	"github.com/whosonfirst/go-whosonfirst/v5/edtf"
+	"github.com/whosonfirst/go-whosonfirst/v5/export"
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/writer"
 	"github.com/whosonfirst/go-writer/v3"
@@ -43,6 +44,12 @@ func main() {
 		log.Fatalf("Failed to create writer for '%s', %v", *writer_uri, err)
 	}
 
+	ex, err := export.NewExporter(ctx, "whosonfirst://")
+
+	if err != nil {
+		log.Fatalf("Failed to create exporter, %v", err)
+	}
+
 	iter, err := iterate.NewIterator(ctx, *iterator_uri)
 
 	if err != nil {
@@ -71,7 +78,7 @@ func main() {
 
 		id := id_rsp.Int()
 
-		changed, body, err := edtf.UpdateBytes(body)
+		changed, new_body, err := edtf.UpdateBytes(body)
 
 		if err != nil {
 			log.Fatalf("Failed to apply EDTF updates to %d, %v", id, err)
@@ -80,7 +87,14 @@ func main() {
 		if !changed {
 			continue
 		}
-		_, err = wof_writer.WriteBytes(ctx, wr, body)
+
+		_, new_body, err = export.ExportEdited(ctx, ex, body, new_body)
+
+		if err != nil {
+			log.Fatalf("Failed to export %d, %v", id, err)
+		}
+
+		_, err = wof_writer.WriteBytes(ctx, wr, new_body)
 
 		if err != nil {
 			log.Fatal(err)

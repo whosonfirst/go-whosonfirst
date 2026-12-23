@@ -28,7 +28,7 @@ func CessateRecordWithTime(ctx context.Context, ex Exporter, t time.Time, old_bo
 		return nil, fmt.Errorf("Failed to assign properties, %w", err)
 	}
 
-	_, new_body, err = ex.Export(ctx, new_body)
+	_, new_body, err = ExportEdited(ctx, ex, old_body, new_body)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to export body, %w", err)

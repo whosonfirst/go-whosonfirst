@@ -60,16 +60,20 @@ func PIPRequestFromSpatialRequest(spatial_req *spatial.PointInPolygonRequest) *q
 // https://github.com/whosonfirst/go-whosonfirst-spatial-pip/blob/main/pip.go
 
 // NewPointInPolygonRequest converts a query.SpatialQuery in to a gRPC PointInPolygonRequest. It returns an error
-// if the query's geometry is not a Point.
+// if the query's geometry is not a Point with orb.Point coordinates.
 func NewPointInPolygonRequest(pip_q *query.SpatialQuery) (*spatial.PointInPolygonRequest, error) {
 
 	geom := pip_q.Geometry
 
-	if geom.Type != "Point" {
+	if geom == nil || geom.Type != "Point" {
 		return nil, fmt.Errorf("Invalid geometry type")
 	}
 
-	pt := geom.Coordinates.(orb.Point)
+	pt, ok := geom.Coordinates.(orb.Point)
+
+	if !ok {
+		return nil, fmt.Errorf("Invalid coordinates type %T", geom.Coordinates)
+	}
 
 	lat32 := float32(pt.Lat())
 	lon32 := float32(pt.Lon())

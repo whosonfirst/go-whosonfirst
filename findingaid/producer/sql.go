@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"sync"
 
+	"github.com/tidwall/gjson"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	"github.com/whosonfirst/go-whosonfirst/v5/findingaid"
 	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/producer/sql"
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
@@ -19,6 +22,8 @@ type SQLProducer struct {
 	engine    string
 	db        *gosql.DB
 	path_repo string
+	// sources maps repository names to their IDs in the "sources" table of this database.
+	sources sync.Map
 }
 
 func init() {
@@ -52,7 +57,7 @@ func NewSQLProducer(ctx context.Context, uri string) (Producer, error) {
 }
 
 // PopulateWithIterator iterates 'iterator_sources' with the iterator for 'iterator_uri', storing each record's ID and
-// repository in the database. Iteration stops (returning nil) at the first alternate geometry file encountered.
+// repository in the database, skipping alternate geometry files. A repository already listed in the database keeps its ID.
 func (p *SQLProducer) PopulateWithIterator(ctx context.Context, iterator_uri string, iterator_sources ...string) error {
 
 	iter, err := iterate.NewIterator(ctx, iterator_uri)
@@ -76,7 +81,7 @@ func (p *SQLProducer) PopulateWithIterator(ctx context.Context, iterator_uri str
 
 		if uri_args.IsAlternate {
 			rec.Body.Close()
-			return nil
+			continue
 		}
 
 		// Get wof:repo
@@ -88,31 +93,11 @@ func (p *SQLProducer) PopulateWithIterator(ctx context.Context, iterator_uri str
 			return fmt.Errorf("Failed to read %s, %w", rec.Path, err)
 		}
 
-		var repo *findingaid.FindingAidRepo
-		var exists bool
-
-		if p.path_repo != "" {
-			repo, exists, err = findingaid.GetRepoWithBytesForPath(ctx, body, p.path_repo)
-		} else {
-			repo, exists, err = findingaid.GetRepoWithBytes(ctx, body)
-		}
+		repo_id, err := p.ensureSource(ctx, body)
 
 		if err != nil {
 			rec.Body.Close()
 			return fmt.Errorf("Failed to retrieve repo for %s, %w", rec.Path, err)
-		}
-
-		repo_id := repo.Id
-		repo_name := repo.Name
-
-		if !exists {
-
-			err = sql.AddToSources(ctx, p.db, repo_name, repo_id)
-
-			if err != nil {
-				rec.Body.Close()
-				return fmt.Errorf("Failed to store %s, %w", repo_name, err)
-			}
 		}
 
 		err = sql.AddToCatalog(ctx, p.db, id, repo_id)
@@ -126,6 +111,64 @@ func (p *SQLProducer) PopulateWithIterator(ctx context.Context, iterator_uri str
 	}
 
 	return nil
+}
+
+// ensureSource returns the ID of the repository named in 'body', making sure it is listed in the "sources" table.
+// A new ID is only created if the database doesn't already have one for that name.
+func (p *SQLProducer) ensureSource(ctx context.Context, body []byte) (int64, error) {
+
+	var repo_name string
+
+	if p.path_repo != "" {
+
+		rsp := gjson.GetBytes(body, p.path_repo)
+
+		if !rsp.Exists() {
+			return 0, fmt.Errorf("Path (%s) does not exist", p.path_repo)
+		}
+
+		repo_name = rsp.String()
+
+	} else {
+
+		name, err := properties.Repo(body)
+
+		if err != nil {
+			return 0, fmt.Errorf("Failed to derive repo, %w", err)
+		}
+
+		repo_name = name
+	}
+
+	if v, ok := p.sources.Load(repo_name); ok {
+		return v.(int64), nil
+	}
+
+	repo_id, exists, err := sql.GetSourceID(ctx, p.db, repo_name)
+
+	if err != nil {
+		return 0, err
+	}
+
+	if !exists {
+
+		repo, _, err := findingaid.GetRepo(ctx, repo_name)
+
+		if err != nil {
+			return 0, err
+		}
+
+		repo_id = repo.Id
+
+		err = sql.AddToSources(ctx, p.db, repo_name, repo_id)
+
+		if err != nil {
+			return 0, err
+		}
+	}
+
+	p.sources.Store(repo_name, repo_id)
+	return repo_id, nil
 }
 
 // Close does nothing and returns nil; the database connection is not closed.

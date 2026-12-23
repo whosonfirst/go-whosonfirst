@@ -11,6 +11,38 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
+func TestReaderIteratorBreak(t *testing.T) {
+
+	ctx := context.Background()
+
+	abs_path, err := filepath.Abs("fixtures/data")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	q := url.Values{}
+	q.Set("reader", "fs://"+abs_path)
+
+	it, err := iterate.NewIterator(ctx, "reader://?"+q.Encode())
+
+	if err != nil {
+		t.Fatalf("Failed to create new iterator, %v", err)
+	}
+
+	path := "102/527/513/102527513.geojson"
+
+	for rec, err := range it.Iterate(ctx, path, path) {
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		rec.Body.Close()
+		break
+	}
+}
+
 func TestReaderIterator(t *testing.T) {
 
 	ctx := context.Background()

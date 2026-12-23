@@ -117,6 +117,7 @@ func (db *RTreeSpatialDatabase) IntersectsWithIterator(ctx context.Context, geom
 				if !yield(nil, err) {
 					break
 				}
+				continue
 			}
 
 			_, exists := seen.Load(r.Id())
@@ -153,6 +154,9 @@ func (r *RTreeSpatialDatabase) getIntersectsByCoord(coord *orb.Point) ([]rtreego
 
 func (r *RTreeSpatialDatabase) getIntersectsByRect(rect *rtreego.Rect) ([]rtreego.Spatial, error) {
 
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
 	results := r.rtree.SearchIntersect(*rect)
 	return results, nil
 }
@@ -164,8 +168,9 @@ func (r *RTreeSpatialDatabase) inflateResults(ctx context.Context, possible []rt
 		seen := make(map[string]bool)
 		mu := new(sync.RWMutex)
 
-		done_ch := make(chan bool)
-		spr_ch := make(chan spr.StandardPlacesResult)
+		// Buffered so that no goroutine blocks if the caller stops iterating early
+		spr_ch := make(chan spr.StandardPlacesResult, len(possible))
+		wg := new(sync.WaitGroup)
 
 		ctx, cancel := context.WithCancel(ctx)
 		defer cancel()
@@ -174,14 +179,10 @@ func (r *RTreeSpatialDatabase) inflateResults(ctx context.Context, possible []rt
 
 			sp := row.(*RTreeSpatialIndex)
 
-			go func(sp *RTreeSpatialIndex) {
+			wg.Go(func() {
 
 				sp_id := sp.Id
 				feature_id := sp.FeatureId
-
-				defer func() {
-					done_ch <- true
-				}()
 
 				select {
 				case <-ctx.Done():
@@ -241,17 +242,17 @@ func (r *RTreeSpatialDatabase) inflateResults(ctx context.Context, possible []rt
 				}
 
 				spr_ch <- s
-			}(sp)
+			})
 		}
 
-		remaining := len(possible)
+		go func() {
+			wg.Wait()
+			close(spr_ch)
+		}()
 
-		for remaining > 0 {
-			select {
-			case <-done_ch:
-				remaining -= 1
-			case s := <-spr_ch:
-				yield(s, nil)
+		for s := range spr_ch {
+			if !yield(s, nil) {
+				return
 			}
 		}
 	}
@@ -264,8 +265,9 @@ func (db *RTreeSpatialDatabase) inflateIntersectsResults(ctx context.Context, po
 		seen := make(map[string]bool)
 		mu := new(sync.RWMutex)
 
-		done_ch := make(chan bool)
-		spr_ch := make(chan spr.StandardPlacesResult)
+		// Buffered so that no goroutine blocks if the caller stops iterating early
+		spr_ch := make(chan spr.StandardPlacesResult, len(possible))
+		wg := new(sync.WaitGroup)
 
 		ctx, cancel := context.WithCancel(ctx)
 		defer cancel()
@@ -274,11 +276,7 @@ func (db *RTreeSpatialDatabase) inflateIntersectsResults(ctx context.Context, po
 
 			sp := row.(*RTreeSpatialIndex)
 
-			go func(sp *RTreeSpatialIndex) {
-
-				defer func() {
-					done_ch <- true
-				}()
+			wg.Go(func() {
 
 				sp_id := sp.Id
 				feature_id := sp.FeatureId
@@ -347,17 +345,17 @@ func (db *RTreeSpatialDatabase) inflateIntersectsResults(ctx context.Context, po
 				}
 
 				spr_ch <- s
-			}(sp)
+			})
 		}
 
-		remaining := len(possible)
+		go func() {
+			wg.Wait()
+			close(spr_ch)
+		}()
 
-		for remaining > 0 {
-			select {
-			case <-done_ch:
-				remaining -= 1
-			case s := <-spr_ch:
-				yield(s, nil)
+		for s := range spr_ch {
+			if !yield(s, nil) {
+				return
 			}
 		}
 	}

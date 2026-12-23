@@ -267,7 +267,13 @@ func URIForNullIsland(uri string, filters []spelunker.Filter, facets []spelunker
 
 func uriWithFilters(uri string, filters []spelunker.Filter, facets []spelunker.Facet) string {
 
-	u, _ := url.Parse(uri)
+	u, err := url.Parse(uri)
+
+	if err != nil {
+		slog.Error("Failed to parse URI", "uri", uri, "error", err)
+		return "#"
+	}
+
 	q := u.Query()
 
 	for _, f := range filters {
@@ -284,8 +290,11 @@ func uriWithFilters(uri string, filters []spelunker.Filter, facets []spelunker.F
 	return u.String()
 }
 
+// replaceAll replaces 'pattern' in 'input' with 'value', escaped as (part of) a URL path segment.
 func replaceAll(input string, pattern string, value any) string {
-	str_value := fmt.Sprintf("%v", value)
+	str_value := url.PathEscape(fmt.Sprintf("%v", value))
+	// "*" is the wildcard in concordance URIs and is valid unescaped
+	str_value = strings.ReplaceAll(str_value, "%2A", "*")
 	return strings.Replace(input, pattern, str_value, -1)
 }
 

@@ -8,7 +8,54 @@ import (
 	"testing"
 
 	"github.com/whosonfirst/go-whosonfirst/v5/spr"
+	spr_sqlite "github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite"
 )
+
+// Alt records and unparseable dates have a nil inception.
+func TestSortByInceptionNil(t *testing.T) {
+
+	ctx := context.Background()
+
+	alt, err := spr.WhosOnFirstAltSPR([]byte(`{"type":"Feature","properties":{"wof:id":1,"src:alt_label":"test","wof:repo":"test","src:geom":"test"},"geometry":{"type":"Point","coordinates":[0,0]}}`))
+
+	if err != nil {
+		t.Fatalf("Failed to create alt SPR, %v", err)
+	}
+
+	results := []spr.StandardPlacesResult{
+		alt,
+		&spr_sqlite.SQLiteStandardPlacesResult{WOFId: "2", EDTFInception: "not a date"},
+		&spr_sqlite.SQLiteStandardPlacesResult{WOFId: "3", EDTFInception: "2000-01-01"},
+		&spr_sqlite.SQLiteStandardPlacesResult{WOFId: "4", EDTFInception: "1900-01-01"},
+	}
+
+	sorter, err := NewSorter(ctx, "inception://")
+
+	if err != nil {
+		t.Fatalf("Failed to create inception sorter, %v", err)
+	}
+
+	nm_sorter, err := NewSorter(ctx, "name://")
+
+	if err != nil {
+		t.Fatalf("Failed to create name sorter, %v", err)
+	}
+
+	for _, follow_on := range [][]Sorter{nil, {nm_sorter}} {
+
+		rsp, err := sorter.Sort(ctx, &testableStandardPlacesResults{results: results}, follow_on...)
+
+		if err != nil {
+			t.Fatalf("Failed to sort, %v", err)
+		}
+
+		sorted := rsp.Results()
+
+		if len(sorted) != 4 || sorted[0].Id() != "4" || sorted[1].Id() != "3" {
+			t.Fatalf("Unexpected results, %v", sorted)
+		}
+	}
+}
 
 func TestSortByInception(t *testing.T) {
 

@@ -28,6 +28,27 @@ func TestGraphPlacetypes(t *testing.T) {
 	}
 }
 
+func TestAncestorsUnknownParent(t *testing.T) {
+
+	spec, err := NewWOFPlacetypeSpecification([]byte(`{"1":{"id":1,"name":"planet","role":"common","parent":[]},"2":{"id":2,"name":"test","role":"common","parent":[999,1]}}`))
+
+	if err != nil {
+		t.Fatalf("Failed to create specification, %v", err)
+	}
+
+	pt, err := spec.GetPlacetypeByName("test")
+
+	if err != nil {
+		t.Fatalf("Failed to get placetype, %v", err)
+	}
+
+	ancestors := spec.AncestorsForRoles(pt, []string{"common"})
+
+	if len(ancestors) != 1 || ancestors[0].Name != "planet" {
+		t.Fatalf("Unexpected ancestors, %v", ancestors)
+	}
+}
+
 func TestParentsForRoles(t *testing.T) {
 
 	spec, err := DefaultWOFPlacetypeSpecification()

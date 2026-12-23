@@ -45,6 +45,12 @@ func (s *SQLSpelunker) GetPlacetypes(ctx context.Context) (*spelunker.Faceting, 
 		facet_counts = append(facet_counts, f)
 	}
 
+	err = rows.Err()
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to iterate results rows, %w", err)
+	}
+
 	err = rows.Close()
 
 	if err != nil {

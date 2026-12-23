@@ -65,6 +65,8 @@ func (it *FSIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*Re
 
 		var walk_func func(path string, d fs.DirEntry, err error) error
 
+		stopped := false
+
 		walk_func = func(path string, d fs.DirEntry, err error) error {
 
 			if err != nil {
@@ -80,7 +82,8 @@ func (it *FSIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*Re
 			if err != nil {
 
 				if !yield(nil, fmt.Errorf("Failed to open %s for reading, %w", path, err)) {
-					return err
+					stopped = true
+					return fs.SkipAll
 				}
 
 				return nil
@@ -90,7 +93,8 @@ func (it *FSIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*Re
 
 			if err != nil {
 				if !yield(nil, fmt.Errorf("Failed to create ReadSeekCloser for %s, %w", path, err)) {
-					return err
+					stopped = true
+					return fs.SkipAll
 				}
 
 				return nil
@@ -103,7 +107,8 @@ func (it *FSIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*Re
 				if err != nil {
 					rsc.Close()
 					if !yield(nil, fmt.Errorf("Failed to apply filters for '%s', %w", path, err)) {
-						return err
+						stopped = true
+						return fs.SkipAll
 					}
 
 					return nil
@@ -116,7 +121,10 @@ func (it *FSIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*Re
 			}
 
 			rec := NewRecord(path, rsc)
-			yield(rec, nil)
+			if !yield(rec, nil) {
+				stopped = true
+				return fs.SkipAll
+			}
 
 			return nil
 		}
@@ -130,6 +138,10 @@ func (it *FSIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*Re
 
 			if err != nil {
 				logger.Error("Failed to walk filesystem", "error", err)
+				return
+			}
+
+			if stopped {
 				return
 			}
 		}

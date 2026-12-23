@@ -49,6 +49,12 @@ func (s *SQLSpelunker) GetConcordances(ctx context.Context) (*spelunker.Faceting
 		facet_counts = append(facet_counts, f)
 	}
 
+	err = rows.Err()
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to iterate results rows, %w", err)
+	}
+
 	err = rows.Close()
 
 	if err != nil {
@@ -185,10 +191,26 @@ func (s *SQLSpelunker) HasConcordance(ctx context.Context, pg_opts pagination.Op
 		qms = append(qms, "?")
 	}
 
+	err = rows.Err()
+
+	if err != nil {
+		return nil, nil, fmt.Errorf("Failed to iterate results rows, %w", err)
+	}
+
 	err = rows.Close()
 
 	if err != nil {
 		return nil, nil, fmt.Errorf("Failed to close results rows, %w", err)
+	}
+
+	// The requested page may be past the last result, and "IN ()" is not portable SQL
+	if len(ids) == 0 {
+
+		spr_results := &spr.SQLiteResults{
+			Places: make([]wof_spr.StandardPlacesResult, 0),
+		}
+
+		return spr_results, pg_results, nil
 	}
 
 	spr_where := []string{
@@ -294,6 +316,12 @@ func (s *SQLSpelunker) HasConcordanceFaceted(ctx context.Context, namespace stri
 			}
 
 			facet_counts = append(facet_counts, fc)
+		}
+
+		err = rows.Err()
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to iterate results rows, %w", err)
 		}
 
 		faceting := &spelunker.Faceting{

@@ -171,13 +171,7 @@ func TestRTreeSpatialDatabasePointInPolygon(t *testing.T) {
 	}
 }
 
-// This is known to fail until we keep a local lookup table of all the bounding boxes associated
-// with a feature is created. The way we're doing things in database.RemoveFeature using a comparator
-// doesn't actually work...
-
 func TestRTreeSpatialDatabaseRemoveFeature(t *testing.T) {
-
-	t.Skip()
 
 	ctx := context.Background()
 
@@ -195,7 +189,7 @@ func TestRTreeSpatialDatabaseRemoveFeature(t *testing.T) {
 	lat := 46.852675
 	lon := -71.330873
 
-	test_data := fmt.Sprintf("fixtures/%d.geojson", id)
+	test_data := fmt.Sprintf("../sqlite/fixtures/%d.geojson", id)
 
 	fh, err := os.Open(test_data)
 

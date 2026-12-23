@@ -28,7 +28,7 @@ func NewStdoutProducer(ctx context.Context, uri string) (Producer, error) {
 }
 
 // PopulateWithIterator iterates 'iterator_sources' with the iterator for 'iterator_uri' and prints an "{id} {repo}" line
-// for each record. Iteration stops (returning nil) at the first alternate geometry file encountered.
+// for each record, skipping alternate geometry files.
 func (p *StdoutProducer) PopulateWithIterator(ctx context.Context, iterator_uri string, iterator_sources ...string) error {
 
 	iter, err := iterate.NewIterator(ctx, iterator_uri)
@@ -54,7 +54,7 @@ func (p *StdoutProducer) PopulateWithIterator(ctx context.Context, iterator_uri 
 
 		if uri_args.IsAlternate {
 			rec.Body.Close()
-			return nil
+			continue
 		}
 
 		// Get wof:repo

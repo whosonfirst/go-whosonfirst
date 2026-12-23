@@ -15,6 +15,7 @@ import (
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/plumbing/storer"
 	"github.com/go-git/go-git/v5/storage/memory"
 	"github.com/whosonfirst/go-ioutil"
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
@@ -228,6 +229,8 @@ func (it *GitIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*i
 				continue
 			}
 
+			stopped := false
+
 			err = tree.Files().ForEach(func(f *object.File) error {
 
 				logger := slog.Default()
@@ -288,13 +291,21 @@ func (it *GitIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*i
 
 				rec := iterate.NewRecord(f.Name, rsc)
 
-				yield(rec, nil)
+				if !yield(rec, nil) {
+					stopped = true
+					return storer.ErrStop
+				}
+
 				return nil
 			})
 
 			if err != nil {
 				logger.Error("Failed to iterate tree", "error", err)
 				yield(nil, err)
+				return
+			}
+
+			if stopped {
 				return
 			}
 

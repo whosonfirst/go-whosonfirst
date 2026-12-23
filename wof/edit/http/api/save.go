@@ -93,7 +93,15 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 
 		logger.Info("Record has changed")
 
-		_, new_body, err := export.Export(ctx, body)
+		ex, err := export.NewExporter(ctx, "whosonfirst://")
+
+		if err != nil {
+			logger.Error("Failed to create exporter", "error", err)
+			http.Error(rsp, "Internal server error", http.StatusInternalServerError)
+			return
+		}
+
+		_, new_body, err := export.ExportEdited(ctx, ex, old_body, body)
 
 		if err != nil {
 			logger.Error("Failed to export body", "error", err)

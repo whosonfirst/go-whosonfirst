@@ -69,6 +69,12 @@ func (s *SQLSpelunker) facetWithQuery(ctx context.Context, q string, args ...any
 		counts = append(counts, f)
 	}
 
+	err = rows.Err()
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to iterate results rows for facets, %w", err)
+	}
+
 	err = rows.Close()
 
 	if err != nil {

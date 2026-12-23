@@ -12,9 +12,9 @@ Usage:
   -superseded-by-id -1
     	The ID to supersede each record with. If -1 then this flag will be ignored. (default -1)
   -superseded-by-reader-uri -1
-    	A valid whosonfirst/go-reader URI used to load records that are doing the superseding. Required if -superseding-id is not -1. (default "null://")
+    	A valid whosonfirst/go-reader URI used to load records that are doing the superseding. Required if -superseded-by-id is not -1.
   -superseded-by-writer-uri -1
-    	A valid whosonfirst/go-writer URI used to update records that are doing the superseding. Required if -superseding-id is not -1. (default "null://")
+    	A valid whosonfirst/go-writer URI used to update records that are doing the superseding. Required if -superseded-by-id is not -1.
 ```
 
 ### Examplea
@@ -32,8 +32,8 @@ That being the case by the time a document URI is resolved at the command layer 
 Hence the `-superseded-byreader-uri` and `-superseded-by-writer-uri` flags. There are expected to be valid [whosonfirst/go-reader.Reader](https://github.com/whosonfirst/go-reader) and [whosonfirst/go-writer.Writer](https://github.com/whosonfirst/go-writer) URIs. For example:
 
 ```
-$> wof supersede \
-	-supereded-by-id 1947304165 \
+$> wof deprecate \
+	-superseded-by-id 1947304165 \
 	-superseded-by-reader-uri repo:///usr/local/data/sfomuseum-data-publicart \
 	-superseded-by-writer-uri repo:///usr/local/data/sfomuseum-data-publicart \
 	1377455275

@@ -27,11 +27,13 @@ func (s byInception) Less(i, j int) bool {
 	i_inception := s[i].Inception()
 	j_inception := s[j].Inception()
 
-	if i_inception.String() == "" {
+	// Inception is nil for alt records and unparseable dates
+
+	if i_inception == nil || i_inception.String() == "" {
 		return false
 	}
 
-	if j_inception.String() == "" {
+	if j_inception == nil || j_inception.String() == "" {
 		return true
 	}
 
@@ -71,7 +73,14 @@ func (s *InceptionSorter) Sort(ctx context.Context, results spr.StandardPlacesRe
 		// TBD apply a formatting or degree-of-granularity rule to s.Inception() ?
 
 		key_func := func(ctx context.Context, s spr.StandardPlacesResult) (string, error) {
-			return s.Inception().String(), nil
+
+			d := s.Inception()
+
+			if d == nil {
+				return "", nil
+			}
+
+			return d.String(), nil
 		}
 
 		final, err := ApplyFollowOnSorters(ctx, to_sort, key_func, follow_on_sorters...)

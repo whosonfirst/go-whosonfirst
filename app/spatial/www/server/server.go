@@ -159,7 +159,7 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		return fmt.Errorf("failed to create point-in-polygon maptile handler because %s", err)
 	}
 
-	api_pip_handler = authenticator.WrapHandler(api_pip_handler)
+	api_piptile_handler = authenticator.WrapHandler(api_piptile_handler)
 
 	if opts.EnableCORS {
 		api_piptile_handler = cors_wrapper.Handler(api_piptile_handler)

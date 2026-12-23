@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/sfomuseum/go-csvdict/v2"
 	"github.com/whosonfirst/go-whosonfirst/v5/findingaid"
@@ -27,6 +28,8 @@ type CSVProducer struct {
 	catalog_writer   io.WriteCloser
 	sources_writer   io.WriteCloser
 	path_repo        string
+	// sources records the repository names already written to the sources file.
+	sources sync.Map
 }
 
 func init() {
@@ -121,12 +124,11 @@ func (p *CSVProducer) PopulateWithIterator(ctx context.Context, iterator_uri str
 		}
 
 		var repo *findingaid.FindingAidRepo
-		var exists bool
 
 		if p.path_repo != "" {
-			repo, exists, err = findingaid.GetRepoWithBytesForPath(ctx, body, p.path_repo)
+			repo, _, err = findingaid.GetRepoWithBytesForPath(ctx, body, p.path_repo)
 		} else {
-			repo, exists, err = findingaid.GetRepoWithBytes(ctx, body)
+			repo, _, err = findingaid.GetRepoWithBytes(ctx, body)
 		}
 
 		if err != nil {
@@ -134,7 +136,7 @@ func (p *CSVProducer) PopulateWithIterator(ctx context.Context, iterator_uri str
 			return fmt.Errorf("Failed to retrieve repo for %s, %w", rec.Path, err)
 		}
 
-		if !exists {
+		if _, written := p.sources.LoadOrStore(repo.Name, true); !written {
 
 			row := map[string]string{
 				"id":   strconv.FormatInt(repo.Id, 10),

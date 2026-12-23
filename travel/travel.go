@@ -141,13 +141,13 @@ func (t *Traveler) TravelFeature(ctx context.Context, f []byte) error {
 
 	opts := t.Options
 
-	t.mu.RLock()
-
 	id, err := properties.Id(f)
 
 	if err != nil {
 		return fmt.Errorf("Failed to derive ID for %d, %w", id, err)
 	}
+
+	t.mu.RLock()
 
 	visits, visited := t.travelog[id]
 

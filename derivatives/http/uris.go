@@ -35,6 +35,11 @@ func (u *URIs) ApplyPrefix(prefix string) error {
 	for i := 0; i < val.NumField(); i++ {
 
 		field := val.Field(i)
+
+		if field.Kind() != reflect.String {
+			continue
+		}
+
 		v := field.String()
 
 		if v == "" {
@@ -49,6 +54,13 @@ func (u *URIs) ApplyPrefix(prefix string) error {
 
 		if err != nil {
 			return fmt.Errorf("Failed to assign prefix to %s, %w", v, err)
+		}
+
+		// JoinPath escapes the braces in placeholders like "{id}"
+		new_v, err = url.PathUnescape(new_v)
+
+		if err != nil {
+			return fmt.Errorf("Failed to unescape %s, %w", new_v, err)
 		}
 
 		reflect.ValueOf(u).Elem().Field(i).SetString(new_v)

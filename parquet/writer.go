@@ -2,14 +2,42 @@ package parquet
 
 import (
 	"context"
+	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 
 	sfom_parquet "github.com/sfomuseum/go-parquet"
 )
 
 // NewWriter returns a new Parquet writer for Records, writing to 'uri'.
 func NewWriter(ctx context.Context, uri string) (*sfom_parquet.ParquetWriter[*Record], error) {
-	return sfom_parquet.NewWriter[*Record](ctx, uri)
+	return NewGenericWriter[*Record](ctx, uri)
+}
+
+// NewGenericWriter returns a new Parquet writer for rows of type T, writing to 'uri' which is a local file path,
+// "-" (STDOUT) or "/dev/null". An existing file is truncated.
+func NewGenericWriter[T any](ctx context.Context, uri string) (*sfom_parquet.ParquetWriter[T], error) {
+
+	switch uri {
+	case "-", "/dev/null":
+		return sfom_parquet.NewWriter[T](ctx, uri)
+	}
+
+	abs_path, err := filepath.Abs(uri)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to derive absolute path for %s, %w", uri, err)
+	}
+
+	// sfom_parquet.NewWriter doesn't truncate, which would leave stale data after the new footer.
+	wr, err := os.OpenFile(abs_path, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to open %s for writing, %w", uri, err)
+	}
+
+	return sfom_parquet.NewWriterWithIoWriteCloser[T](ctx, wr)
 }
 
 // WriteFromReader converts the GeoJSON feature in 'r' to a Record and writes it with 'pw', returning the

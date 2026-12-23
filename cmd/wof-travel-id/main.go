@@ -21,7 +21,7 @@ import (
 func main() {
 
 	var sources multi.MultiString
-	flag.Var(&sources, "source", "One or more valid whosonfirst/go-reader URIs to use to read WOF ID data, which may or may not be part of the sources to graph. This is work in progress.")
+	flag.Var(&sources, "source", "(Required) One or more valid whosonfirst/go-reader URIs to use to read WOF ID data, which may or may not be part of the sources to graph. This is work in progress.")
 
 	parent_id := flag.Bool("parent", false, "Travel the parent ID of each ID specified.")
 	supersedes := flag.Bool("supersedes", false, "Travel records that are superseded by each ID specified.")
@@ -44,6 +44,10 @@ func main() {
 	}
 
 	flag.Parse()
+
+	if len(sources) == 0 {
+		log.Fatal("At least one -source reader URI is required")
+	}
 
 	to_travel := flag.Args()
 

@@ -231,25 +231,14 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 			return err
 		}
 
-		uri_wr, err := root.OpenFile(fname, os.O_RDWR|os.O_CREATE, 0644)
+		defer uri_r.Close()
+
+		err = copyToRoot(root, uri_map, fname, uri, uri_r)
 
 		if err != nil {
-			return fmt.Errorf("Failed to open %s in root, %w", fname, err)
+			return err
 		}
 
-		_, err = io.Copy(uri_wr, uri_r)
-
-		if err != nil {
-			return fmt.Errorf("Failed to copy %s to root, %w", uri, err)
-		}
-
-		err = uri_wr.Close()
-
-		if err != nil {
-			return fmt.Errorf("Failed to close %s after writing, %w", uri, err)
-		}
-
-		uri_map.Store(fname, uri)
 		logger.Debug("Copy record to tmpdir root", "uri", uri, "fname", fname)
 		return nil
 	}
@@ -320,4 +309,36 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	}
 
 	return show.RunWithOptions(ctx, show_opts)
+}
+
+// copyToRoot copies the body of the record read from r in to fname in root and records its source URI in uri_map.
+// It is an error for two different source URIs to map to the same filename.
+func copyToRoot(root *os.Root, uri_map *sync.Map, fname string, uri string, r io.Reader) error {
+
+	v, exists := uri_map.LoadOrStore(fname, uri)
+
+	if exists && v.(string) != uri {
+		return fmt.Errorf("Unable to edit %s and %s at the same time because both are named %s", v.(string), uri, fname)
+	}
+
+	wr, err := root.OpenFile(fname, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
+
+	if err != nil {
+		return fmt.Errorf("Failed to open %s in root, %w", fname, err)
+	}
+
+	_, err = io.Copy(wr, r)
+
+	if err != nil {
+		wr.Close()
+		return fmt.Errorf("Failed to copy %s to root, %w", uri, err)
+	}
+
+	err = wr.Close()
+
+	if err != nil {
+		return fmt.Errorf("Failed to close %s after writing, %w", uri, err)
+	}
+
+	return nil
 }

@@ -262,7 +262,7 @@ func (c *EnsurePropertyCommand) Run(ctx context.Context, args []string) error {
 			continue
 		}
 
-		_, new_body, err = ex.Export(ctx, new_body)
+		_, new_body, err = export.ExportEdited(ctx, ex, body, new_body)
 
 		if err != nil {
 			logger.Error("Failed to export updated record", "error", err)

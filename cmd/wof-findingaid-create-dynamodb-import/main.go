@@ -186,9 +186,21 @@ func main() {
 			log.Fatal(err)
 		case row := <-row_ch:
 			mu.Lock()
-			csv_wr.WriteRow(row)
+			err := csv_wr.WriteRow(row)
 			mu.Unlock()
+
+			if err != nil {
+				log.Fatalf("Failed to write CSV row, %v", err)
+			}
 		}
+	}
+
+	csv_wr.Flush()
+
+	err = csv_wr.Error()
+
+	if err != nil {
+		log.Fatalf("Failed to flush CSV writer, %v", err)
 	}
 
 }

@@ -38,7 +38,11 @@ whosonfirst.spelunker.leaflet.handlers = (function(){
 				label_args.pane = layer_args.tooltips_pane;
 			    }
 			    
-			    var t = m.bindTooltip(label, label_args);
+			    // bindTooltip renders strings as HTML
+			    var el = document.createElement("span");
+			    el.textContent = label;
+
+			    var t = m.bindTooltip(el, label_args);
 
 			    if (href){
 				

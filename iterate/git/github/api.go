@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -252,13 +253,19 @@ func (it *GitHubAPIIterator) walkDirectoryContentsConcurrently(ctx context.Conte
 		ctx, cancel := context.WithCancel(ctx)
 		defer cancel()
 
-		done_ch := make(chan bool)
+		done_ch := make(chan bool, len(contents))
 		err_ch := make(chan error)
 		rec_ch := make(chan *iterate.Record)
 
+		var workers sync.WaitGroup
+
+		// Deferred calls run in reverse order: cancel the workers, then wait for them
+		defer workers.Wait()
+		defer cancel()
+
 		for _, e := range contents {
 
-			go func(e *github.RepositoryContent) {
+			workers.Go(func() {
 
 				defer func() {
 					done_ch <- true
@@ -266,20 +273,25 @@ func (it *GitHubAPIIterator) walkDirectoryContentsConcurrently(ctx context.Conte
 
 				for rec, err := range it.Iterate(ctx, *e.Path) {
 
-					select {
-					case <-ctx.Done():
-						break
-					default:
-
-						if err != nil {
-							err_ch <- err
-						} else {
-							rec_ch <- rec
+					if err != nil {
+						select {
+						case err_ch <- err:
+							continue
+						case <-ctx.Done():
+							return
 						}
 					}
-				}
 
-			}(e)
+					select {
+					case rec_ch <- rec:
+					case <-ctx.Done():
+						if rec != nil {
+							rec.Body.Close()
+						}
+						return
+					}
+				}
+			})
 		}
 
 		remaining := len(contents)
@@ -299,6 +311,10 @@ func (it *GitHubAPIIterator) walkDirectoryContentsConcurrently(ctx context.Conte
 			}
 		}
 
+		// Workers abandon their records when the context is cancelled
+		if err := ctx.Err(); err != nil {
+			yield(nil, err)
+		}
 	}
 }
 

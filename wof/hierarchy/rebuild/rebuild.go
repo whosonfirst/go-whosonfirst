@@ -122,7 +122,7 @@ func (c *RebuildHierarchyCommand) Run(ctx context.Context, args []string) error 
 
 			if parent_id < 0 {
 				logger.Warn("Record has special-case parent ID, skipping. Please run again with one or more -parent-id flags", "parent id", parent_id)
-				return nil
+				continue
 			}
 
 			with_parents = []int64{parent_id}
@@ -161,12 +161,17 @@ func (c *RebuildHierarchyCommand) Run(ctx context.Context, args []string) error 
 
 		has_changes, new_body, err := export.AssignPropertiesIfChanged(ctx, body, updates)
 
-		if !has_changes {
-			logger.Debug("No changes after update")
-			return nil
+		if err != nil {
+			logger.Error("Failed to assign hierarchies", "error", err)
+			return err
 		}
 
-		_, new_body, err = ex.Export(ctx, new_body)
+		if !has_changes {
+			logger.Debug("No changes after update")
+			continue
+		}
+
+		_, new_body, err = export.ExportEdited(ctx, ex, body, new_body)
 
 		if err != nil {
 			logger.Error("Failed to export updated record", "error", err)

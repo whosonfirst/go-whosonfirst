@@ -82,6 +82,54 @@ func Export(ctx context.Context, feature []byte) (bool, []byte, error) {
 	return true, new_feature, nil
 }
 
+// ExportEdited exports 'new_feature', an edited version of 'old_feature', using ex. Use it in preference to [Export]
+// whenever the previous version of a record is available: [Export] only sees the edited record, so if that is already
+// correctly formatted and complete it is reported as unchanged and wof:lastmodified is not updated. If the two records
+// differ (see [HasChanges]) the result always has updated timestamps and has been validated. It returns a boolean value
+// indicating whether the returned record was changed.
+func ExportEdited(ctx context.Context, ex Exporter, old_feature []byte, new_feature []byte) (bool, []byte, error) {
+
+	edited, err := HasChanges(ctx, old_feature, new_feature)
+
+	if err != nil {
+		return false, nil, fmt.Errorf("Failed to determine whether feature has changes, %w", err)
+	}
+
+	exported, body, err := ex.Export(ctx, new_feature)
+
+	if err != nil {
+		return exported, nil, err
+	}
+
+	if exported || !edited {
+		return exported, body, nil
+	}
+
+	body, err = PrepareTimestamps(ctx, body)
+
+	if err != nil {
+		return true, nil, fmt.Errorf("Failed to prepare record, %w", err)
+	}
+
+	if alt.IsAlt(body) {
+		err = validate.ValidateAlt(body)
+	} else {
+		err = validate.Validate(body)
+	}
+
+	if err != nil {
+		return true, nil, fmt.Errorf("Failed to validate record, %w", err)
+	}
+
+	body, err = format.FormatBytes(body)
+
+	if err != nil {
+		return true, nil, fmt.Errorf("Failed to format record, %w", err)
+	}
+
+	return true, body, nil
+}
+
 // WriteExportIfChanged calls [Export] and writes the resulting bytes to wr only if the feature changed. It reports whether the feature changed, even if writing fails.
 func WriteExportIfChanged(ctx context.Context, feature []byte, wr io.Writer) (bool, error) {
 

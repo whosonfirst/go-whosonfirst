@@ -77,9 +77,7 @@ func (db *PMTilesSpatialDatabase) PointInPolygonWithIterator(ctx context.Context
 		}()
 
 		for r, err := range spatial_db.PointInPolygonWithIterator(ctx, coord, filters...) {
-			yield(r, err)
-
-			if err != nil {
+			if !yield(r, err) || err != nil {
 				break
 			}
 		}
@@ -121,6 +119,7 @@ func (db *PMTilesSpatialDatabase) IntersectsWithIterator(ctx context.Context, ge
 		}
 
 		wg := new(sync.WaitGroup)
+		defer wg.Wait()
 
 		for id, id_features := range features {
 
@@ -216,11 +215,11 @@ func (db *PMTilesSpatialDatabase) IntersectsWithIterator(ctx context.Context, ge
 					}(enc_f)
 				}
 
-				yield(s, nil)
+				if !yield(s, nil) {
+					return
+				}
 			}
 		}
-
-		wg.Wait()
 	}
 }
 
@@ -536,24 +535,24 @@ func (db *PMTilesSpatialDatabase) featuresFromTilesForGeom(ctx context.Context, 
 
 	mu := new(sync.RWMutex)
 
-	done_ch := make(chan bool)
-	err_ch := make(chan error)
+	// Each goroutine sends exactly one value; buffered so that none block if we return on the first error
+	rsp_ch := make(chan error, len(tiles))
 
 	for t, _ := range tiles {
 
 		go func(t maptile.Tile) {
 
-			defer func() {
-				done_ch <- true
-			}()
-
 			features, err := db.featuresForTile(ctx, t)
 
 			if err != nil {
 				slog.Error("Failed to derive features for tile", "error", err)
-				err_ch <- err
+				rsp_ch <- err
 				return
 			}
+
+			defer func() {
+				rsp_ch <- nil
+			}()
 
 			seen := new(sync.Map)
 
@@ -593,13 +592,11 @@ func (db *PMTilesSpatialDatabase) featuresFromTilesForGeom(ctx context.Context, 
 
 	}
 
-	remaining := len(tiles)
+	for range len(tiles) {
 
-	for remaining > 0 {
-		select {
-		case <-done_ch:
-			remaining -= 1
-		case err := <-err_ch:
+		err := <-rsp_ch
+
+		if err != nil {
 			return nil, err
 		}
 	}

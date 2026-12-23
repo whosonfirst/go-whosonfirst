@@ -20,6 +20,7 @@ import (
 	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
 	spr "github.com/whosonfirst/go-whosonfirst/v5/spr/sqlite"
 	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
+	"golang.org/x/sync/errgroup"
 )
 
 // GetDescendants retrieves all the Who's On First record that are a descendant of a specific Who's On First ID in a SQLSpelunker database.
@@ -40,31 +41,21 @@ func (s *SQLSpelunker) GetDescendants(ctx context.Context, pg_opts pagination.Op
 		q = fmt.Sprintf("%s LIMIT %d OFFSET %d", q, limit, offset)
 	}
 
-	pg_ch := make(chan pagination.Results)
-	results_ch := make(chan wof_spr.StandardPlacesResults)
+	var pg_results pagination.Results
+	var spr_results wof_spr.StandardPlacesResults
 
-	done_ch := make(chan bool)
-	err_ch := make(chan error)
+	g, ctx := errgroup.WithContext(ctx)
 
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	go func() {
-
-		defer func() {
-			done_ch <- true
-		}()
+	g.Go(func() error {
 
 		count_q := s.descendantsQueryCountStatement(ctx, q_where)
 
 		count, err := s.queryCount(ctx, fmt.Sprintf("%s.id", tables.SPR_TABLE_NAME), count_q, q_args...)
 
 		if err != nil {
-			err_ch <- fmt.Errorf("Failed to derive query count, %w", err)
-			return
+			return fmt.Errorf("Failed to derive query count, %w", err)
 		}
 
-		var pg_results pagination.Results
 		var pg_err error
 
 		if pg_opts != nil {
@@ -74,77 +65,58 @@ func (s *SQLSpelunker) GetDescendants(ctx context.Context, pg_opts pagination.Op
 		}
 
 		if pg_err != nil {
-			err_ch <- fmt.Errorf("Failed to derive pagination results, %w", pg_err)
-			return
+			return fmt.Errorf("Failed to derive pagination results, %w", pg_err)
 		}
 
-		pg_ch <- pg_results
-	}()
+		return nil
+	})
 
-	go func() {
-
-		defer func() {
-			done_ch <- true
-		}()
+	g.Go(func() error {
 
 		rows, err := s.db.QueryContext(ctx, q, q_args...)
 
 		if err != nil {
-			err_ch <- fmt.Errorf("Failed to query where '%s', %w", q, err)
-			return
+			return fmt.Errorf("Failed to query where '%s', %w", q, err)
 		}
+
+		defer rows.Close()
 
 		results := make([]wof_spr.StandardPlacesResult, 0)
 
 		for rows.Next() {
 
-			select {
-			case <-ctx.Done():
-				break
-			default:
-				// pass
-			}
-
 			spr_row, err := spr.RetrieveSPRWithRows(ctx, rows)
 
 			if err != nil {
-				err_ch <- fmt.Errorf("Failed to derive SPR from row, %w", err)
-				return
+				return fmt.Errorf("Failed to derive SPR from row, %w", err)
 			}
 
 			results = append(results, spr_row)
 		}
 
+		err = rows.Err()
+
+		if err != nil {
+			return fmt.Errorf("Failed to iterate results rows for descendants, %w", err)
+		}
+
 		err = rows.Close()
 
 		if err != nil {
-			err_ch <- fmt.Errorf("Failed to close results rows for descendants, %w", err)
-			return
+			return fmt.Errorf("Failed to close results rows for descendants, %w", err)
 		}
 
-		spr_results := &spr.SQLiteResults{
+		spr_results = &spr.SQLiteResults{
 			Places: results,
 		}
 
-		results_ch <- spr_results
-	}()
+		return nil
+	})
 
-	var pg_results pagination.Results
-	var spr_results wof_spr.StandardPlacesResults
+	err = g.Wait()
 
-	remaining := 2
-
-	for remaining > 0 {
-		select {
-		case <-done_ch:
-			remaining -= 1
-		case r := <-pg_ch:
-			pg_results = r
-		case r := <-results_ch:
-			spr_results = r
-		case err := <-err_ch:
-			return nil, nil, err
-		}
+	if err != nil {
+		return nil, nil, err
 	}
 
 	return spr_results, pg_results, nil

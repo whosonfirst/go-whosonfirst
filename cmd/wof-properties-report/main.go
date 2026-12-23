@@ -43,7 +43,7 @@ func main() {
 	if report == "" {
 		wr = os.Stdout
 	} else {
-		f_wr, err := os.OpenFile(report, os.O_RDWR|os.O_CREATE, 0644)
+		f_wr, err := os.OpenFile(report, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
 
 		if err != nil {
 			log.Fatal(err)

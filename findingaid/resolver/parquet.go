@@ -35,9 +35,14 @@ func NewParquetResolver(ctx context.Context, uri string) (Resolver, error) {
 
 	reader, sz, err := sfom_parquet.OpenURI(u.Path)
 
+	if err != nil {
+		return nil, fmt.Errorf("Failed to open %s, %w", u.Path, err)
+	}
+
 	pf, err := parquet.OpenFile(reader, sz)
 
 	if err != nil {
+		reader.Close()
 		return nil, err
 	}
 

@@ -50,6 +50,10 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 
 	if superseded_by_id != -1 {
 
+		if superseded_by_reader_uri == "" || superseded_by_writer_uri == "" {
+			return fmt.Errorf("-superseded-by-reader-uri and -superseded-by-writer-uri are required if -superseded-by-id is not -1")
+		}
+
 		r, err := reader.NewReader(ctx, superseded_by_reader_uri)
 
 		if err != nil {
@@ -64,6 +68,12 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 
 		superseded_r = r
 		superseded_wr = wr
+	}
+
+	ex, err := export.NewExporter(ctx, "whosonfirst://")
+
+	if err != nil {
+		return fmt.Errorf("Failed to create exporter, %w", err)
 	}
 
 	cb := func(ctx context.Context, cb_uri string) error {
@@ -105,12 +115,17 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 
 		if has_changes {
 
-			err := cli_writer.Write(ctx, cb_uri, new_body)
+			_, new_body, err = export.ExportEdited(ctx, ex, body, new_body)
 
 			if err != nil {
-				return fmt.Errorf("Failed to deprecate record derived from %s, %w", cb_uri, err)
+				return fmt.Errorf("Failed to export %s, %w", cb_uri, err)
 			}
 		}
+
+		// Prepare the superseding record before writing anything so that a failure
+		// does not leave only one of the two records updated.
+
+		var new_superseding_body []byte
 
 		if superseded_by_id != -1 {
 
@@ -122,7 +137,7 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 
 			supersedes := properties.Supersedes(superseding_body)
 
-			if slices.Contains(supersedes, id) {
+			if !slices.Contains(supersedes, id) {
 				supersedes = append(supersedes, id)
 			}
 
@@ -130,21 +145,38 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 				"properties.wof:supersedes": supersedes,
 			}
 
-			has_changes, new_body, err := export.AssignPropertiesIfChanged(ctx, superseding_body, updates)
+			superseding_changes, superseding_new, err := export.AssignPropertiesIfChanged(ctx, superseding_body, updates)
 
 			if err != nil {
 				return fmt.Errorf("Failed to assign new properties to new record derived from %s, %w", cb_uri, err)
 			}
 
-			if has_changes {
+			if superseding_changes {
 
-				_, err := wof_writer.WriteBytes(ctx, superseded_wr, new_body)
+				_, new_superseding_body, err = export.ExportEdited(ctx, ex, superseding_body, superseding_new)
 
 				if err != nil {
-					return fmt.Errorf("Failed to update superseding for %s, %w", cb_uri, err)
+					return fmt.Errorf("Failed to export superseding record for %s, %w", cb_uri, err)
 				}
 			}
+		}
 
+		if has_changes {
+
+			err := cli_writer.Write(ctx, cb_uri, new_body)
+
+			if err != nil {
+				return fmt.Errorf("Failed to deprecate record derived from %s, %w", cb_uri, err)
+			}
+		}
+
+		if new_superseding_body != nil {
+
+			_, err := wof_writer.WriteBytes(ctx, superseded_wr, new_superseding_body)
+
+			if err != nil {
+				return fmt.Errorf("Failed to update superseding for %s, %w", cb_uri, err)
+			}
 		}
 
 		return nil

@@ -51,7 +51,7 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		return err
 	}
 
-	geom := geojson.NewGeometry(pt)
+	geom := geojson.NewGeometry(*pt)
 
 	pip_q := &query.SpatialQuery{
 		Geometry:            geom,

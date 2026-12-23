@@ -9,6 +9,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	wof_parquet "github.com/whosonfirst/go-whosonfirst/v5/parquet"
 )
 
 // ParquetRecord is a row in the Parquet finding aid, mapping a Who's On First ID to its repository name.
@@ -37,7 +38,7 @@ func NewParquetProducer(ctx context.Context, uri string) (Producer, error) {
 		return nil, fmt.Errorf("Failed to parse URI, %w", err)
 	}
 
-	wr, err := parquet.NewWriter[*ParquetRecord](ctx, u.Path)
+	wr, err := wof_parquet.NewGenericWriter[*ParquetRecord](ctx, u.Path)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to create parquet writer, %w", err)

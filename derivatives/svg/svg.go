@@ -3,6 +3,7 @@ package svg
 import (
 	"crypto/md5"
 	"encoding/hex"
+	"encoding/xml"
 	"fmt"
 	"io"
 	"maps"
@@ -113,7 +114,8 @@ func NewFillStyleFunction(colour string) StyleFunction {
 
 // FeatureToSVG renders the geometry of the Who's On First feature 'f' as an SVG document written to opts.Writer. The
 // output is scaled to fit opts.Width and opts.Height while preserving the geometry's aspect ratio, and is annotated
-// with SPR properties, a "wof-{id}" id, a "wof-{placetype}" class and attributes from opts.StyleFunction.
+// with SPR properties, a "wof-{id}" id, a "wof-{placetype}" class and attributes from opts.StyleFunction. Attribute values
+// are XML-escaped, so StyleFunction should return unescaped values.
 func FeatureToSVG(f []byte, opts *Options) error {
 
 	geom, err := geometry.Geometry(f)
@@ -245,6 +247,20 @@ func FeatureToSVG(f []byte, opts *Options) error {
 	}
 
 	maps.Copy(attrs, namespaces)
+
+	// geojson_svg writes attribute values verbatim so they must be escaped here
+	for k, v := range attrs {
+
+		var buf strings.Builder
+
+		err := xml.EscapeText(&buf, []byte(v))
+
+		if err != nil {
+			return fmt.Errorf("Failed to escape '%s' attribute, %w", k, err)
+		}
+
+		attrs[k] = buf.String()
+	}
 
 	s_opts := geojson_svg.WithAttributes(attrs)
 

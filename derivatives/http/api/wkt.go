@@ -59,6 +59,13 @@ func WKTHandler(opts *WKTHandlerOptions) (http.Handler, error) {
 		}
 
 		geom := f.Geometry
+
+		if geom == nil {
+			logger.Error("Feature has no geometry")
+			http.Error(rsp, "Record has no geometry", http.StatusNotFound)
+			return
+		}
+
 		wkt := wkt.Marshal(geom)
 
 		rsp.Header().Set("Content-Type", "text/plain")

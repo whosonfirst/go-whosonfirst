@@ -3,7 +3,6 @@ package iterate
 import (
 	"context"
 	"fmt"
-	"io"
 	"io/fs"
 	"iter"
 	"log/slog"
@@ -92,6 +91,7 @@ func (it *DirectoryIterator) Iterate(ctx context.Context, uris ...string) iter.S
 			}
 
 			root_fs := root.FS()
+			stopped := false
 
 			err = fs.WalkDir(root_fs, ".", func(path string, d fs.DirEntry, err error) error {
 
@@ -105,7 +105,8 @@ func (it *DirectoryIterator) Iterate(ctx context.Context, uris ...string) iter.S
 				if err != nil {
 
 					if !yield(nil, err) {
-						return err
+						stopped = true
+						return fs.SkipAll
 					}
 
 					return nil
@@ -124,7 +125,8 @@ func (it *DirectoryIterator) Iterate(ctx context.Context, uris ...string) iter.S
 					r.Close()
 
 					if !yield(nil, fmt.Errorf("Failed to create reader for '%s', %w", abs_path, err)) {
-						return err
+						stopped = true
+						return fs.SkipAll
 					}
 
 					return nil
@@ -137,7 +139,8 @@ func (it *DirectoryIterator) Iterate(ctx context.Context, uris ...string) iter.S
 					if err != nil {
 						r.Close()
 						if !yield(nil, fmt.Errorf("Failed to apply filters for '%s', %w", path, err)) {
-							return err
+							stopped = true
+							return fs.SkipAll
 						}
 
 						return nil
@@ -152,14 +155,19 @@ func (it *DirectoryIterator) Iterate(ctx context.Context, uris ...string) iter.S
 				rec := NewRecord(path, r)
 
 				if !yield(rec, nil) {
-					return io.EOF
+					stopped = true
+					return fs.SkipAll
 				}
 
 				return nil
 			})
 
-			if err != nil && err != io.EOF {
+			if err != nil {
 				logger.Error("Failed to walk dir", "error", err)
+			}
+
+			if stopped {
+				return
 			}
 		}
 	}

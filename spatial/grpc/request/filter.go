@@ -16,6 +16,13 @@ func SPRFilterFromPointInPolygonRequest(req *spatial.PointInPolygonRequest) (wof
 	is_superseded := protobufExistentalFlagsToExistentialIntFlags(req.IsSuperseded)
 	is_superseding := protobufExistentalFlagsToExistentialIntFlags(req.IsSuperseding)
 
+	var geometries []string
+
+	// An unset string field must not become a (non-empty) list containing ""
+	if req.Geometries != "" {
+		geometries = []string{req.Geometries}
+	}
+
 	inputs := &wof_filter.SPRInputs{
 		Placetypes:          req.Placetypes,
 		IsCurrent:           is_current,
@@ -23,7 +30,7 @@ func SPRFilterFromPointInPolygonRequest(req *spatial.PointInPolygonRequest) (wof
 		IsDeprecated:        is_deprecated,
 		IsSuperseded:        is_superseded,
 		IsSuperseding:       is_superseding,
-		Geometries:          []string{req.Geometries},
+		Geometries:          geometries,
 		AlternateGeometries: req.AlternateGeometries,
 		InceptionDate:       req.InceptionDate,
 		CessationDate:       req.CessationDate,

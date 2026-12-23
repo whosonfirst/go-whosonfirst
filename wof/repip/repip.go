@@ -151,6 +151,8 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 			return fmt.Errorf("Failed to read '%s', %w", uri, err)
 		}
 
+		original_body := body
+
 		if opts.Placetype != "" {
 
 			body, err = sjson.SetBytes(body, "properties.wof:placetype", opts.Placetype)
@@ -176,7 +178,7 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 			if opts.Export && opts.Exporter != nil {
 
-				_, new_body, err = opts.Exporter.Export(ctx, new_body)
+				_, new_body, err = export.ExportEdited(ctx, opts.Exporter, original_body, new_body)
 
 				if err != nil {
 					return fmt.Errorf("Failed to export new record for '%s' ('%s'), %w", wr_uri, uri, err)

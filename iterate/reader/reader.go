@@ -147,7 +147,9 @@ func (it *ReaderIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2
 			}
 
 			rec := iterate.NewRecord(rel_path, r)
-			yield(rec, nil)
+			if !yield(rec, nil) {
+				return
+			}
 		}
 	}
 }

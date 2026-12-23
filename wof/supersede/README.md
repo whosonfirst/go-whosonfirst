@@ -18,9 +18,9 @@ Usage:
   -superseding-id int
     	The ID to supersede each record with. If -1 then each record will be cloned and the new ID of the clone will be used as the superseding_id. (default -1)
   -superseding-reader-uri string
-    	A valid whosonfirst/go-reader URI used to load records that are doing the superseding. Required if -superseding-id is not -1. (default "null://")
+    	A valid whosonfirst/go-reader URI used to load records that are doing the superseding. Required if -superseding-id is not -1.
   -superseding-writer-uri string
-    	A valid whosonfirst/go-writer URI used to update records that are doing the superseding. Required if -superseding-id is not -1. (default "null://")
+    	A valid whosonfirst/go-writer URI used to write new or updated records that are doing the superseding. Required.
 ```
 
 ### Examples

@@ -476,6 +476,11 @@ func (it *concurrentIterator) Iterate(ctx context.Context, uris ...string) iter.
 			}
 		}
 
+		// Workers abandon their URIs when the context is cancelled and may all report
+		// done before the case above is selected.
+		if err := ctx.Err(); err != nil {
+			yield(nil, err)
+		}
 	}
 }
 

@@ -95,7 +95,7 @@ func HasPlacetypeHandler(opts *HasPlacetypeHandlerOptions) (http.Handler, error)
 
 		// This is not ideal but I am not sure what is better yet...
 		facets_url := wof_http.URIForPlacetype(opts.URIs.PlacetypeFaceted, pt.Name, filters, nil)
-		facets_context_url := req.URL.Path
+		facets_context_url := req.URL.EscapedPath()
 
 		vars := hasPlacetypeHandlerVars{
 			PageTitle:        pt.Name,

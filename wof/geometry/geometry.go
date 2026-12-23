@@ -81,7 +81,7 @@ func (c *GeometryCommand) Run(ctx context.Context, args []string) error {
 				return nil
 			}
 
-			_, new_body, err = exporter.Export(ctx, new_body)
+			_, new_body, err = export.ExportEdited(ctx, exporter, body, new_body)
 
 			if err != nil {
 				return fmt.Errorf("Failed to export body for '%s', %w", uri, err)

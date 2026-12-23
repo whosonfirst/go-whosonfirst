@@ -24,7 +24,7 @@ type Record struct {
 	// Country is the wof:country of the feature.
 	Country string `parquet:"country,dict,zstd"`
 	// Geometry is the WKB-encoded geometry of the feature.
-	Geometry []byte `parquet:"geometry,geometry"`
+	Geometry []byte `parquet:"geometry,geometry,zstd"`
 	// Properties is the JSON-encoded properties dictionary of the feature.
 	Properties []byte `parquet:"properties,json,zstd"`
 	// URI is the Who's On First filename of the feature, for example "123.geojson" or, for an alternate

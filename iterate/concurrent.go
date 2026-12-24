@@ -237,8 +237,6 @@ func NewConcurrentIterator(ctx context.Context, iterator_uri string, it Iterator
 		default:
 			return nil, fmt.Errorf("Invalid or unsupport log level for stats")
 		}
-
-		slog.Info("BUELLER", "level", i.stats_level)
 	}
 
 	return i, nil

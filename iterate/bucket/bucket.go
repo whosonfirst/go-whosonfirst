@@ -82,7 +82,8 @@ func RegisterSchemes(ctx context.Context) error {
 //   - `?include_mode=` A valid `aaronland/go-json-query` query mode string for testing inclusion rules.
 //   - `?exclude_mode=` A valid `aaronland/go-json-query` query mode string for testing exclusion rules.
 //
-// {PARAMETERS} are also passed to `gocloud.dev/blob.OpenBucket` as part of the bucket URI.
+// {PARAMETERS}, other than the ones above and those starting with "_" (see `iterate.NewConcurrentIterator`),
+// are also passed to `gocloud.dev/blob.OpenBucket` as part of the bucket URI.
 func NewBucketIterator(ctx context.Context, uri string) (iterate.Iterator, error) {
 
 	u, err := url.Parse(uri)
@@ -93,17 +94,31 @@ func NewBucketIterator(ctx context.Context, uri string) (iterate.Iterator, error
 
 	u.Scheme = strings.Replace(u.Scheme, PREFIX, "", 1)
 
-	bucket_uri := u.String()
+	iterator_uri := u.String()
 
-	bucket, err := blob.OpenBucket(ctx, bucket_uri)
+	// The blob provider rejects parameters meant for the iterator
+	q := u.Query()
+
+	for k := range q {
+
+		switch {
+		case k == "include", k == "exclude", k == "include_mode", k == "exclude_mode", strings.HasPrefix(k, "_"):
+			q.Del(k)
+		}
+	}
+
+	u.RawQuery = q.Encode()
+
+	bucket, err := blob.OpenBucket(ctx, u.String())
 
 	if err != nil {
 		return nil, err
 	}
 
-	fs_iter, err := iterate.NewFSIterator(ctx, bucket_uri, bucket)
+	fs_iter, err := iterate.NewFSIterator(ctx, iterator_uri, bucket)
 
 	if err != nil {
+		bucket.Close()
 		return nil, err
 	}
 

@@ -152,7 +152,7 @@ for rec, err := range it.Iterate(ctx, "data") {
 
 Only the `fileblob` provider is loaded by default; import any others yourself. If a provider is registered after the `bucket` package is initialized, call `bucket.RegisterSchemes(ctx)` before creating the iterator.
 
-The iterator URI, including its query parameters, is also used to open the bucket, and providers reject parameters they do not recognize. In particular `bucket-file://` rejects the [filter](#filtering-records) and [`_` parameters](#concurrency-retries-and-path-rules), so they can not currently be used with it.
+The iterator URI is also used to open the bucket. The [filter](#filtering-records) and [`_` parameters](#concurrency-retries-and-path-rules) are removed first; any others are passed to the provider, which may reject parameters it does not recognize.
 
 ### git
 
@@ -196,7 +196,7 @@ Reads files from a repository using the GitHub API. The source URIs are files or
 githuborg://{PATH}?{PARAMETERS}
 ```
 
-Lists an organization's repositories using the GitHub API and then reads them with the [git](#git) iterator. `{PATH}` and the parameters are the same as for `git://`, plus `dedupe` (bool) to skip records which occur in more than one repository. `Seen()` is not updated by this iterator.
+Lists an organization's repositories using the GitHub API and then reads them with the [git](#git) iterator. `{PATH}` and the parameters are the same as for `git://`, plus `dedupe` (bool) to skip records which occur in more than one repository.
 
 The source URIs take the form:
 
@@ -214,7 +214,15 @@ for rec, err := range it.Iterate(ctx, "sfomuseum-data://?prefix=sfomuseum-data-m
 }
 ```
 
-Source URIs also accept `retry`, `max_retries` and `retry_after`, but these currently have no effect.
+Source URIs also accept the following parameters to retry repositories which fail:
+
+| Name | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `retry` | bool | false | Try a repository again if reading it fails. |
+| `max_retries` | int | 3 | The total number of attempts, including the first. |
+| `retry_after` | int | 10 | Seconds to wait, multiplied by the attempt number. `0` disables retries. |
+
+Records read before a failure are not yielded a second time.
 
 ### reader
 
@@ -252,7 +260,7 @@ See [DATABASES.md](DATABASES.md) for how to create the database.
 
 ## Filtering records
 
-Iterators accept `include` and `exclude` parameters, which filter records by their contents. The exceptions are `null://`, which yields nothing, and [`bucket-file://`](#bucket). Each value takes the form:
+Iterators accept `include` and `exclude` parameters, which filter records by their contents. The exception is `null://`, which yields nothing. Each value takes the form:
 
 ```
 {PATH}={REGULAR EXPRESSION}
@@ -272,11 +280,11 @@ repo://?include=properties.wof:placetype=region&include=properties.wof:name=(?i)
 
 By default all the `include` queries must match for a record to be yielded, and all the `exclude` queries must match for it to be skipped. Set `include_mode` or `exclude_mode` to `ANY` to require only one match. The default is `ALL`.
 
-Characters with a special meaning in URIs, such as `&` and `#`, need to be URL-encoded. These values are URL-decoded twice, so a `+` must be written as `%252B`.
+Characters with a special meaning in URIs, such as `&`, `#` and `+`, need to be URL-encoded. For example a `+` must be written as `%2B`.
 
 ## Concurrency, retries and path rules
 
-The `directory://`, `repo://`, `cwd://` and [fs](#fs) iterators also accept the following parameters. **The other iterators ignore them**, except `bucket-file://` which rejects them.
+The `directory://`, `repo://`, `cwd://`, [bucket](#bucket) and [fs](#fs) iterators also accept the following parameters. **The other iterators ignore them.**
 
 | Name | Type | Default | Notes |
 | --- | --- | --- | --- |

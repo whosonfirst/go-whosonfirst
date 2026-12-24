@@ -52,38 +52,13 @@ func NewQueryFiltersFromURI(ctx context.Context, uri string) (Filters, error) {
 //   - `?exclude_mode=` A valid `aaronland/go-json-query` query mode string for testing exclusion rules.
 //
 // Both modes default to "ALL", which is also used if the value is not recognized. It returns an error if a
-// query string can not be unescaped or parsed.
+// query string can not be parsed. Values in 'q' are expected to have already been URL-decoded.
 func NewQueryFiltersFromQuery(ctx context.Context, q url.Values) (Filters, error) {
 
 	f := &QueryFilters{}
 
-	q_includes := q["include"]
-	q_excludes := q["exclude"]
-
-	includes := make([]string, len(q_includes))
-	excludes := make([]string, len(q_excludes))
-
-	for idx, q_enc := range q_includes {
-
-		q, err := url.QueryUnescape(q_enc)
-
-		if err != nil {
-			return nil, fmt.Errorf("Failed to unescape '%s' include parameter, %w", q_enc, err)
-		}
-
-		includes[idx] = q
-	}
-
-	for idx, q_enc := range q_excludes {
-
-		q, err := url.QueryUnescape(q_enc)
-
-		if err != nil {
-			return nil, fmt.Errorf("Failed to unescape '%s' exclude parameter, %w", q_enc, err)
-		}
-
-		excludes[idx] = q
-	}
+	includes := q["include"]
+	excludes := q["exclude"]
 
 	if len(includes) > 0 {
 

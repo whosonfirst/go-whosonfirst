@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	_ "github.com/whosonfirst/go-reader-findingaid/v2"
 	_ "github.com/whosonfirst/go-reader-github/v2"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/findingaid/reader"
 
 	"github.com/aaronland/go-http/v5/maps"
 	"github.com/aaronland/gocloud/runtimevar"

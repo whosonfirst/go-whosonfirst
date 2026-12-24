@@ -321,7 +321,7 @@ The `parquet` producer holds its rows in memory and writes them, sorted by ID, w
 A [`provider.Provider`](findingaid/provider/) is optional and supplies the list of sources. The `github` provider lists the repositories in a GitHub organization.
 
 ```
-go run ./cmd/wof-findingaid-populate -producer-uri 'sql://sqlite?dsn=fa.db' /usr/local/data/whosonfirst-data-admin-ca
+go run ./cmd/wof findingaid populate -producer-uri 'sql://sqlite?dsn=fa.db' /usr/local/data/whosonfirst-data-admin-ca
 ```
 
 ### Resolving

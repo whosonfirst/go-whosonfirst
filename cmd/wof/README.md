@@ -23,6 +23,7 @@ Valid commands are:
 * emit
 * ensure-property
 * export
+* findingaid
 * fmt
 * geometry
 * index
@@ -191,6 +192,18 @@ Usage:
   -stdout
     	Boolean flag signaling that updated records should be written to STDOUT. If false input files will be overwritten.
 ```
+
+#### wof findingaid
+
+Build and query [finding aids](../../findingaid/README.md). `populate`, `read`, `resolve` and `sources` are the available commands.
+
+```
+$> ./bin/wof findingaid -h
+Usage: wof findingaid [CMD] [OPTIONS]
+Valid commands are: populate, read, resolve, sources
+```
+
+See [findingaid/README.md](../../wof/findingaid/README.md) for all the options.
 
 #### wof fmt
 
@@ -658,6 +671,10 @@ Disable the `wof ensure-property` command.
 ##### no_export
 
 Disable the `wof export` command.
+
+##### no_findingaid
+
+Disable the `wof findingaid` command.
 
 ##### no_format
 

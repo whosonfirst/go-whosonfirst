@@ -103,14 +103,11 @@ cli-database-opensearch:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-opensearch-indices-stats cmd/wof-opensearch-indices-stats/main.go
 
 cli-findingaids:
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-findingaid-populate cmd/wof-findingaid-populate/main.go
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-findingaid-sources cmd/wof-findingaid-sources/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-findingaid-csv2sql cmd/wof-findingaid-csv2sql/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-findingaid-csv2docstore cmd/wof-findingaid-csv2docstore/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-findingaid-create-dynamodb-tables cmd/wof-findingaid-create-dynamodb-tables/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-findingaid-create-dynamodb-import cmd/wof-findingaid-create-dynamodb-import/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-findingaid-resolverd cmd/wof-findingaid-resolverd/main.go
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-findingaid-resolve cmd/wof-findingaid-resolve/main.go
 
 
 cli-names:

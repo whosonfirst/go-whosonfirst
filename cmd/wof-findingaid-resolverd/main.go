@@ -13,7 +13,7 @@ $> ./bin/wof-findingaid-resolverd -resolver-uri 'awsdynamodb:///findingaid?regio
 $> curl http://localhost:8080/1678780019
 sfomuseum-data-flights-2018
 
-$> ./bin/wof-findingaid-read -reader-uri 'findingaid://http/localhost:8080?template=https://raw.githubusercontent.com/sfomuseum-data/{repo}/main/data/' 85922583 | jq '.["properties"]["wof:name"]'
+$> ./bin/wof findingaid read -reader-uri 'findingaid://http/localhost:8080?template=https://raw.githubusercontent.com/sfomuseum-data/{repo}/main/data/' 85922583 | jq '.["properties"]["wof:name"]'
 "San Francisco"
 
 */

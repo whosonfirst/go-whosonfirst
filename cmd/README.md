@@ -16,11 +16,7 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-findingaid-create-dynamodb-tables`](wof-findingaid-create-dynamodb-tables/README.md) | Creates the DynamoDB tables used by the Who's On First finding aid. |
 | [`wof-findingaid-csv2docstore`](wof-findingaid-csv2docstore/README.md) | Loads archived finding aid CSV data into a Go Cloud document store. |
 | [`wof-findingaid-csv2sql`](wof-findingaid-csv2sql/README.md) | Loads archived finding aid CSV data into a SQL database. |
-| [`wof-findingaid-populate`](wof-findingaid-populate/README.md) | Scans record sources and sends ID-to-repository mappings to a finding aid producer. |
-| [`wof-findingaid-read`](wof-findingaid-read/README.md) | Resolves Who's On First records through a finding aid and reads the corresponding documents. |
-| [`wof-findingaid-resolve`](wof-findingaid-resolve/README.md) | Looks up the repository containing each requested Who's On First ID. |
 | [`wof-findingaid-resolverd`](wof-findingaid-resolverd/README.md) | Exposes a Who's On First finding aid resolver over HTTP. |
-| [`wof-findingaid-sources`](wof-findingaid-sources/README.md) | Lists iterator sources supplied by a finding aid provider. |
 | [`wof-format-wasi`](wof-format-wasi/README.md) | WASI module for the Who's On First GeoJSON formatter. |
 | [`wof-format-wasm`](wof-format-wasm/README.md) | Registers the Who's On First GeoJSON formatter as a JavaScript function. |
 | [`wof-iterate-count`](wof-iterate-count/README.md) | Counts records from one or more sources using a configured iterator. |

@@ -19,10 +19,10 @@ import (
 $> go run -mod vendor cmd/wof-findingaid-create-dynamodb-tables/main.go -dynamodb-uri 'awsdynamodb://findingaid?region=us-west-2&endpoint=http://localhost:8000&credentials=static:local:local:local'
 
 $> ./bin/wof-findingaid-create-dynamodb-tables -dynamodb-uri 'awsdynamodb://findingaid?region=us-west-2&credentials=session'
-$> ./bin/wof-findingaid-populate -producer-uri 'awsdynamodb://findingaid?region=us-west-2&credentials=session&partition_key=id' /usr/local/data/sfomuseum-data-maps/
+$> ./bin/wof findingaid populate -producer-uri 'awsdynamodb://findingaid?region=us-west-2&credentials=session&partition_key=id' /usr/local/data/sfomuseum-data-maps/
 
 $> cd /usr/local/whosonfirst/go-reader-findingaid
-$> ./bin/wof-findingaid-read -reader-uri 'findingaid://awsdynamodb/findingaid?region=us-west-2&credentials=session&partition_key=id&template=https://raw.githubusercontent.com/sfomuseum-data/{repo}/main/data/' 1360391327 | jq '.["properties"]["wof:name"]'
+$> ./bin/wof findingaid read -reader-uri 'findingaid://awsdynamodb/findingaid?region=us-west-2&credentials=session&partition_key=id&template=https://raw.githubusercontent.com/sfomuseum-data/{repo}/main/data/' 1360391327 | jq '.["properties"]["wof:name"]'
 "SFO (1988)"
 
 */

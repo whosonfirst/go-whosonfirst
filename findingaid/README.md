@@ -204,15 +204,15 @@ func main() {
 
 ## Tools
 
-`make cli-findingaids` builds all of these except `wof-findingaid-read`.
+`make cli-wof` builds [`wof findingaid`](../wof/findingaid/), and `make cli-findingaids` builds the other tools.
 
 | Command | Purpose |
 | --- | --- |
-| [`wof-findingaid-sources`](../cmd/wof-findingaid-sources/) | Lists the sources from a provider. |
-| [`wof-findingaid-populate`](../cmd/wof-findingaid-populate/) | Runs a producer. With `-atomic` it makes a separate finding aid for each source. |
-| [`wof-findingaid-resolve`](../cmd/wof-findingaid-resolve/) | Looks up IDs with a resolver. |
+| [`wof findingaid sources`](../wof/findingaid/README.md#wof-findingaid-sources) | Lists the sources from a provider. |
+| [`wof findingaid populate`](../wof/findingaid/README.md#wof-findingaid-populate) | Runs a producer. With `-atomic` it makes a separate finding aid for each source. |
+| [`wof findingaid resolve`](../wof/findingaid/README.md#wof-findingaid-resolve) | Looks up IDs with a resolver. |
+| [`wof findingaid read`](../wof/findingaid/README.md#wof-findingaid-read) | Reads records with a `findingaid://` reader. |
 | [`wof-findingaid-resolverd`](../cmd/wof-findingaid-resolverd/) | Serves a resolver over HTTP. |
-| [`wof-findingaid-read`](../cmd/wof-findingaid-read/) | Reads records with a `findingaid://` reader. |
 | [`wof-findingaid-csv2sql`](../cmd/wof-findingaid-csv2sql/) | Loads CSV archives in to a SQL database. |
 | [`wof-findingaid-csv2docstore`](../cmd/wof-findingaid-csv2docstore/) | Loads CSV archives in to a docstore. |
 | [`wof-findingaid-create-dynamodb-tables`](../cmd/wof-findingaid-create-dynamodb-tables/) | Creates the DynamoDB table. |

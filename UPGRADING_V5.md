@@ -9,6 +9,8 @@ The principal API changes in v5 are:
 | [`id`](id/) | New function names (`NewID` is now `NewId`), a different `Provider` interface, and a new unpooled default ID source. |
 | [`spatial/hierarchy`](spatial/hierarchy/) | Result-filter and update callbacks are replaced by a single pluggable `strategy.Strategy`. `PointInPolygonAndUpdate` is replaced by `ResolveAndUpdate`. |
 | [WebAssembly packages](#webassembly-packages) | The `*/wasm` packages moved under [`wasm/`](wasm/) and were renamed. |
+| [`placetypes`](#placetypes) | Ancestor and descendant lookups can return more, and differently ordered, results. |
+| [`findingaid`](#findingaid) | A resolver type is renamed and the HTTP resolver validates responses. |
 
 Most other packages require only an import path update. Review the [export behaviour](#export), [dependency changes](#dependencies) and [retired commands and application packages](#command-line-tools) before migrating.
 
@@ -493,6 +495,24 @@ If you do not set `SkipPlacetypeFilter`, the placetype reported by each candidat
 
 See [spatial/hierarchy/README.md](spatial/hierarchy/README.md) for more.
 
+## `placetypes`
+
+The function signatures you used in v4 are unchanged, but some results differ. This won't cause compile errors, so check any code or tests which depend on them.
+
+* `AncestorsForRoles` and `DescendantsForRoles` (and `Ancestors` and `Descendants`, which ask for `common` placetypes) now include matches which are only reachable through a placetype with a different role. In v4 those were silently dropped. For example, `wing` had no `common` ancestors in v4.
+* For `common` ancestors this affects `dependency`, `wing`, `concourse`, `arcade`, `installation` and `enclosure`. The `whosonfirst://` hierarchy strategy adds any missing `common` ancestor to a hierarchy with a value of `-1`, so hierarchies for these placetypes can gain keys such as `country_id`.
+* `Placetypes`, `PlacetypesForRoles` and the descendant functions now list a placetype's grandchildren before walking any of their subtrees, so the order differs.
+* `Children` now returns results in a stable order.
+
+`Children`, `Ancestors`, `Descendants` and related functions return cached slices. Copy a slice before modifying it.
+
+## `findingaid`
+
+* `resolver.ResolverInitializeFunc` is now `resolver.ResolverInitializationFunc`.
+* The HTTP resolver returns an error if the response body is not a repository name. Surrounding whitespace is trimmed.
+
+The command line tools for finding aids are now [`wof findingaid`](#command-line-tools) subcommands.
+
 ## `export`
 
 `HasChanges` compares two documents. `Export` checks whether preparing one document changes it. For example, comparing a record missing a default property with itself returns `false`, but exporting it can add that property and return `true`.
@@ -571,10 +591,23 @@ Several standalone commands have been retired. Not all have direct replacements.
 | `wof-sql-iterwriter` | No direct CLI replacement. Use `wof index sql` for bulk indexing or `database/sql/writer` in Go for streaming writes. |
 | `wof-spatial-pip` | `wof pip` resolves `wof:parent_id`, `wof:hierarchy` and `wof:country`, not the list of spatial matches. Use `spatial/query` in Go for query results. |
 | `wof-spatial-update-hierarchies` | `wof repip` writes changed records to STDOUT. Use `-stdout=false` to update files in place. |
+| `wof-findingaid-populate` | [`wof findingaid populate`](wof/findingaid/README.md) |
+| `wof-findingaid-read` | `wof findingaid read`. `-reader-uri` now defaults to `https://data.whosonfirst.org`. |
+| `wof-findingaid-resolve` | `wof findingaid resolve`. `-resolver-uri` now has a default which uses `data.whosonfirst.org` instead of a finding aid. |
+| `wof-findingaid-sources` | `wof findingaid sources` |
+| `wof-placetypes` | [`wof placetypes list`](wof/placetypes/README.md) |
+| `wof-placetypes-ancestors` | `wof placetypes ancestors`. Lists all roles by default; pass `-role common` for the old default. |
+| `wof-placetypes-children` | `wof placetypes children`. `-role` now filters the results; v4 ignored it. |
+| `wof-placetypes-descendants` | `wof placetypes descendants`. Lists all roles by default; pass `-role common` for the old default. |
+| `wof-placetypes-is-valid` | `wof placetypes is-valid` |
 
-Check `wof <subcommand> -h` before updating scripts. Replace the removed Makefile targets `cli-export`, `cli-format` and `cli-validate` with `make cli-wof`. `make pip` now runs `wof pip`.
+The `wof placetypes` subcommands write plain lines to STDOUT. The v4 tools logged to STDERR with timestamps, and all but `is-valid` also numbered each result. Update any script which parses that output.
 
-The `app/export`, `app/iterate/emit`, `app/spatial/pip` and `app/spatial/hierarchy/update` packages were removed along with the commands that used them. `wof/export`, `wof/pip` and `wof/repip` expose `RunWithOptions` if you need a programmatic entry point; `wof/emit` only implements `wof.Command` (`NewEmitCommand` / `Run`).
+The other `wof-findingaid-*` commands, and the `wof-placetypes-*` commands for compiling, rendering and WebAssembly, are still separate tools.
+
+Check `wof <subcommand> -h` before updating scripts. Replace the removed Makefile targets `cli-export`, `cli-format`, `cli-placetypes` and `cli-validate` with `make cli-wof`. The `cli-findingaids` target no longer builds the `populate`, `resolve` and `sources` tools, which are also part of `make cli-wof`. `make pip` now runs `wof pip`.
+
+The `app/export`, `app/findingaid/resolve`, `app/iterate/emit`, `app/spatial/pip` and `app/spatial/hierarchy/update` packages were removed along with the commands that used them. `wof/export`, `wof/pip` and `wof/repip` expose `RunWithOptions` if you need a programmatic entry point; `wof/emit`, `wof/findingaid` and `wof/placetypes` only implement `wof.Command`.
 
 The `wof pip` and `wof repip` subcommands accept a new `-strategy` flag that takes a strategy URI such as `whosonfirst://` (default), `first://`, `forgiving://` or `single://`.
 

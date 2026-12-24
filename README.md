@@ -93,48 +93,14 @@ Run `make cli` to build `wof` and the standalone tools included in the Makefile'
 
 ## Indexing databases
 
-The canonical CLI for indexing Who's On First records into a database is `wof index` (`cmd/wof`). The standalone `wof-sql-index`, `wof-spelunker-index`, and `wof-opensearch-index` commands have been retired in favor of `wof index sql` and `wof index opensearch`.
-
-### Building
-
-SQLite (`modernc.org/sqlite`), Postgres, MySQL, and OpenSearch are built in by default (no database build tags required):
+Use `wof index sql` or `wof index opensearch` to index records in SQLite, MySQL, PostgreSQL or OpenSearch:
 
 ```sh
-go build -mod vendor -ldflags="-s -w" -o bin/wof cmd/wof/main.go
+make cli-wof
+./bin/wof index sql -spatial-tables -database-uri 'sql://sqlite?dsn=spatial.db' /path/to/whosonfirst-data
 ```
 
-### `wof index sql`
-
-`wof index sql` populates SQL tables using `database/sql/indexer` (parallel record loading with batched single-writer transactions; default batch size `500`).
-
-| Preset / Approach | Command | Tables |
-| --- | --- | --- |
-| Spelunker | `./bin/wof index sql -spelunker-tables -database-uri 'sql://sqlite?dsn=spelunker.db' <sources...>` | `spr`, `spelunker`, `geojson` (with alt geometries), `concordances`, `ancestors`, `search` |
-| Spatial | `./bin/wof index sql -spatial-tables -database-uri 'sql://sqlite?dsn=spatial.db' <sources...>` | `rtree`, `geojson`, `properties`, `spr` |
-| Combined (single pass) | `./bin/wof index sql -spatial-tables -spelunker-tables -database-uri 'sql://sqlite?dsn=combined.db' <sources...>` | Union of both sets, sharing `spr` and `geojson` without duplicating data |
-| Custom / All | `./bin/wof index sql -all -database-uri 'sql://sqlite?dsn=all.db' <sources...>` | All standard tables (`-search` and `-geometries` must be opted in explicitly) |
-
-- **Separate vs. combined databases:** Keep Spelunker and Spatial in separate databases when you want smaller, decoupled deployments (e.g., lightweight read-only spatial services or non-SQL backends such as `pmtiles://` or OpenSearch). Combine them into one SQLite file when you want a single operational artifact and zero duplicate `spr`/`geojson` storage.
-- **Note:** Pass `-database-uri` once before your source paths. Use `-iterator-uri` to switch input sources (default `repo://`).
-
-### `wof index opensearch`
-
-Indexes Who's On First records into OpenSearch (optionally creating the index with the bundled v2 Spelunker mappings and settings):
-
-```sh
-./bin/wof index opensearch \
-  -client-uri 'opensearch://localhost:9200/whosonfirst' \
-  -create-index \
-  /path/to/wof-data-*
-```
-
-### Other indexing paths
-
-| Tool / Package | Use case |
-| --- | --- |
-| [`database/sql/writer`](database/sql/writer/) | Streaming `go-writer` pipeline in Go that writes records individually to SQL tables. |
-| `spatial/database`, `spatial/sqlite`, `spatial/pmtiles` | Runtime/tile `SpatialDatabase` writers and indexers (in-memory R-tree, SQLite, on-demand PMTiles). |
-| [`wof iter-writer`](wof/iterwriter/) with a `parquet://` writer (`parquet/wof_writer.go`) | Exports Who's On First GeoJSON features to Parquet files. |
+See the [database documentation](database/README.md) for table presets, engine limitations, OpenSearch and the related tools.
 
 ## Point-in-polygon queries
 

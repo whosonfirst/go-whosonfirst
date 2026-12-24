@@ -2,7 +2,9 @@
 
 ## wof rebuild-hierarchy
 
-Rebuild the wof:hierarchy property one or more Who's On First records.
+Rebuild the `wof:hierarchy` property of one or more records from the hierarchies of their parents, read using `-parent-reader-uri`.
+
+**Nothing is saved by default**: set `-writer-uri` to keep the changes. Alternate geometries are skipped, as are records with a negative `wof:parent_id` unless `-parent-id` is set.
 
 ```
 $> ./bin/wof rebuild-hierarchy -h
@@ -29,9 +31,9 @@ Valid options are:
 For example:
 
 ```
-$> /bin/wof rebuild-hierarchy \
+$> ./bin/wof rebuild-hierarchy \
 	-verbose \
-	-iterator-uri file:/// \	
+	-iterator-uri file:// \
 	-parent-reader-uri https://static.sfomuseum.org \
 	-parent-id 102527513 \
 	-writer-uri repo:///usr/local/data/sfomuseum-data-publicart \

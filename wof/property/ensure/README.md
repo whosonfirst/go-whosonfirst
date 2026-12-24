@@ -4,6 +4,10 @@
 
 Ensure typed values for one or more Who's On First records.
 
+The arguments are sources for the `-iterator-uri` iterator, by default repository directories. **Nothing is saved by default**: set `-writer-uri` to keep the changes. Alternate geometries are skipped.
+
+With a `-*-property-from` flag the value is copied from that path in each record, replacing the `{VALUE}` of the matching `-*-property` flags.
+
 ```
 $> ./bin/wof ensure-property -h
 Ensure typed values for one or more Who's On First records.
@@ -64,7 +68,7 @@ $> ./bin/wof ensure-property \
 Or to assign the geometry property for a collection of records (parented by WOF ID `1729828959`):
 
 ```
-$> ./bin/ensure-property \
+$> ./bin/wof ensure-property \
 	-iterator-uri 'repo://?include=properties.wof:parent_id=1729828959' \
 	-geometry-property 'wkt=POINT(-122.37385309950533 37.61939390848619)' \
 	-verbose \

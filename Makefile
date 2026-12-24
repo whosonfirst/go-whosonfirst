@@ -44,7 +44,6 @@ cli:
 	@make cli-iterate
 	@make cli-names
 	@make cli-parquet
-	@make cli-placetypes
 	@make cli-properties
 	@make cli-spr
 	@make cli-spatial
@@ -115,13 +114,6 @@ cli-names:
 
 cli-parquet:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-parquet-find cmd/wof-parquet-find/main.go
-
-cli-placetypes:
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-placetypes-ancestors cmd/wof-placetypes-ancestors/main.go
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-placetypes-children cmd/wof-placetypes-children/main.go
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-placetypes-descendants cmd/wof-placetypes-descendants/main.go
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-placetypes cmd/wof-placetypes/main.go
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-placetypes-is-valid cmd/wof-placetypes-is-valid/main.go
 
 cli-properties:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-properties-report cmd/wof-properties-report/main.go

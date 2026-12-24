@@ -4,6 +4,10 @@
 
 Supersede one or more Who's On First record and update the records superseding them.
 
+Each record being superseded has `mz:is_current` set to 0, `edtf:cessation` set to today's date and the superseding ID added to `wof:superseded_by`. It is updated **in place**.
+
+Without `-superseding-id` each record is cloned. The clone is assigned a new ID, `edtf:inception` of today, `edtf:cessation` of "..", `mz:is_current` of 1 and `wof:supersedes` of the old ID. If `-parent-id` is set the clone's `wof:parent_id`, `wof:hierarchy` and `wof:country` are taken from that parent. The `-parent-id` flag is ignored when `-superseding-id` is set.
+
 ```
 $> ./bin/wof supersede -h
 Supersede one or more Who's On First record and update the records superseding them.
@@ -37,18 +41,18 @@ _Important: As of this writing this tool does NOT supersede alternate geometries
 
 ##### "reader" and "writer" URIs
 
-The `wof` tool has its own internal logic for [deriving paths for reading and writing input documents](https://github.com/whosonfirst/wof-cli?tab=readme-ov-file#paths-and-uris).
+The `wof` tool has its own internal logic for [deriving paths for reading and writing input documents](../../cmd/wof/README.md#paths-and-uris).
 
 That being the case by the time a document URI is resolved at the command layer there is not necessarily enough information to write documents _related_ to the document currently being processed. Further even if that context is known it may not be appropriate. For example, if a document in the `sfomuseum-data-wayfinding` repository is being superseded and the new document is parented by a document in the `sfomuseum-data-architecture` repository (using the `-parent-id` flag) then there is nothing in the `sfomuseum-data-wayfinding` context to know where to find that record.
 
-Hence the `-parent-reader-uri`, `-superseding-reader-uri` and `-superseding-writer-uri` flags. There are expected to be valid [whosonfirst/go-reader.Reader](https://github.com/whosonfirst/go-reader) and [whosonfirst/go-writer.Writer](https://github.com/whosonfirst/go-writer) URIs. For example:
+Hence the `-parent-reader-uri`, `-superseding-reader-uri` and `-superseding-writer-uri` flags. These are expected to be valid [whosonfirst/go-reader.Reader](https://github.com/whosonfirst/go-reader) and [whosonfirst/go-writer.Writer](https://github.com/whosonfirst/go-writer) URIs. For example:
 
 ```
 $> wof supersede \
 	-parent-id 102527513 \
 	-parent-reader-uri repo:///usr/local/data/sfomuseum-data-architecture \
-	-superseding-writer-uri repo:///usr/local/data/sfomuseum-data-wayfinding \	
-	1796889561 
+	-superseding-writer-uri repo:///usr/local/data/sfomuseum-data-wayfinding \
+	1796889561
 ```
 
 It's a bit cumbersome but the decision was taken, given the potential for many unrelated moving parts, to be explicit rather than clever.

@@ -2,6 +2,8 @@
 
 ## wof uri
 
+Print the relative path for one or more Who's On First IDs. The record does not need to exist.
+
 ```
 $> ./bin/wof uri -h
 Print the nested URI for one or more Who's On First IDs.

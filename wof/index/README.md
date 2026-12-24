@@ -1,24 +1,26 @@
 # wof
 
-## index
+## wof index
 
-Index one or more Who's On First style data sources.
+Index Who's On First records in a database.
 
 ```
-$> ./bin/wof index -h
-Usage: wof index [TARGET] [OPTIONS]
-Valid commands are:
-* sql
+$> wof index [TARGET] [OPTIONS]
 ```
 
-_Support for indexing data sources in to an OpenSearch database is available in a separate [whosonfirst/go-whosonfirst-opensearch](https://github.com/whosonfirst/go-whosonfirst-opensearch) package which will, eventually, also be available from this tool._
+The targets are `sql` and `opensearch`. Flags must come before paths.
 
-### sql
+## sql
 
-Index one or more Who's On First style data sources in to a [database/sql](https://pkg.go.dev/database/sql) compatible database.
+Index records in a SQLite, MySQL or PostgreSQL database. All three drivers are built in; no build tags are needed. See the [database documentation](../../database/README.md) for the tables, [table presets](../../database/README.md#table-presets) and the features each engine supports.
 
 ```
 $> ./bin/wof index sql -h
+Indexes Who's On First records in SQL tables.
+Usage:
+	 ./bin/wof [options] path(N) path(N)
+Valid options are:
+
   -all
     	Index all tables (except the 'search' and 'geometries' tables which you need to specify explicitly)
   -ancestors
@@ -26,11 +28,11 @@ $> ./bin/wof index sql -h
   -concordances
     	Index the 'concordances' tables
   -database-uri string
-    	A URI in the form of 'sql://{DATABASE_SQL_ENGINE}?dsn={DATABASE_SQL_DSN}'. For example: sql://sqlite3?dsn=test.db
+    	A URI in the form of 'sql://{DATABASE_SQL_ENGINE}?dsn={DATABASE_SQL_DSN}'. For example: sql://sqlite?dsn=test.db
   -geojson
     	Index the 'geojson' table
   -geometries
-    	Index the 'geometries' table (requires that libspatialite already be installed)
+    	Index the 'geometries' table (requires that libspatialite already be installed if using SQLite)
   -index-alt value
     	Zero or more table names where alt geometry files should be indexed.
   -index-relations
@@ -38,19 +40,19 @@ $> ./bin/wof index sql -h
   -index-relations-reader-uri string
     	A valid go-reader.Reader URI from which to read data for a relations candidate.
   -iterator-uri string
-    	A valid whosonfirst/go-whosonfirst-iterate/v3.Iterator URI. Supported iterator URI schemes are: cwd://,directory://,featurecollection://,file://,filelist://,geojsonl://,git://,githubapi://,githuborg://,null://,reader://,repo:// (default "repo://")
+    	A valid whosonfirst/go-whosonfirst/v5/iterate.Iterator URI. Supported iterator URI schemes are: cwd://,directory://,featurecollection://,file://,filelist://,geojsonl://,git://,githubapi://,githuborg://,null://,parquet://,reader://,repo:// (default "repo://")
   -names
     	Index the 'names' table
   -optimize
     	Attempt to optimize the database before closing connection (default true)
   -processes int
-    	The number of concurrent processes to index data with (default 20)
+    	The number of concurrent processes to index data with (default 36)
   -properties
     	Index the 'properties' table
   -rtree
     	Index the 'rtree' table
-  -search
-    	Index the 'search' table (using SQLite FTS4 full-text indexer)
+  -search fts5
+    	Index the 'search' table. If using the SQLite FTS5 full-text indexer requires the fts5 build tag.
   -spatial-tables
     	If true then index the necessary tables for use with the whosonfirst/go-whosonfirst-spatial-sqlite package.
   -spelunker
@@ -67,43 +69,59 @@ $> ./bin/wof index sql -h
     	Enable verbose (debug) logging
 ```
 
-### Database support
+Despite what the help text says:
 
-As of this writing the `index sql` tool has support for three databases: SQLite, MySQL and Postgres. Database support is NOT enabled by default and needs to be specified when you build the `wof` tool. These defaults may change in future releases but for the time being that's how it works.
+* `-search` does not need a build tag.
+* The default number of `-processes` depends on the number of CPUs on your computer.
+* `-geometries` does not work with the built-in SQLite driver, which can not load SpatiaLite.
 
-| Database | Build tag | Notes |
-| --- | --- | --- |
-| SQLite | `sqlite3` | This flag enables SQLite support using the [mattn/go-sqlite3](https://github.com/mattn/go-sqlite3) package. If you are indexing a database with either the "search" or "spelunker" tables you will also need to enable support for the FTS5 extension with the `fts5` build tag. |
-| MySQL | `mysql` | This flag enables MySQL support using the [go-sql-driver/mysql](https://github.com/go-sql-driver/mysql) package. |
-| Postgres | `postgres` | The flag enables Postgres support using the [lib/pq](https://github.com/lib/pq) package. |
+### Examples
+
+Create a SQLite database with the `spr` and `properties` tables:
+
+```
+$> ./bin/wof index sql \
+	-database-uri 'sql://sqlite?dsn=ca.db' \
+	-spr \
+	-properties \
+	/usr/local/data/whosonfirst-data-admin-ca
+```
+
+Create the tables used by the Spelunker from records in two repositories:
+
+```
+$> ./bin/wof index sql \
+	-database-uri 'sql://sqlite?dsn=spelunker.db' \
+	-spelunker-tables \
+	/usr/local/data/whosonfirst-data-admin-ca \
+	/usr/local/data/whosonfirst-data-admin-us
+```
+
+## opensearch
+
+Index records in an [OpenSearch](https://opensearch.org/) database.
+
+```
+$> ./bin/wof index opensearch -h
+  -client-uri string
+    	A valid whosonfirst/go-whosonfirst-database/opensearch/client URI in the form of "opensearch://{OPENSEARCH_HOST}:{OPENSEARCH_PORT}/{OPENSEARCH_INDEX}?{QUERY_PARAMETERS}".
+  -create-index
+    	Create a new OpenSearch index before indexing records.
+  -forgiving
+    	Be "forgiving" of failed writes, logging the issue(s) but not triggering errors (default true)
+  -iterator-uri string
+    	A valid whosonfirst/go-whosonfirst/v5/iterate.Iterator URI. Supported iterator URI schemes are: cwd://,directory://,featurecollection://,file://,filelist://,geojsonl://,git://,githubapi://,githuborg://,null://,parquet://,reader://,repo:// (default "repo://")
+  -verbose
+    	Enable verbose (debug) logging
+```
+
+The `-client-uri` parameters are `username`, `password`, `aws-credentials-uri`, `require-tls`, `insecure` and `debug`. HTTP is used unless the port is 443 or `require-tls` is true.
 
 For example:
 
 ```
-$> cd wof-cli
-$> make cli TAGS=sqlite3,fts5,postgres
+$> ./bin/wof index opensearch \
+	-create-index \
+	-client-uri 'opensearch://localhost:9200/spelunker?username=admin&password={PASSWORD}&require-tls=true&insecure=true' \
+	/usr/local/data/whosonfirst-data-admin-ca
 ```
-
-_Support for MySQL and Postgres database should still be considered experimental. Most of the development to date has centered around SQLite so there will almost certainly be "gotchas", maybe even bugs, with other database engines._
-
-### Database tables
-
-Database tables and their schemas are defined in the [whosonfirst/go-whosonfirst-database/sql/tables](https://github.com/whosonfirst/go-whosonfirst-database/tree/main/sql/tables) package.
-
-## Examples
-
-Create a SQLite database with both the "spelunker" and "spatial" tables derived from three separate [sfomuseum-data](https://github.com/sfomuseum-data) repositories.
-
-```
-$> ./bin/wof index sql \
-	-database-uri 'sql://sqlite3?dsn=test2.db' \
-	-spatial-tables \
-	-spelunker-tables \
-	/usr/local/data/sfomuseum-data-publicart \
-	/usr/local/data/sfomuseum-data-architecture \
-	/usr/local/data/sfomuseum-data-whosonfirst
-	
-2025/11/05 09:44:15 INFO Iterator stats elapsed=24.544807417s seen=4501 allocated="19 MB" "total allocated"="18 GB" sys="513 MB" numgc=694
-```
-
-_Note that indexing databases with the "spelunker" or "search" tables can take a long time for large data sources (for example `whosonfirst-data-admin-us`) because of the time it takes to index the search table._

@@ -34,6 +34,6 @@ place=/path/to/venue.geojson
   -spatial-database-uri 'sqlite://sqlite?dsn=spatial.db' "$place"
 ```
 
-The default `whosonfirst://` strategy can merge hierarchies and retain a more distant ancestor without making it the direct parent. Use `-strategy single://` if your workflow should fail unless exactly one candidate is found. See [hierarchy resolution](../../../spatial/hierarchy/README.md) for custom strategies and [the indexing guide](../../../README.md#indexing-databases) for other table presets.
+The default `whosonfirst://` strategy can merge hierarchies and retain a more distant ancestor without making it the direct parent. Use `-strategy single://` if your workflow should fail unless exactly one candidate is found. See [hierarchy resolution](../../../spatial/hierarchy/README.md) for custom strategies and [the indexing guide](../../../database/README.md#table-presets) for other table presets.
 
 [Back to the cookbook](../README.md)

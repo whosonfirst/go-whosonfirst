@@ -31,12 +31,7 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-opensearch-query`](wof-opensearch-query/README.md) | Submits a search query to OpenSearch and prints the response. |
 | [`wof-opensearch-sign-request`](wof-opensearch-sign-request/README.md) | Signs an OpenSearch HTTP request using AWS credentials. |
 | [`wof-parquet-find`](wof-parquet-find/README.md) | Finds a Who's On First record by ID in a Parquet file. |
-| [`wof-placetypes`](wof-placetypes/README.md) | Lists known Who's On First placetypes. |
-| [`wof-placetypes-ancestors`](wof-placetypes-ancestors/README.md) | Lists ancestor placetypes, with optional role filtering. |
-| [`wof-placetypes-children`](wof-placetypes-children/README.md) | Lists immediate child placetypes, with optional role filtering. |
 | [`wof-placetypes-compile-spec`](wof-placetypes-compile-spec/README.md) | Compiles individual placetype definitions into a single specification. |
-| [`wof-placetypes-descendants`](wof-placetypes-descendants/README.md) | Lists descendant placetypes, with optional role filtering. |
-| [`wof-placetypes-is-valid`](wof-placetypes-is-valid/README.md) | Checks whether a name identifies a known Who's On First placetype. |
 | [`wof-placetypes-render-spec`](wof-placetypes-render-spec/README.md) | Renders the placetype specification as a graph. |
 | [`wof-placetypes-wasi`](wof-placetypes-wasi/README.md) | WASI module for listing and validating placetypes and following their relationships. |
 | [`wof-placetypes-wasm`](wof-placetypes-wasm/README.md) | Registers JavaScript functions for listing and validating placetypes and following their relationships. |

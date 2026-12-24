@@ -31,6 +31,7 @@ Valid commands are:
 * label-centroid
 * open
 * pip
+* placetypes
 * property
 * rebuild-hierarchy
 * remove-property
@@ -416,6 +417,18 @@ Usage:
 
 Examples can be found in [repip/README.md](../../wof/repip/README.md)
 
+#### wof placetypes
+
+Query Who's On First placetypes and the relationships between them. `ancestors`, `children`, `descendants`, `is-valid` and `list` are the available commands.
+
+```
+$> ./bin/wof placetypes -h
+Usage: wof placetypes [CMD] [OPTIONS]
+Valid commands are: ancestors, children, descendants, is-valid, list
+```
+
+See [placetypes/README.md](../../wof/placetypes/README.md) for all the options.
+
 #### wof property
 
 Print one or more properties for one or more Who's On First IDs.
@@ -715,6 +728,10 @@ Disable the `wof open` command.
 ##### no_pip
 
 Disable the `wof pip` command.
+
+##### no_placetypes
+
+Disable the `wof placetypes` command.
 
 ##### no_property
 

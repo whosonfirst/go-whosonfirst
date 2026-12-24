@@ -360,8 +360,8 @@ func (spec *WOFPlacetypeSpecification) Ancestors(pt *WOFPlacetype) []*WOFPlacety
 	return spec.AncestorsForRoles(pt, []string{COMMON_ROLE})
 }
 
-// AncestorsForRoles returns the ancestors matching any role in 'roles' for 'pt'. Ancestors reachable only
-// through a parent whose role is not in 'roles' are not included.
+// AncestorsForRoles returns the ancestors matching any role in 'roles' for 'pt', including those only
+// reachable through a parent whose role is not in 'roles'.
 func (spec *WOFPlacetypeSpecification) AncestorsForRoles(pt *WOFPlacetype, roles []string) []*WOFPlacetype {
 
 	str_roles := strings.Join(roles, "-")
@@ -373,8 +373,12 @@ func (spec *WOFPlacetypeSpecification) AncestorsForRoles(pt *WOFPlacetype, roles
 		return v.([]*WOFPlacetype)
 	}
 
-	ancestors := make([]*WOFPlacetype, 0)
-	ancestors = spec.fetchAncestors(pt, roles, ancestors)
+	// Walk the whole tree before filtering by role so that nothing is pruned along the way
+	ancestors := spec.fetchAncestors(pt, make([]*WOFPlacetype, 0))
+
+	ancestors = slices.DeleteFunc(ancestors, func(p *WOFPlacetype) bool {
+		return !slices.Contains(roles, p.Role)
+	})
 
 	spec.relationships.Store(key, ancestors)
 	return ancestors
@@ -424,7 +428,8 @@ func (spec *WOFPlacetypeSpecification) Descendants(pt *WOFPlacetype) []*WOFPlace
 	return spec.DescendantsForRoles(pt, []string{COMMON_ROLE})
 }
 
-// DescendantsForRoles returns the descendants matching any role in 'roles' for 'pt'.
+// DescendantsForRoles returns the descendants matching any role in 'roles' for 'pt', including those only
+// reachable through a placetype whose role is not in 'roles'.
 func (spec *WOFPlacetypeSpecification) DescendantsForRoles(pt *WOFPlacetype, roles []string) []*WOFPlacetype {
 
 	str_roles := strings.Join(roles, "-")
@@ -436,8 +441,12 @@ func (spec *WOFPlacetypeSpecification) DescendantsForRoles(pt *WOFPlacetype, rol
 		return v.([]*WOFPlacetype)
 	}
 
-	descendants := make([]*WOFPlacetype, 0)
-	descendants = spec.fetchDescendants(pt, roles, descendants)
+	// Walk the whole tree before filtering by role so that nothing is pruned along the way
+	descendants := spec.fetchDescendants(pt, make([]*WOFPlacetype, 0))
+
+	descendants = slices.DeleteFunc(descendants, func(p *WOFPlacetype) bool {
+		return !slices.Contains(roles, p.Role)
+	})
 
 	spec.relationships.Store(key, descendants)
 	return descendants
@@ -570,45 +579,43 @@ func (spec *WOFPlacetypeSpecification) GraphPlacetypes() (graph.Graph[string, *W
 	return gr, nil
 }
 
-// fetchDescendants appends to 'descendants' the descendants of 'pt' whose role is in 'roles', skipping
-// duplicates, and returns the result. It descends two levels at a time, recursing only into grandchildren
-// whose role is in 'roles'.
-func (spec *WOFPlacetypeSpecification) fetchDescendants(pt *WOFPlacetype, roles []string, descendants []*WOFPlacetype) []*WOFPlacetype {
+// fetchDescendants appends to 'descendants' the descendants of 'pt', of any role, skipping duplicates, and
+// returns the result. It descends two levels at a time.
+func (spec *WOFPlacetypeSpecification) fetchDescendants(pt *WOFPlacetype, descendants []*WOFPlacetype) []*WOFPlacetype {
 
 	grandkids := make([]*WOFPlacetype, 0)
 
 	for _, kid := range spec.Children(pt) {
 
-		descendants = spec.appendPlacetype(kid, roles, descendants)
+		descendants = spec.appendPlacetype(kid, descendants)
 
 		for _, grandkid := range spec.Children(kid) {
-			grandkids = spec.appendPlacetype(grandkid, roles, grandkids)
+			grandkids = spec.appendPlacetype(grandkid, grandkids)
 		}
 	}
 
+	// Add all the grandchildren before descending into any of them, otherwise one of them may
+	// end up listed after the entire subtree of its siblings
 	for _, k := range grandkids {
-		descendants = spec.appendPlacetype(k, roles, descendants)
-		descendants = spec.fetchDescendants(k, roles, descendants)
+		descendants = spec.appendPlacetype(k, descendants)
+	}
+
+	for _, k := range grandkids {
+		descendants = spec.fetchDescendants(k, descendants)
 	}
 
 	return descendants
 }
 
-// fetchAncestors recursively adds to 'ancestors' the ancestors of 'pt' whose role is in 'roles', skipping
-// duplicates, and returns the result.
-func (spec *WOFPlacetypeSpecification) fetchAncestors(pt *WOFPlacetype, roles []string, ancestors []*WOFPlacetype) []*WOFPlacetype {
+// fetchAncestors recursively adds to 'ancestors' the ancestors of 'pt', of any role, skipping duplicates, and
+// returns the result.
+func (spec *WOFPlacetypeSpecification) fetchAncestors(pt *WOFPlacetype, ancestors []*WOFPlacetype) []*WOFPlacetype {
 
 	for _, id := range pt.Parent {
 
 		parent, err := spec.GetPlacetypeById(id)
 
 		if err != nil {
-			continue
-		}
-
-		role_ok := slices.Contains(roles, parent.Role)
-
-		if !role_ok {
 			continue
 		}
 
@@ -663,37 +670,23 @@ func (spec *WOFPlacetypeSpecification) fetchAncestors(pt *WOFPlacetype, roles []
 			}
 		}
 
-		ancestors = spec.fetchAncestors(parent, roles, ancestors)
+		ancestors = spec.fetchAncestors(parent, ancestors)
 	}
 
 	return ancestors
 }
 
-// appendPlacetype appends 'pt' to 'others' if its role is in 'roles' and no element of 'others' has the same ID.
-func (spec *WOFPlacetypeSpecification) appendPlacetype(pt *WOFPlacetype, roles []string, others []*WOFPlacetype) []*WOFPlacetype {
-
-	do_append := true
+// appendPlacetype appends 'pt' to 'others' if no element of 'others' has the same ID.
+func (spec *WOFPlacetypeSpecification) appendPlacetype(pt *WOFPlacetype, others []*WOFPlacetype) []*WOFPlacetype {
 
 	for _, o := range others {
 
 		if pt.Id == o.Id {
-			do_append = false
-			break
+			return others
 		}
 	}
 
-	if !do_append {
-		return others
-	}
-
-	has_role := slices.Contains(roles, pt.Role)
-
-	if !has_role {
-		return others
-	}
-
-	others = append(others, pt)
-	return others
+	return append(others, pt)
 }
 
 // sortChildren orders 'all' so that placetypes with no parent in 'all' come first, followed by the remainder

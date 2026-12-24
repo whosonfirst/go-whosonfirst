@@ -2,7 +2,11 @@
 
 ## wof remove-property
 
-Ensure typed values for one or more Who's On First records.
+Remove properties from one or more Who's On First records.
+
+The arguments are sources for the `-iterator-uri` iterator, by default repository directories. **Nothing is saved by default**: set `-writer-uri` to keep the changes. Alternate geometries are skipped.
+
+A `-property` path may contain a single `.#.` to remove a key from every item in an array, for example `properties.example.#.id`.
 
 ```
 $> ./bin/wof remove-property -h

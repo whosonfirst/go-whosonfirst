@@ -5,6 +5,7 @@
 | [Concepts](CONCEPTS.md) | The ideas behind Who's On First data and this package: records, IDs, URIs, placetypes, hierarchies, dates and more. |
 | [Cookbook](cookbook/README.md) | Task-based recipes for the `wof` command line tool and for Go programs. |
 | [Databases](DATABASES.md) | Indexing records in SQLite, MySQL, PostgreSQL and OpenSearch, including table presets and related tools. |
+| [Iterating](ITERATING.md) | Reading records from directories, files, Git repositories, databases and other sources, including filtering and retries. |
 | [Spatial](SPATIAL.md) | Spatial databases, point-in-polygon and intersects queries, hierarchy resolution and the HTTP and gRPC servers. |
 | [Spelunker](SPELUNKER.md) | The Spelunker web application for browsing and searching Who's On First records. |
 | [Upgrading to v5](UPGRADING_V5.md) | What changed in v5 and how to update your code. |

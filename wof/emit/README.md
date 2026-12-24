@@ -2,7 +2,7 @@
 
 ## wof emit
 
-Emit records from one or more [iterator](../../iterate) sources as GeoJSON, CSV, [Standard Places Result](../../spr) (SPR) or Parquet data. To write records to a [go-writer](https://github.com/whosonfirst/go-writer) target instead use [wof iter-writer](../iterwriter).
+Emit records from one or more [iterator](../../docs/ITERATING.md) sources as GeoJSON, CSV, [Standard Places Result](../../spr) (SPR) or Parquet data. To write records to a [go-writer](https://github.com/whosonfirst/go-writer) target instead use [wof iter-writer](../iterwriter).
 
 ```
 $> ./bin/wof emit -h

@@ -639,7 +639,7 @@ That being said all the tool also "expand" each path using the [uris.ExpandURIsW
 Currently there is only two supported "expansions":
 
 1. Treating bare numbers as Who's On First IDs, resolving them to their relative path and looking for that file in a parent "data" directory inside the current working directory. Basically it's a shortcut for resolving a Who's On First record to its GeoJSON representation inside a `whosonfirst-data` repository.
-2. URIs prefixed with `repo://` are treated as the path to a Who's On First repository, which is read using the `repo://` [iterator](../../iterate), and all the records in that repository will be processed.
+2. URIs prefixed with `repo://` are treated as the path to a Who's On First repository, which is read using the `repo://` [iterator](../../docs/ITERATING.md), and all the records in that repository will be processed.
 
 Eventually there may be other "expansions" most notably support for the Go `./...` syntax to process all the Who's On First records in the current working directory.
 

@@ -4,7 +4,7 @@ Most programs in this module move Who's On First (WOF) records from one place to
 
 | Concept | Question it answers | Interface | Defined in |
 | --- | --- | --- | --- |
-| Iterator | "Give me every record in these sources." | `iterate.Iterator` | [`iterate`](../iterate/) |
+| Iterator | "Give me every record in these sources." | `iterate.Iterator` | [`iterate`](ITERATING.md) |
 | Reader | "Give me the record at this path." | `reader.Reader` | [`whosonfirst/go-reader`](https://github.com/whosonfirst/go-reader) |
 | Writer | "Store this record at this path." | `writer.Writer` | [`whosonfirst/go-writer`](https://github.com/whosonfirst/go-writer) |
 | Database | "Index these records so I can query them." | Several (see [Databases](#databases)) | [`database`](../database/), [`spatial`](../spatial/), [`spelunker`](../spelunker/) |

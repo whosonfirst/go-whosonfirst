@@ -31,7 +31,7 @@ SQLite ([modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite)), MySQL ([go
 
 Use `wof index sql` or `wof index opensearch`. These replace the retired `wof-sql-index`, `wof-sql-iterwriter`, `wof-spelunker-index` and `wof-opensearch-index` commands.
 
-Both commands read records with an [iterator](../iterate/), `repo://` by default. Use `-iterator-uri` to choose another one. Flags must come before the source paths.
+Both commands read records with an [iterator](ITERATING.md), `repo://` by default. Use `-iterator-uri` to choose another one. Flags must come before the source paths.
 
 ## SQL databases
 

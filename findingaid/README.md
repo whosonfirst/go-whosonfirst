@@ -47,7 +47,7 @@ type Producer interface {
 }
 ```
 
-`PopulateWithIterator` takes an [iterator](../iterate/) URI and sources. Always call `Close` and check its error: some producers don't finish writing until then.
+`PopulateWithIterator` takes an [iterator](../docs/ITERATING.md) URI and sources. Always call `Close` and check its error: some producers don't finish writing until then.
 
 | URI | Output |
 | --- | --- |

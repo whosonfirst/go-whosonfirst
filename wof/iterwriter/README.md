@@ -1,6 +1,6 @@
 ## wof iter-writer
 
-Copy Who's On First records from an [iterator](../../iterate) to a [go-writer](https://github.com/whosonfirst/go-writer) target, writing each record under its Who's On First relative path. The path is derived from the record's filename or, if that is not a Who's On First filename (for example when using the `geojsonl://` or `featurecollection://` iterators), from its `wof:id` and `src:alt_label` properties.
+Copy Who's On First records from an [iterator](../../docs/ITERATING.md) to a [go-writer](https://github.com/whosonfirst/go-writer) target, writing each record under its Who's On First relative path. The path is derived from the record's filename or, if that is not a Who's On First filename (for example when using the `geojsonl://` or `featurecollection://` iterators), from its `wof:id` and `src:alt_label` properties.
 
 `wof iter-writer` only writes to things which implement the `go-writer` interface. Use [wof emit](../emit) for output formats like CSV and SPR.
 

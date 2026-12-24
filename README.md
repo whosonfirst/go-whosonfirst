@@ -76,7 +76,7 @@ Run `make cli` to build `wof` and the standalone tools included in the Makefile'
 | [`id`](id/) | Generates Who's On First IDs using `github.com/sfomuseum/id` providers. `NewId(ctx)` uses the provider supplied through the context or the shared `brooklynintegers://` provider. |
 | [`iterate`](iterate/) | Defines record iterators and implementations for local sources. The `bucket`, `git` (including `git/github`), `reader`, and `sql` subpackages add blob storage, Git and GitHub, reader-backed, and SQL sources. `iterate/filters` selects records, `iterate/flags` configures iterators from the CLI, `iterate/writer` forwards records to writers, and `iterate/fixtures` supports tests. |
 | [`names`](names/) | Processes multilingual record names. `names/tags` parses Who's On First language tags, and `names/utils` converts between those tags and RFC 5646. |
-| [`parquet`](parquet/) | Converts Who's On First GeoJSON features to Parquet rows, writes them, and finds records by ID in Parquet files. |
+| [`parquet`](parquet/) | Converts Who's On First GeoJSON features to Parquet rows, writes them, finds records by ID in Parquet files, and registers the `parquet://` distribution used by [`wof dist`](wof/dist/). |
 | [`placetypes`](placetypes/) | Defines place types and their hierarchical relationships. `placetypes/draw` graphs the relationships with Graphviz, and `placetypes/filter` selects place types. |
 | [`properties`](properties/) | Reads machine-readable Who's On First property definitions. `properties/index` catalogs and indexes directories of those definitions. |
 | [`reader`](reader/) | Reads records by ID through a `go-reader` backend as bytes, streams, or GeoJSON features. |

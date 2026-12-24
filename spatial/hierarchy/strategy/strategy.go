@@ -128,7 +128,7 @@ func (r *Resolution) Assignments() map[string]any {
 		// and assign the country code from that. However, we don't have a reader to
 		// do so which means the alternative is to embed a fixed lookup table. Which...
 		// maybe? Until then, assign COUNTRY_UNKNOWN.
-		
+
 		to_assign["properties.wof:country"] = properties.COUNTRY_UNKNOWN
 	}
 

@@ -15,6 +15,11 @@ func NewWriter(ctx context.Context, uri string) (*sfom_parquet.ParquetWriter[*Re
 	return NewGenericWriter[*Record](ctx, uri)
 }
 
+// NewWriterWithWriteCloser returns a new Parquet writer for Records, writing to 'wr'.
+func NewWriterWithWriteCloser(ctx context.Context, wr io.WriteCloser) (*sfom_parquet.ParquetWriter[*Record], error) {
+	return NewGenericWriterWithWriteCloser[*Record](ctx, wr)
+}
+
 // NewGenericWriter returns a new Parquet writer for rows of type T, writing to 'uri' which is a local file path,
 // "-" (STDOUT) or "/dev/null". An existing file is truncated.
 func NewGenericWriter[T any](ctx context.Context, uri string) (*sfom_parquet.ParquetWriter[T], error) {
@@ -36,6 +41,12 @@ func NewGenericWriter[T any](ctx context.Context, uri string) (*sfom_parquet.Par
 	if err != nil {
 		return nil, fmt.Errorf("Failed to open %s for writing, %w", uri, err)
 	}
+
+	return NewGenericWriterWithWriteCloser[T](ctx, wr)
+}
+
+// NewGenericWriterWithWriteCloser returns a new Parquet writer for rows of type T, writing to 'wr'.
+func NewGenericWriterWithWriteCloser[T any](ctx context.Context, wr io.WriteCloser) (*sfom_parquet.ParquetWriter[T], error) {
 
 	return sfom_parquet.NewWriterWithIoWriteCloser[T](ctx, wr)
 }

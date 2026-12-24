@@ -90,6 +90,12 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	for rec, err := range iter.Iterate(ctx, opts.IteratorPaths...) {
 
 		if err != nil {
+
+			if opts.Forgiving {
+				slog.Error("Iterator returned an error but forgiving mode enabled, continuing", "error", err)
+				continue
+			}
+
 			return err
 		}
 
@@ -98,6 +104,12 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		rec.Body.Close()
 
 		if err != nil {
+
+			if opts.Forgiving {
+				slog.Error("Callback returned an error but forgiving mode enabled, continuing", "path", rec.Path, "error", err)
+				continue
+			}
+
 			return err
 		}
 	}

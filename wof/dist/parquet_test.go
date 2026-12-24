@@ -2,6 +2,8 @@ package dist
 
 import (
 	"context"
+	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -9,6 +11,7 @@ import (
 	"testing"
 
 	sfom_parquet "github.com/sfomuseum/go-parquet"
+	"github.com/whosonfirst/go-whosonfirst/v5/distribution"
 	"github.com/whosonfirst/go-whosonfirst/v5/parquet"
 )
 
@@ -69,20 +72,20 @@ func TestDistParquet(t *testing.T) {
 		feature(`"wof:id":14,"src:alt_label":"example"`),
 	)
 
-	output := filepath.Join(t.TempDir(), "out")
+	output := t.TempDir()
 
-	err := cmd.Run(ctx, []string{"parquet", "-iterator-uri", "geojsonl://", "-output", output, "-query", "properties.wof:id=^(1|2|4|12|14)$", first, second})
+	err := cmd.Run(ctx, []string{"parquet", "-iterator-uri", "geojsonl://", "-bucket-uri", output, "-query", "properties.wof:id=^(1|2|4|12|14)$", first, second})
 
 	if err != nil {
 		t.Fatalf("Failed to create distribution, %v", err)
 	}
 
 	expected := map[string][]int64{
-		"first.geojsonl.parquet":  {1, 2},
-		"second.geojsonl.parquet": {1, 4, 4, 12, 12, 14},
-		"wof-county.parquet":      {12, 12},
-		"wof-region.parquet":      {1, 1, 4, 4},
-		"wof-terminal.parquet":    {2},
+		"first.geojsonl.parquet":            {1, 2},
+		"second.geojsonl.parquet":           {1, 4, 4, 12, 12, 14},
+		"whosonfirst-data-county.parquet":   {12, 12},
+		"whosonfirst-data-region.parquet":   {1, 1, 4, 4},
+		"whosonfirst-data-terminal.parquet": {2},
 	}
 
 	entries, err := os.ReadDir(output)
@@ -91,8 +94,43 @@ func TestDistParquet(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if len(entries) != len(expected) {
+	// The two index files are also created
+	if len(entries) != len(expected)+2 {
 		t.Fatalf("Unexpected files: %v", entries)
+	}
+
+	index_json, err := os.ReadFile(filepath.Join(output, "index.json"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var list distribution.InfoList
+
+	err = json.Unmarshal(index_json, &list)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	listed := make([]string, len(list))
+
+	for i, info := range list {
+		listed[i] = info.Name
+	}
+
+	if !slices.Equal(listed, slices.Sorted(maps.Keys(expected))) {
+		t.Fatalf("Unexpected files in index.json: %v", listed)
+	}
+
+	index_html, err := os.ReadFile(filepath.Join(output, "index.html"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(index_html), `href="index.json"`) || !strings.Contains(string(index_html), "first.geojsonl.parquet") || !strings.Contains(string(index_html), "<td>properties</td><td>JSON</td>") {
+		t.Fatalf("Unexpected index.html: %s", index_html)
 	}
 
 	for name, ids := range expected {
@@ -105,7 +143,7 @@ func TestDistParquet(t *testing.T) {
 	}
 
 	// Alternate geometries take the placetype of their record, but only in the placetype files
-	for rec, err := range sfom_parquet.Iterate[parquet.Record](ctx, filepath.Join(output, "wof-county.parquet")) {
+	for rec, err := range sfom_parquet.Iterate[parquet.Record](ctx, filepath.Join(output, "whosonfirst-data-county.parquet")) {
 
 		if err != nil {
 			t.Fatal(err)
@@ -117,15 +155,15 @@ func TestDistParquet(t *testing.T) {
 	}
 
 	// Rebuilding from a Parquet file should not add a second extension
-	rebuilt := filepath.Join(t.TempDir(), "rebuilt")
+	t.Chdir(t.TempDir())
 
-	err = cmd.Run(ctx, []string{"parquet", "-iterator-uri", "parquet://", "-output", rebuilt, filepath.Join(output, "first.geojsonl.parquet")})
+	err = cmd.Run(ctx, []string{"parquet", "-iterator-uri", "parquet://", "-bucket-uri", "cwd://", filepath.Join(output, "first.geojsonl.parquet")})
 
 	if err != nil {
 		t.Fatalf("Failed to rebuild distribution, %v", err)
 	}
 
-	got := readIds(t, filepath.Join(rebuilt, "first.geojsonl.parquet"))
+	got := readIds(t, "first.geojsonl.parquet")
 
 	if !slices.Equal(got, []int64{1, 2}) {
 		t.Fatalf("Unexpected rebuilt records: %v", got)
@@ -145,7 +183,7 @@ func TestDistParquetFailure(t *testing.T) {
 
 	output := t.TempDir()
 
-	err := cmd.Run(ctx, []string{"parquet", "-iterator-uri", "geojsonl://", "-output", output, good, bad})
+	err := cmd.Run(ctx, []string{"parquet", "-iterator-uri", "geojsonl://", "-bucket-uri", "file://" + filepath.ToSlash(output), good, bad})
 
 	if err == nil || !strings.Contains(err.Error(), "Invalid placetype") {
 		t.Fatalf("Expected invalid placetype error, got %v", err)

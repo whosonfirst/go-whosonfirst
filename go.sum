@@ -80,8 +80,8 @@ github.com/aaronland/go-roster/v2 v2.0.0 h1:0+gfvFZD+vApuvXcRLqVyS2svJsBT2Gcf1x2
 github.com/aaronland/go-roster/v2 v2.0.0/go.mod h1:2dB2U+fl6VrC5auRAa65UK6nqDTgUJePTuwmB9+HAnQ=
 github.com/aaronland/go-string v1.1.0 h1:OZ3LEIpzVO3TH0zLuTLnHZevaSJpcvvJunLLmm6ihy0=
 github.com/aaronland/go-string v1.1.0/go.mod h1:i99sA53IAjT8zPX1ZW7cUkmTHnyuRQLusMjimJ1X/5k=
-github.com/aaronland/gocloud v1.3.7 h1:JudddVCPHhpwfWrjMs8nG/1n3ZCKZXkpCw18yaiAxAk=
-github.com/aaronland/gocloud v1.3.7/go.mod h1:uY7+PH8KTQQY3TO1l5cn1g9Yb5+6EhvB3sFtIqYCKdk=
+github.com/aaronland/gocloud v1.3.8 h1:LehufPePYzHU5kA/qEkLZeUs3Z54CsYaym4d6Im5uHo=
+github.com/aaronland/gocloud v1.3.8/go.mod h1:uY7+PH8KTQQY3TO1l5cn1g9Yb5+6EhvB3sFtIqYCKdk=
 github.com/akrylysov/algnhsa v1.1.0 h1:G0SoP16tMRyiism7VNc3JFA0wq/cVgEkp/ExMVnc6PQ=
 github.com/akrylysov/algnhsa v1.1.0/go.mod h1:+bOweRs/WBu5awl+ifCoSYAuKVPAmoTk8XOMrZ1xwiw=
 github.com/alecthomas/assert/v2 v2.10.0 h1:jjRCHsj6hBJhkmhznrCzoNpbA3zqy0fYiUcYZP/GkPY=

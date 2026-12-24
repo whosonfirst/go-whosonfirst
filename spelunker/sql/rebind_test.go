@@ -7,10 +7,10 @@ import (
 func TestBooleanSearchTerms(t *testing.T) {
 
 	tests := map[string]string{
-		"The Isle of Man":  "+Isle +Man",
-		`st. john's -x (`:  "+john",
+		"The Isle of Man":   "+Isle +Man",
+		`st. john's -x (`:   "+john",
 		"stratford-up* of*": "+stratford +up* +of*",
-		"":                 "",
+		"":                  "",
 	}
 
 	for query, expected := range tests {

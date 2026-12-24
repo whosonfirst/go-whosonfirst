@@ -16,22 +16,22 @@ import (
 // properties dictionary.
 type Record struct {
 	// Id is the wof:id of the feature.
-	Id int64 `parquet:"id"`
+	Id int64 `parquet:"id" description:"The wof:id of the feature."`
 	// ParentId is the wof:parent_id of the feature.
-	ParentId int64 `parquet:"parent_id"`
+	ParentId int64 `parquet:"parent_id" description:"The wof:parent_id of the feature."`
 	// Placetype is the wof:placetype of the feature.
-	Placetype string `parquet:"placetype,dict,zstd"`
+	Placetype string `parquet:"placetype,dict,zstd" description:"The wof:placetype of the feature. An alternate geometry in a placetype file has the placetype of its record."`
 	// Country is the wof:country of the feature.
-	Country string `parquet:"country,dict,zstd"`
+	Country string `parquet:"country,dict,zstd" description:"The wof:country of the feature."`
 	// Geometry is the WKB-encoded geometry of the feature.
-	Geometry []byte `parquet:"geometry,geometry,zstd"`
+	Geometry []byte `parquet:"geometry,geometry,zstd" description:"The geometry of the feature, encoded as WKB."`
 	// Properties is the JSON-encoded properties dictionary of the feature.
-	Properties []byte `parquet:"properties,json,zstd"`
+	Properties []byte `parquet:"properties,json,zstd" description:"The properties of the feature, encoded as JSON."`
 	// URI is the Who's On First filename of the feature, for example "123.geojson" or, for an alternate
 	// geometry, "123-alt-{label}.geojson". Unlike Id it distinguishes a record from its alternate geometries.
 	// It is empty when reading files written before this column was added. It needs to remain the last field
 	// since FindRecord matches columns by position.
-	URI string `parquet:"uri,zstd"`
+	URI string `parquet:"uri,zstd" description:"The filename of the feature: {id}.geojson or, for an alternate geometry, {id}-alt-{label}.geojson."`
 }
 
 // AsGeoJSON returns the record as a GeoJSON feature built from its geometry and properties.

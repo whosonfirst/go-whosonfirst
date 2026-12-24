@@ -19,6 +19,8 @@ type RunOptions struct {
 	IteratorURI string
 	// IteratorPaths are the sources passed to the iterator.
 	IteratorPaths []string
+	// Forgiving prevents errors from stopping iteration
+	Forgiving bool
 	// Verbose enables debug logging.
 	Verbose bool
 }
@@ -46,6 +48,7 @@ func DefaultOptionsFromFlagSet(fs *flag.FlagSet, parsed bool) (*RunOptions, erro
 		CallbackFunc:  cb_func,
 		IteratorURI:   iterator_uri,
 		IteratorPaths: iterator_paths,
+		Forgiving:     forgiving,
 		Verbose:       verbose,
 	}
 

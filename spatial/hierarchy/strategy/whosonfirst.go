@@ -162,9 +162,9 @@ func (s *WhosOnFirstStrategy) ShouldSkip(body []byte) bool {
 // loadCandidateMeta returns the `wof:hierarchy` and `wof:country` of record cid, reading it from r unless already
 // cached. The returned hierarchies are shared with the cache and must not be modified.
 func (s *WhosOnFirstStrategy) loadCandidateMeta(ctx context.Context, r reader.Reader, cid int64) ([]map[string]int64, string, error) {
-	
+
 	reader_id := fmt.Sprintf("%p", r)
-	
+
 	key := candidateCacheKey{
 		reader_id: reader_id,
 		id:        cid,
@@ -188,20 +188,20 @@ func (s *WhosOnFirstStrategy) loadCandidateMeta(ctx context.Context, r reader.Re
 	country := properties.Country(cbody)
 
 	s.cache_mu.Lock()
-	
+
 	if s.cache == nil {
 		s.cache = make(map[candidateCacheKey]candidateCacheEntry)
 	}
-	
+
 	if len(s.cache) >= maxCandidateCacheSize {
 		clear(s.cache)
 	}
-	
+
 	s.cache[key] = candidateCacheEntry{
 		hierarchies: hierarchies,
 		country:     country,
 	}
-	
+
 	s.cache_mu.Unlock()
 
 	return hierarchies, country, nil
@@ -224,7 +224,7 @@ func NewWhosOnFirstStrategy(ctx context.Context, uri string) (Strategy, error) {
 	q := u.Query()
 
 	if q.Has("trim-counties") {
-		
+
 		v, err := strconv.ParseBool(q.Get("trim-counties"))
 
 		if err != nil {
@@ -258,7 +258,7 @@ func modeFromControlled(body []byte) updateMode {
 	var controlled []string
 
 	rsp := gjson.GetBytes(body, "properties.wof:controlled")
-	
+
 	for _, v := range rsp.Array() {
 		controlled = append(controlled, v.String())
 	}

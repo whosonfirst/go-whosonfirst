@@ -10,22 +10,26 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/aaronland/gocloud/blob/bucket"
+	_ "github.com/aaronland/gocloud/blob/s3"
 	"github.com/sfomuseum/go-flags/flagset"
 	iterwriter_app "github.com/whosonfirst/go-whosonfirst/v5/app/iterate/writer"
 	"github.com/whosonfirst/go-whosonfirst/v5/distribution"
-	_ "github.com/whosonfirst/go-whosonfirst/v5/parquet"
+	"github.com/whosonfirst/go-whosonfirst/v5/parquet"
+	_ "gocloud.dev/blob/fileblob"
 	_ "modernc.org/sqlite"
 )
 
-// runParquet writes one Parquet file for each source, and one for each placetype, to the -output folder.
+// runParquet writes one Parquet file for each source, and one for each placetype, to the -bucket-uri bucket,
+// followed by index.json and index.html files describing them.
 func runParquet(ctx context.Context, args []string) error {
 
 	source_opts := &iterwriter_app.SourceOptions{}
-	var output string
+	var bucket_uri string
 
 	fs := flagset.NewFlagSet("dist parquet")
 	source_opts.AppendFlags(fs)
-	fs.StringVar(&output, "output", "", "The folder where Parquet files are created (required).")
+	fs.StringVar(&bucket_uri, "bucket-uri", "", "Where files are created: a bucket URI (file://, s3://, s3blob://), the path of a local folder or cwd:// for the current directory (required).")
 
 	fs.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Create a Parquet file for each source, and for each placetype, of Who's On First records.\n")
@@ -43,8 +47,8 @@ func runParquet(ctx context.Context, args []string) error {
 		return err
 	}
 
-	if output == "" {
-		return fmt.Errorf("Missing -output flag")
+	if bucket_uri == "" {
+		return fmt.Errorf("Missing -bucket-uri flag")
 	}
 
 	sources, err := source_opts.Sources(fs.Args())
@@ -67,26 +71,27 @@ func runParquet(ctx context.Context, args []string) error {
 		return err
 	}
 
-	err = os.MkdirAll(output, 0755)
+	b, err := bucket.OpenBucket(ctx, bucket_uri)
 
 	if err != nil {
-		return fmt.Errorf("Failed to create %s, %w", output, err)
+		return fmt.Errorf("Failed to open storage bucket, %w", err)
 	}
 
-	abs_output, err := filepath.Abs(output)
+	// Runs after d.Abort, below, has finished with the bucket
+	defer func() {
 
-	if err != nil {
-		return fmt.Errorf("Failed to derive absolute path for %s, %w", output, err)
-	}
+		err := b.Close()
 
-	dist_uri := &url.URL{
-		Scheme: "parquet",
-		Path:   filepath.ToSlash(abs_output),
-	}
+		if err != nil {
+			slog.Warn("Failed to close storage bucket", "error", err)
+		}
+	}()
+
+	q := url.Values{}
 
 	if source_opts.IncludeAltGeoms {
 
-		dsn, remove, err := createDatabase(abs_output)
+		dsn, remove, err := createDatabase()
 
 		if err != nil {
 			return err
@@ -95,14 +100,11 @@ func runParquet(ctx context.Context, args []string) error {
 		// Runs after d.Abort, below, has closed the database
 		defer remove()
 
-		q := url.Values{}
 		q.Set("database-engine", "sqlite")
 		q.Set("database-dsn", dsn)
-
-		dist_uri.RawQuery = q.Encode()
 	}
 
-	d, err := distribution.NewDistribution(ctx, dist_uri.String())
+	d, err := distribution.NewDistribution(ctx, "parquet://?"+q.Encode(), b)
 
 	if err != nil {
 		return err
@@ -127,6 +129,7 @@ func runParquet(ctx context.Context, args []string) error {
 			IteratorURI:   source_opts.IteratorURI,
 			IteratorPaths: []string{source},
 			CallbackFunc:  cb,
+			Forgiving:     source_opts.Forgiving,
 			Verbose:       source_opts.Verbose,
 		}
 
@@ -137,26 +140,38 @@ func runParquet(ctx context.Context, args []string) error {
 		}
 	}
 
-	return d.Commit(ctx)
+	list, err := d.Commit(ctx)
+
+	if err != nil {
+		return err
+	}
+
+	return writeIndices(ctx, b, list, parquet.Record{})
 }
 
-// createDatabase creates an empty temporary SQLite database in the folder 'root', an absolute path, returning
-// its DSN along with a function to remove it.
-func createDatabase(root string) (string, func(), error) {
+// createDatabase creates an empty SQLite database in the system's temporary folder, returning its DSN along with
+// a function to remove it.
+func createDatabase() (string, func(), error) {
 
-	f, err := os.CreateTemp(root, "alternates-*.db.tmp")
+	f, err := os.CreateTemp("", "alternates-*.db.tmp")
 
 	if err != nil {
 		return "", nil, fmt.Errorf("Failed to create temporary database, %w", err)
 	}
 
-	path := f.Name()
-
 	err = f.Close()
 
 	if err != nil {
-		os.Remove(path)
-		return "", nil, fmt.Errorf("Failed to close %s, %w", path, err)
+		os.Remove(f.Name())
+		return "", nil, fmt.Errorf("Failed to close %s, %w", f.Name(), err)
+	}
+
+	// A file URI needs an absolute path and TMPDIR may be relative
+	path, err := filepath.Abs(f.Name())
+
+	if err != nil {
+		os.Remove(f.Name())
+		return "", nil, fmt.Errorf("Failed to derive absolute path for %s, %w", f.Name(), err)
 	}
 
 	// The database is disposable so there is no need to protect it against crashes

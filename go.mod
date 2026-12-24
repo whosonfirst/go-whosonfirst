@@ -11,7 +11,7 @@ require (
 	github.com/aaronland/go-pagination v0.4.0
 	github.com/aaronland/go-pagination-sql v0.2.0
 	github.com/aaronland/go-roster/v2 v2.0.0
-	github.com/aaronland/gocloud v1.3.7
+	github.com/aaronland/gocloud v1.3.8
 	github.com/andreyvit/diff v0.0.0-20170406064948-c7f18ee00883
 	github.com/aws/aws-lambda-go v1.55.1
 	github.com/aws/aws-sdk-go-v2 v1.51.2

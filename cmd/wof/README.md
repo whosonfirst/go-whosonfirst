@@ -76,7 +76,7 @@ Examples can be found in [deprecate/README.md](../../wof/deprecate/README.md)
 Build distributions of Who's On First data. `wof dist parquet` creates a Parquet file for each source and for each placetype. It accepts the same iterator, Git and query flags as `wof iter-writer`.
 
 ```
-$> ./bin/wof dist parquet -output /usr/local/data/dist /usr/local/data/whosonfirst-data-admin-ca
+$> ./bin/wof dist parquet -bucket-uri /usr/local/data/dist /usr/local/data/whosonfirst-data-admin-ca
 ```
 
 See [dist/README.md](../../wof/dist/README.md) for all the options.

@@ -10,17 +10,18 @@ import (
 	"log/slog"
 	"maps"
 	"net/url"
-	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	sfom_parquet "github.com/sfomuseum/go-parquet"
 	"github.com/tidwall/gjson"
 	"github.com/whosonfirst/go-whosonfirst/v5/distribution"
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	wof_writer "github.com/whosonfirst/go-writer/v3"
+	"gocloud.dev/blob"
 )
 
 const (
@@ -31,95 +32,34 @@ const (
 )
 
 // placetype_prefix starts the name of every placetype file.
-const placetype_prefix = "wof-"
+const placetype_prefix = "whosonfirst-data-"
 
 // placetype_custom is the placetype which does not have a placetype file.
 const placetype_custom = "custom"
 
-// re_placetype matches the placetype values which are safe to use in a filename.
-var re_placetype = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
-
-var _ distribution.Distribution = (*Distribution)(nil)
-
-func init() {
-
-	err := distribution.RegisterDistribution(context.Background(), "parquet", newDistributionFromURI)
-
-	if err != nil {
-		panic(err)
-	}
-}
-
-// newDistributionFromURI returns a new Distribution for a URI in the form of:
-//
-//	parquet:///path/to/folder?database-engine={ENGINE}&database-dsn={DSN}
-//
-// The path must be absolute. The optional database parameters are passed to sql.Open, so the engine's driver
-// must have been imported by the program. The database is used as described in NewDistribution, and is closed
-// by Abort.
-func newDistributionFromURI(ctx context.Context, uri string) (distribution.Distribution, error) {
-
-	u, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, fmt.Errorf("Failed to parse URI, %w", err)
-	}
-
-	if u.Host != "" || u.Path == "" {
-		return nil, fmt.Errorf("Invalid URI, expected an absolute path (parquet:///path/to/folder)")
-	}
-
-	q := u.Query()
-	engine := q.Get("database-engine")
-	dsn := q.Get("database-dsn")
-
-	if (engine == "") != (dsn == "") {
-		return nil, fmt.Errorf("The database-engine and database-dsn parameters must be used together")
-	}
-
-	var db *sql.DB
-
-	if engine != "" {
-
-		db, err = sql.Open(engine, dsn)
-
-		if err != nil {
-			return nil, fmt.Errorf("Failed to open database, %w", err)
-		}
-	}
-
-	d, err := NewDistribution(ctx, u.Path, db)
-
-	if err != nil {
-
-		if db != nil {
-			db.Close()
-		}
-
-		return nil, err
-	}
-
-	d.db = db
-	return d, nil
-}
-
-// Distribution writes Who's On First records to one Parquet file for each source, {name}.parquet, and at the
-// same time to one file for each placetype, wof-{placetype}.parquet, in a single folder. A record is added to
+// ParquetDistribution writes Who's On First records to one Parquet file for each source, {name}.parquet, and at the
+// same time to one file for each placetype, whosonfirst-data-{placetype}.parquet, in a single bucket. A record is added to
 // the placetype files for the values of both its wof:placetype and wof:placetype_alt properties, except that
 // there is no file for the "custom" placetype.
 //
 // Given a database, an alternate geometry (a record with a src:alt_label property) which has neither property
 // is added by Commit to the placetype files of the record with the same wof:id, taking its wof:placetype.
 //
-// Files are written with a ".tmp" suffix. A source file is renamed when its writer is closed and the placetype
-// files are renamed by Commit. A Distribution is not safe for concurrent use.
-type Distribution struct {
-	// root is the folder where files are created.
-	root string
+// A source file is created when its writer is closed and the placetype files are created by Commit. Until then
+// any existing file with the same name is left as it is. A ParquetDistribution is not safe for concurrent use.
+type ParquetDistribution struct {
+	// bucket is where files are created. It belongs to the caller.
+	bucket *blob.Bucket
+	// closed is true once resources have been released.
+	closed bool
 	// placetypes are the open placetype files, keyed by placetype.
 	placetypes map[string]*distributionFile
 	// sources are the source files which have not been closed.
 	sources map[*distributionFile]bool
+	// names are the names of all the files which have been started.
+	names map[string]bool
+	// completed describes the files which have been created.
+	completed []*distribution.Info
 	// buffered is the number of bytes buffered by all the placetype files.
 	buffered int
 	// source_budget and placetype_budget limit the number of buffered bytes.
@@ -131,40 +71,203 @@ type Distribution struct {
 	alternates *alternates
 	// db is the database opened from a URI, which the distribution has to close.
 	db *sql.DB
+	// placetypes_prefix is the prefix to assign to placetype-derived Parquet files
+	placetypes_prefix string
+	// with_placetypes is a boolean flag signaling that placetype-derived Parquet should be created
+	with_placetypes bool
+}
+
+// ParquetDistributionOptions defines options for creating a new *ParquetDistribution instance
+type ParquetDistributionOptions struct {
+	// Bucket is where distribution files will be written
+	Bucket *blob.Bucket
+	// DB is the database used to track parent and alternate geometry placetypes
+	DB *sql.DB
+	// Prefix is the optional prefix to assign to placetype-derived Parquet files
+	Prefix string
+	// NoPlacetypes is a boolean flag signaling that placetype-derived Parquet should not be created
+	NoPlacetypes bool
 }
 
 // distributionFile is a single Parquet file being written.
 type distributionFile struct {
-	path     string
+	// name is the file's key in the bucket.
+	name     string
 	writer   *sfom_parquet.ParquetWriter[*Record]
 	buffered int
+	records  int64
+	// out is what the Parquet data is written to.
+	out *cancelWriter
+	// cancel stops the file being created when the writer is closed.
+	cancel context.CancelFunc
 }
 
-// NewDistribution returns a new Distribution writing to the folder 'root', which is created if necessary.
-//
-// 'db' is an empty SQLite database used to match alternate geometries to placetypes. It may be nil, in which
-// case alternate geometries without a placetype are only written to source files. The caller is responsible for
-// closing and removing it, after calling Abort. 'ctx' applies to the database transaction for as long as the
-// Distribution is in use.
-func NewDistribution(ctx context.Context, root string, db *sql.DB) (*Distribution, error) {
+// cancelWriter cancels a bucket write after an error, so that a partial file isn't created. It also counts the
+// bytes written.
+type cancelWriter struct {
+	io.WriteCloser
+	cancel context.CancelFunc
+	size   int64
+}
 
-	err := os.MkdirAll(root, 0755)
+func (w *cancelWriter) Write(p []byte) (int, error) {
+
+	n, err := w.WriteCloser.Write(p)
+	w.size += int64(n)
 
 	if err != nil {
-		return nil, fmt.Errorf("Failed to create %s, %w", root, err)
+		w.cancel()
 	}
 
-	d := &Distribution{
-		root:             root,
-		placetypes:       make(map[string]*distributionFile),
-		sources:          make(map[*distributionFile]bool),
-		source_budget:    default_source_budget,
-		placetype_budget: default_placetype_budget,
+	return n, err
+}
+
+// re_placetype matches the placetype values which are safe to use in a filename.
+var re_placetype = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+
+var _ distribution.Distribution = (*ParquetDistribution)(nil)
+
+func init() {
+
+	err := distribution.RegisterDistribution(context.Background(), "parquet", NewParquetDistribution)
+
+	if err != nil {
+		panic(err)
+	}
+}
+
+// NewParquetDistribution returns a new Distribution which writes files to the bucket 'b', configured by a URI in
+// the form of:
+//
+//	parquet://?{PARAMETERS}
+//
+// The URI does not say where files are written so it can not have a host or a path. The bucket is opened and
+// closed by the caller, who is also responsible for importing its driver. All the parameters are optional and
+// their values must be URL query escaped:
+//
+//   - database-engine: The sql.Open driver name of an empty SQLite database used to match alternate geometries
+//     to placetypes, as described in NewParquetDistributionWithOptions. The program must import the driver.
+//     It must be used with database-dsn.
+//   - database-dsn: The sql.Open data source name of that database. It must be used with database-engine.
+//   - placetypes-prefix: The start of the name of every placetype file, {PREFIX}{placetype}.parquet. The default
+//     is "whosonfirst-data-". It can not be empty.
+//   - no-placetypes: A boolean which, if true, means that only source files are created. The default is false.
+//
+// Any database opened from the URI is closed by Abort or Close.
+func NewParquetDistribution(ctx context.Context, uri string, b *blob.Bucket) (distribution.Distribution, error) {
+
+	u, err := url.Parse(uri)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to parse URI, %w", err)
 	}
 
-	if db != nil {
+	if u.Host != "" || u.Path != "" {
+		return nil, fmt.Errorf("Invalid URI, expected parquet://?{PARAMETERS} without a host or path")
+	}
 
-		a, err := newAlternates(ctx, db)
+	q := u.Query()
+
+	engine := q.Get("database-engine")
+	dsn := q.Get("database-dsn")
+
+	if (engine == "") != (dsn == "") {
+		return nil, fmt.Errorf("The database-engine and database-dsn parameters must be used together")
+	}
+
+	opts := &ParquetDistributionOptions{
+		Bucket: b,
+	}
+
+	if q.Has("placetypes-prefix") {
+
+		p := q.Get("placetypes-prefix")
+
+		if p == "" {
+			return nil, fmt.Errorf("?placetypes-prefix can not be empty")
+		}
+
+		opts.Prefix = p
+	}
+
+	if q.Has("no-placetypes") {
+
+		v, err := strconv.ParseBool(q.Get("no-placetypes"))
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to parse ?no-placetypes parameter, %w", err)
+		}
+
+		opts.NoPlacetypes = v
+	}
+
+	if engine != "" {
+
+		opts.DB, err = sql.Open(engine, dsn)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to open database, %w", err)
+		}
+	}
+
+	d, err := newParquetDistribution(ctx, opts)
+
+	if err != nil {
+
+		if opts.DB != nil {
+			opts.DB.Close()
+		}
+
+		return nil, err
+	}
+
+	d.db = opts.DB
+
+	return d, nil
+}
+
+// NewParquetDistributionWithOptions returns a new ParquetDistribution writing to the bucket 'opts.Bucket'.
+//
+// 'opts.DB' is an empty SQLite database used to match alternate geometries to placetypes. It may be nil, in which
+// case alternate geometries without a placetype are only written to source files. The caller is responsible for
+// closing the bucket and the database, after calling Abort or Close. 'ctx' applies to the database transaction
+// for as long as the ParquetDistribution is in use.
+func NewParquetDistributionWithOptions(ctx context.Context, opts *ParquetDistributionOptions) (distribution.Distribution, error) {
+
+	d, err := newParquetDistribution(ctx, opts)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return d, nil
+}
+
+func newParquetDistribution(ctx context.Context, opts *ParquetDistributionOptions) (*ParquetDistribution, error) {
+
+	if opts.Bucket == nil {
+		return nil, fmt.Errorf("Missing storage bucket")
+	}
+
+	d := &ParquetDistribution{
+		bucket:            opts.Bucket,
+		placetypes_prefix: placetype_prefix,
+		with_placetypes:   !opts.NoPlacetypes,
+		placetypes:        make(map[string]*distributionFile),
+		sources:           make(map[*distributionFile]bool),
+		names:             make(map[string]bool),
+		source_budget:     default_source_budget,
+		placetype_budget:  default_placetype_budget,
+	}
+
+	if opts.Prefix != "" {
+		d.placetypes_prefix = opts.Prefix
+	}
+
+	// Alternate geometries are only matched for the benefit of the placetype files
+	if opts.DB != nil && d.with_placetypes {
+
+		a, err := newAlternates(ctx, opts.DB)
 
 		if err != nil {
 			return nil, err
@@ -178,11 +281,10 @@ func NewDistribution(ctx context.Context, root string, db *sql.DB) (*Distributio
 
 // NewSourceWriter returns a go-writer.Writer which adds each GeoJSON feature written to it to the file for
 // the source 'name' and to the matching placetype files. Closing it completes the source file.
-func (d *Distribution) NewSourceWriter(ctx context.Context, name string) (wof_writer.Writer, error) {
+func (d *ParquetDistribution) NewSourceWriter(ctx context.Context, name string) (wof_writer.Writer, error) {
 
-	// Otherwise a source file could be overwritten by a placetype file
-	if strings.HasPrefix(name, placetype_prefix) {
-		return nil, fmt.Errorf("Source names can not start with '%s': %s", placetype_prefix, name)
+	if d.closed {
+		return nil, fmt.Errorf("Distribution is closed")
 	}
 
 	f, err := d.create(ctx, name)
@@ -202,11 +304,12 @@ func (d *Distribution) NewSourceWriter(ctx context.Context, name string) (wof_wr
 }
 
 // Commit adds any alternate geometries waiting for a placetype and then completes the placetype files. It should
-// be called once every source writer has been closed.
-func (d *Distribution) Commit(ctx context.Context) error {
+// be called once every source writer has been closed. It returns a description of every source and placetype file
+// which has been created, sorted by name.
+func (d *ParquetDistribution) Commit(ctx context.Context) (distribution.InfoList, error) {
 
 	if d.err != nil {
-		return fmt.Errorf("Unable to commit after a failed write, %w", d.err)
+		return nil, fmt.Errorf("Unable to commit after a failed write, %w", d.err)
 	}
 
 	if d.alternates != nil {
@@ -216,43 +319,52 @@ func (d *Distribution) Commit(ctx context.Context) error {
 		if err != nil {
 			// Trying again would add some of them twice
 			d.err = err
-			return fmt.Errorf("Failed to add alternate geometries, %w", err)
+			return nil, fmt.Errorf("Failed to add alternate geometries, %w", err)
 		}
 	}
 
 	for _, pt := range slices.Sorted(maps.Keys(d.placetypes)) {
 
-		err := d.placetypes[pt].commit()
+		info, err := d.placetypes[pt].commit()
 
 		if err != nil {
-			return err
+			return nil, err
 		}
 
+		d.completed = append(d.completed, info)
 		delete(d.placetypes, pt)
 	}
 
-	return nil
+	completed := slices.Clone(d.completed)
+
+	slices.SortFunc(completed, func(a, b *distribution.Info) int {
+		return strings.Compare(a.Name, b.Name)
+	})
+
+	return completed, nil
 }
 
-// Abort discards any unclosed source files and any placetype files which have not been committed, and ends the
-// database transaction. It leaves files alone after every source writer has been closed and Commit has succeeded.
-func (d *Distribution) Abort() {
+// Abort discards any unclosed source files and any placetype files which have not been committed, ends the
+// database transaction and releases any resources opened from a URI. It leaves files alone after every source
+// writer has been closed and Commit has succeeded.
+func (d *ParquetDistribution) Abort() {
 
-	if d.alternates != nil {
-		d.alternates.close()
-		d.alternates = nil
+	err := d.Close()
+
+	if err != nil {
+		slog.Warn("Failed to close distribution", "error", err)
+	}
+}
+
+// Close is the same as Abort, but returns any error closing the database or the bucket. It does not complete
+// any files. Subsequent calls do nothing.
+func (d *ParquetDistribution) Close() error {
+
+	if d.closed {
+		return nil
 	}
 
-	if d.db != nil {
-
-		err := d.db.Close()
-
-		if err != nil {
-			slog.Warn("Failed to close database", "error", err)
-		}
-
-		d.db = nil
-	}
+	d.closed = true
 
 	for f := range d.sources {
 		f.discard()
@@ -263,26 +375,68 @@ func (d *Distribution) Abort() {
 		f.discard()
 		delete(d.placetypes, pt)
 	}
+
+	if d.alternates != nil {
+		d.alternates.close()
+		d.alternates = nil
+	}
+
+	var errs []error
+
+	// d.db is only set for a database opened from a URI
+	if d.db != nil {
+
+		err := d.db.Close()
+
+		if err != nil {
+			errs = append(errs, fmt.Errorf("Failed to close database connection, %w", err))
+		}
+
+		d.db = nil
+	}
+
+	return errors.Join(errs...)
 }
 
-func (d *Distribution) create(ctx context.Context, name string) (*distributionFile, error) {
+func (d *ParquetDistribution) create(ctx context.Context, name string) (*distributionFile, error) {
 
-	path := filepath.Join(d.root, name+".parquet")
+	fname := name + ".parquet"
 
-	pw, err := NewWriter(ctx, path+".tmp")
+	// Otherwise a source file and a placetype file could overwrite each other
+	if d.names[fname] {
+		return nil, fmt.Errorf("More than one file would be named %s", fname)
+	}
+
+	// The file can be written to by later calls, so it must outlive 'ctx'
+	wr_ctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+
+	// The bucket only creates the file when the writer is closed, unless 'wr_ctx' has been cancelled
+	wr, err := d.bucket.NewWriter(wr_ctx, fname, nil)
 
 	if err != nil {
-		return nil, fmt.Errorf("Failed to create writer for %s, %w", path, err)
+		cancel()
+		return nil, fmt.Errorf("Failed to create bucket writer for %s, %w", fname, err)
+	}
+
+	out := &cancelWriter{WriteCloser: wr, cancel: cancel}
+
+	pw, err := NewWriterWithWriteCloser(ctx, out)
+
+	if err != nil {
+		cancel()
+		wr.Close()
+		return nil, fmt.Errorf("Failed to create writer for %s, %w", fname, err)
 	}
 
 	// Rows are limited by size, below, rather than by number
 	pw.SetBatchSize(100)
 
-	return &distributionFile{path: path, writer: pw}, nil
+	d.names[fname] = true
+	return &distributionFile{name: fname, writer: pw, out: out, cancel: cancel}, nil
 }
 
 // add writes 'rec' to 'source' and to the file for each of 'placetypes'.
-func (d *Distribution) add(ctx context.Context, source *distributionFile, rec *Record, placetypes []string) error {
+func (d *ParquetDistribution) add(ctx context.Context, source *distributionFile, rec *Record, placetypes []string) error {
 
 	size := len(rec.Geometry) + len(rec.Properties)
 
@@ -305,7 +459,7 @@ func (d *Distribution) add(ctx context.Context, source *distributionFile, rec *R
 }
 
 // addAlternates writes each stored alternate geometry to the placetype files for its record.
-func (d *Distribution) addAlternates(ctx context.Context) error {
+func (d *ParquetDistribution) addAlternates(ctx context.Context) error {
 
 	unmatched := 0
 
@@ -347,7 +501,11 @@ func (d *Distribution) addAlternates(ctx context.Context) error {
 }
 
 // addPlacetypes writes 'rec' to the file for each of 'placetypes'.
-func (d *Distribution) addPlacetypes(ctx context.Context, rec *Record, placetypes []string) error {
+func (d *ParquetDistribution) addPlacetypes(ctx context.Context, rec *Record, placetypes []string) error {
+
+	if !d.with_placetypes {
+		return nil
+	}
 
 	size := len(rec.Geometry) + len(rec.Properties)
 
@@ -363,7 +521,7 @@ func (d *Distribution) addPlacetypes(ctx context.Context, rec *Record, placetype
 
 			var err error
 
-			f, err = d.create(ctx, placetype_prefix+pt)
+			f, err = d.create(ctx, d.placetypes_prefix+pt)
 
 			if err != nil {
 				return err
@@ -409,10 +567,11 @@ func (f *distributionFile) write(rec *Record, size int) error {
 	_, err := f.writer.WriteRow(rec)
 
 	if err != nil {
-		return fmt.Errorf("Failed to write to %s, %w", f.path, err)
+		return fmt.Errorf("Failed to write to %s, %w", f.name, err)
 	}
 
 	f.buffered += size
+	f.records++
 	return nil
 }
 
@@ -421,34 +580,46 @@ func (f *distributionFile) flush() error {
 	err := f.writer.Flush()
 
 	if err != nil {
-		return fmt.Errorf("Failed to flush %s, %w", f.path, err)
+		return fmt.Errorf("Failed to flush %s, %w", f.name, err)
 	}
 
 	f.buffered = 0
 	return nil
 }
 
-func (f *distributionFile) commit() error {
+// commit creates the file and returns its description.
+func (f *distributionFile) commit() (*distribution.Info, error) {
 
-	err := f.writer.Close()
-
-	if err != nil {
-		return fmt.Errorf("Failed to close %s, %w", f.path, err)
-	}
-
-	err = os.Rename(f.path+".tmp", f.path)
+	// Flushing first means that a failure to write the remaining rows doesn't create a file without them
+	err := f.writer.Flush()
 
 	if err != nil {
-		return fmt.Errorf("Failed to rename %s, %w", f.path, err)
+		f.discard()
+		return nil, fmt.Errorf("Failed to flush %s, %w", f.name, err)
 	}
 
-	return nil
+	defer f.cancel()
+
+	err = f.writer.Close()
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to close %s, %w", f.name, err)
+	}
+
+	info := &distribution.Info{
+		Name:    f.name,
+		Size:    f.out.size,
+		Created: time.Now().Unix(),
+		Records: f.records,
+	}
+
+	return info, nil
 }
 
 func (f *distributionFile) discard() {
-	// The file is being removed so errors closing it don't matter
+	// Cancelling first means that closing the writer doesn't create the file, so errors don't matter
+	f.cancel()
 	f.writer.Close()
-	os.Remove(f.path + ".tmp")
 }
 
 // recordPlacetypes returns the unique values of the wof:placetype and wof:placetype_alt properties in the
@@ -478,9 +649,9 @@ func recordPlacetypes(body []byte) ([]string, error) {
 	return placetypes, nil
 }
 
-// sourceWriter implements go-writer.Writer for a single source in a Distribution.
+// sourceWriter implements go-writer.Writer for a single source in a ParquetDistribution.
 type sourceWriter struct {
-	distribution *Distribution
+	distribution *ParquetDistribution
 	file         *distributionFile
 	closed       bool
 }
@@ -529,9 +700,9 @@ func (wr *sourceWriter) Write(ctx context.Context, key string, r io.ReadSeeker) 
 	return 1, nil
 }
 
-// WriterURI returns the path of the source file; 'key' is ignored.
+// WriterURI returns the name of the source file in the bucket; 'key' is ignored.
 func (wr *sourceWriter) WriterURI(ctx context.Context, key string) string {
-	return wr.file.path
+	return wr.file.name
 }
 
 // Flush writes any buffered rows of the source file.
@@ -551,10 +722,17 @@ func (wr *sourceWriter) Close(ctx context.Context) error {
 
 	if wr.distribution.err != nil {
 		wr.file.discard()
-		return fmt.Errorf("Unable to complete %s after a failed write, %w", wr.file.path, wr.distribution.err)
+		return fmt.Errorf("Unable to complete %s after a failed write, %w", wr.file.name, wr.distribution.err)
 	}
 
-	return wr.file.commit()
+	info, err := wr.file.commit()
+
+	if err != nil {
+		return err
+	}
+
+	wr.distribution.completed = append(wr.distribution.completed, info)
+	return nil
 }
 
 // SetLogger is a no-op and returns nil.

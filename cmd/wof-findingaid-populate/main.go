@@ -88,8 +88,6 @@ func main() {
 		prd = p
 	}
 
-	defer prd.Close(ctx)
-
 	if *provider_uri != "" {
 
 		prv, err := provider.NewProvider(ctx, *provider_uri)
@@ -152,6 +150,13 @@ func main() {
 
 		if err != nil {
 			log.Fatalf("Failed to populate finding aid, %v", err)
+		}
+
+		// Some producers don't write anything until they are closed
+		err = prd.Close(ctx)
+
+		if err != nil {
+			log.Fatalf("Failed to close producer, %v", err)
 		}
 	}
 }

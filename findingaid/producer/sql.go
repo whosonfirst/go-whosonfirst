@@ -4,16 +4,11 @@ import (
 	"context"
 	gosql "database/sql"
 	"fmt"
-	"io"
 	"net/url"
 	"sync"
 
-	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	"github.com/whosonfirst/go-whosonfirst/v5/findingaid"
 	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/producer/sql"
-	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // SQLProducer is a Producer that stores ID-to-repo mappings in the "catalog" and "sources" tables of a SQL database.
@@ -24,10 +19,14 @@ type SQLProducer struct {
 	engine string
 	// db is the database that the finding aid is written to.
 	db *gosql.DB
+	// batch groups writes to db in to transactions.
+	batch *sql.Batch
 	// path_repo is the optional property path holding the repository name; if empty wof:repo is used.
 	path_repo string
 	// sources maps repository names to their IDs in the "sources" table of this database.
 	sources sync.Map
+	// duplicates reports IDs with more than one repository.
+	duplicates duplicates
 }
 
 func init() {
@@ -54,6 +53,7 @@ func NewSQLProducer(ctx context.Context, uri string) (Producer, error) {
 	p := &SQLProducer{
 		engine:    engine,
 		db:        db,
+		batch:     sql.NewBatch(db, sql.DefaultBatchSize),
 		path_repo: path_repo,
 	}
 
@@ -63,92 +63,69 @@ func NewSQLProducer(ctx context.Context, uri string) (Producer, error) {
 // PopulateWithIterator iterates 'iterator_sources' with the iterator for 'iterator_uri', storing each record's ID and
 // repository in the database, skipping alternate geometry files. A repository already listed in the database keeps its ID.
 func (p *SQLProducer) PopulateWithIterator(ctx context.Context, iterator_uri string, iterator_sources ...string) error {
+	return populateConsumers(ctx, iterator_uri, iterator_sources, p)
+}
 
-	iter, err := iterate.NewIterator(ctx, iterator_uri)
+func (p *SQLProducer) pathRepo() string {
+	return p.path_repo
+}
+
+// consume stores one record in the current transaction.
+func (p *SQLProducer) consume(ctx context.Context, rec record) error {
+
+	p.duplicates.add(rec.id, rec.repo)
+
+	exec, err := p.batch.Executor(ctx)
 
 	if err != nil {
-		return fmt.Errorf("Failed to create iterator, %w", err)
+		return err
 	}
 
-	for rec, err := range iter.Iterate(ctx, iterator_sources...) {
+	repo_id, err := p.ensureSource(ctx, exec, rec.repo)
 
-		if err != nil {
-			return err
-		}
+	if err != nil {
+		return fmt.Errorf("Failed to retrieve repo for %s, %w", rec.path, err)
+	}
 
-		id, uri_args, err := uri.ParseURI(rec.Path)
+	err = sql.AddToCatalog(ctx, exec, rec.id, repo_id)
 
-		if err != nil {
-			rec.Body.Close()
-			return fmt.Errorf("Failed to parse %s, %w", rec.Path, err)
-		}
+	if err != nil {
+		return fmt.Errorf("Failed to store %s, %w", rec.path, err)
+	}
 
-		if uri_args.IsAlternate {
-			rec.Body.Close()
-			continue
-		}
+	err = p.batch.Wrote()
 
-		// Get wof:repo
-
-		body, err := io.ReadAll(rec.Body)
-
-		if err != nil {
-			rec.Body.Close()
-			return fmt.Errorf("Failed to read %s, %w", rec.Path, err)
-		}
-
-		repo_id, err := p.ensureSource(ctx, body)
-
-		if err != nil {
-			rec.Body.Close()
-			return fmt.Errorf("Failed to retrieve repo for %s, %w", rec.Path, err)
-		}
-
-		err = sql.AddToCatalog(ctx, p.db, id, repo_id)
-
-		if err != nil {
-			rec.Body.Close()
-			return fmt.Errorf("Failed to store %s, %w", rec.Path, err)
-		}
-
-		rec.Body.Close()
+	if err != nil {
+		// The repositories added by this transaction may not have been stored
+		p.sources.Clear()
+		return err
 	}
 
 	return nil
 }
 
-// ensureSource returns the ID of the repository named in 'body', making sure it is listed in the "sources" table.
-// A new ID is only created if the database doesn't already have one for that name.
-func (p *SQLProducer) ensureSource(ctx context.Context, body []byte) (int64, error) {
+// finish commits the records stored so far, even if some others failed.
+func (p *SQLProducer) finish(ctx context.Context, failed bool) error {
 
-	var repo_name string
+	err := p.batch.Commit()
 
-	if p.path_repo != "" {
-
-		rsp := gjson.GetBytes(body, p.path_repo)
-
-		if !rsp.Exists() {
-			return 0, fmt.Errorf("Path (%s) does not exist", p.path_repo)
-		}
-
-		repo_name = rsp.String()
-
-	} else {
-
-		name, err := properties.Repo(body)
-
-		if err != nil {
-			return 0, fmt.Errorf("Failed to derive repo, %w", err)
-		}
-
-		repo_name = name
+	if err != nil {
+		p.sources.Clear()
+		return err
 	}
+
+	return nil
+}
+
+// ensureSource returns the ID of the repository 'repo_name', making sure it is listed in the "sources" table.
+// A new ID is only created if the database doesn't already have one for that name.
+func (p *SQLProducer) ensureSource(ctx context.Context, exec sql.Executor, repo_name string) (int64, error) {
 
 	if v, ok := p.sources.Load(repo_name); ok {
 		return v.(int64), nil
 	}
 
-	repo_id, exists, err := sql.GetSourceID(ctx, p.db, repo_name)
+	repo_id, exists, err := sql.GetSourceID(ctx, exec, repo_name)
 
 	if err != nil {
 		return 0, err
@@ -164,7 +141,7 @@ func (p *SQLProducer) ensureSource(ctx context.Context, body []byte) (int64, err
 
 		repo_id = repo.Id
 
-		err = sql.AddToSources(ctx, p.db, repo_name, repo_id)
+		err = sql.AddToSources(ctx, exec, repo_name, repo_id)
 
 		if err != nil {
 			return 0, err
@@ -175,7 +152,8 @@ func (p *SQLProducer) ensureSource(ctx context.Context, body []byte) (int64, err
 	return repo_id, nil
 }
 
-// Close does nothing and returns nil; the database connection is not closed.
+// Close reports the number of IDs found with more than one repository and returns nil; the database connection is not closed.
 func (p *SQLProducer) Close(ctx context.Context) error {
+	p.duplicates.summarize()
 	return nil
 }

@@ -2,6 +2,9 @@ package resolver
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"testing"
 
@@ -37,6 +40,46 @@ func TestParquetResolverNotFound(t *testing.T) {
 
 	if err != ErrNotFound {
 		t.Fatalf("Expected ErrNotFound but got %v", err)
+	}
+}
+
+func TestParquetResolverURIParameter(t *testing.T) {
+
+	ctx := context.Background()
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "findingaid.parquet")
+
+	err := parquet.WriteFile(path, []producer.ParquetRecord{{Id: 1, Repo: "whosonfirst-data"}})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s := httptest.NewServer(http.FileServer(http.Dir(dir)))
+	defer s.Close()
+
+	for _, uri := range []string{path, s.URL + "/findingaid.parquet"} {
+
+		r, err := NewResolver(ctx, "parquet://?uri="+url.QueryEscape(uri))
+
+		if err != nil {
+			t.Fatalf("Failed to create resolver for %s, %v", uri, err)
+		}
+
+		defer r.Close()
+
+		repo, err := r.GetRepo(ctx, 1)
+
+		if err != nil || repo != "whosonfirst-data" {
+			t.Fatalf("Unexpected result for %s: '%s', %v", uri, repo, err)
+		}
+	}
+
+	_, err = NewResolver(ctx, "parquet://?uri="+url.QueryEscape(s.URL+"/missing.parquet"))
+
+	if err == nil {
+		t.Fatal("Expected an error for a missing remote file")
 	}
 }
 

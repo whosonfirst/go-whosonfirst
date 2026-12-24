@@ -27,7 +27,15 @@ func init() {
 }
 
 // NewParquetResolver will return a new `Resolver` instance for resolving repository names
-// and IDs stored in a Parquet database. The file opened is the path of 'uri', for example parquet:///path/to/file.parquet.
+// and IDs stored in a Parquet database. 'uri' takes one of these forms:
+//
+//	parquet:///path/to/file.parquet
+//	parquet://?uri={URI}
+//
+// Where {URI} is a local path or an http(s) URL. A URL with its own query string must be escaped.
+//
+// A remote file is read using HTTP range requests, fetching data as it is needed, if the server supports them.
+// Otherwise it is downloaded in to memory and kept there until the resolver is closed.
 func NewParquetResolver(ctx context.Context, uri string) (Resolver, error) {
 
 	u, err := url.Parse(uri)
@@ -36,10 +44,17 @@ func NewParquetResolver(ctx context.Context, uri string) (Resolver, error) {
 		return nil, fmt.Errorf("Failed to parse URL, %w", err)
 	}
 
-	reader, sz, err := sfom_parquet.OpenURI(u.Path)
+	path := u.Path
+	q := u.Query()
+
+	if q.Has("uri") {
+		path = q.Get("uri")
+	}
+
+	reader, sz, err := sfom_parquet.OpenURI(path)
 
 	if err != nil {
-		return nil, fmt.Errorf("Failed to open %s, %w", u.Path, err)
+		return nil, fmt.Errorf("Failed to open %s, %w", path, err)
 	}
 
 	pf, err := parquet.OpenFile(reader, sz)

@@ -82,8 +82,84 @@ func CreateDB(ctx context.Context, uri string) (*gosql.DB, string, error) {
 	return db, engine, nil
 }
 
+// Executor runs statements against a database. It is implemented by both *sql.DB and *sql.Tx.
+type Executor interface {
+	ExecContext(context.Context, string, ...any) (gosql.Result, error)
+	QueryRowContext(context.Context, string, ...any) *gosql.Row
+}
+
+// DefaultBatchSize is the number of writes a Batch groups in to one transaction.
+const DefaultBatchSize int = 10000
+
+// Batch groups writes in to transactions, which is much faster than committing each one. It is not safe
+// for concurrent use.
+type Batch struct {
+	db    *gosql.DB
+	size  int
+	tx    *gosql.Tx
+	count int
+}
+
+// NewBatch returns a Batch which commits to 'db' after every 'size' writes.
+func NewBatch(db *gosql.DB, size int) *Batch {
+	return &Batch{
+		db:   db,
+		size: size,
+	}
+}
+
+// Executor returns the current transaction, starting one if necessary. Everything done while it is open,
+// including reads, must use it.
+func (b *Batch) Executor(ctx context.Context) (Executor, error) {
+
+	if b.tx == nil {
+
+		// Cancelling ctx must not roll back writes which have already been made
+		tx, err := b.db.BeginTx(context.WithoutCancel(ctx), nil)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to begin transaction, %w", err)
+		}
+
+		b.tx = tx
+	}
+
+	return b.tx, nil
+}
+
+// Wrote counts one write, committing the transaction if the batch is full.
+func (b *Batch) Wrote() error {
+
+	b.count++
+
+	if b.count < b.size {
+		return nil
+	}
+
+	return b.Commit()
+}
+
+// Commit commits the current transaction, if there is one.
+func (b *Batch) Commit() error {
+
+	if b.tx == nil {
+		return nil
+	}
+
+	err := b.tx.Commit()
+
+	b.tx = nil
+	b.count = 0
+
+	if err != nil {
+		return fmt.Errorf("Failed to commit transaction, %w", err)
+	}
+
+	return nil
+}
+
 // AddToCatalog inserts a row mapping 'id' to 'repo_id' in the catalog table, updating the repo ID if 'id' already exists.
-func AddToCatalog(ctx context.Context, db *gosql.DB, id int64, repo_id int64) error {
+func AddToCatalog(ctx context.Context, db Executor, id int64, repo_id int64) error {
 
 	q := "INSERT INTO catalog (id, repo_id) VALUES(?, ?) ON CONFLICT(id) DO UPDATE SET repo_id=? WHERE id=?"
 
@@ -97,7 +173,7 @@ func AddToCatalog(ctx context.Context, db *gosql.DB, id int64, repo_id int64) er
 }
 
 // GetSourceID returns the ID of 'repo_name' in the sources table. The boolean value is false if it isn't listed.
-func GetSourceID(ctx context.Context, db *gosql.DB, repo_name string) (int64, bool, error) {
+func GetSourceID(ctx context.Context, db Executor, repo_name string) (int64, bool, error) {
 
 	var repo_id int64
 
@@ -114,7 +190,7 @@ func GetSourceID(ctx context.Context, db *gosql.DB, repo_name string) (int64, bo
 }
 
 // AddToSources inserts a row mapping 'repo_name' to 'repo_id' in the sources table, updating the ID if 'repo_name' already exists.
-func AddToSources(ctx context.Context, db *gosql.DB, repo_name string, repo_id int64) error {
+func AddToSources(ctx context.Context, db Executor, repo_name string, repo_id int64) error {
 
 	q := "INSERT INTO sources (id, name) VALUES(?, ?) ON CONFLICT(name) DO UPDATE SET id=? WHERE name=?"
 	_, err := db.ExecContext(ctx, q, repo_id, repo_name, repo_id, repo_name)

@@ -6,7 +6,9 @@ import (
 	"io"
 	"log/slog"
 	"net/url"
+	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/jtacoma/uritemplates"
 	wof_reader "github.com/whosonfirst/go-reader/v2"
@@ -31,6 +33,12 @@ type FindingAidReader struct {
 	wof_reader.Reader
 	// findingaids are the resolver and template pairs, tried in order.
 	findingaids []*findingaid
+	// cache_readers is true if readers are kept for reuse.
+	cache_readers bool
+	// readers_mu guards readers.
+	readers_mu sync.Mutex
+	// readers maps a reader URI to the reader created for it.
+	readers map[string]wof_reader.Reader
 }
 
 func init() {
@@ -45,10 +53,14 @@ func init() {
 //	findingaid://{http|https}/{HOST}/{PATH}?{QUERY}&template={TEMPLATE}
 //	findingaid://multi?resolver={RESOLVER_URI}&resolver={RESOLVER_URI}
 //
-// In the first form {PATH} (without its leading slash) becomes the host of the resolver URI, and in the second
+// In the first form the first segment of {PATH} becomes the host of the resolver URI and the rest its path, except
+// for the "parquet" scheme where {PATH} is a file path (findingaid://parquet/path/to/file.parquet). In the second
 // {HOST} and {PATH} become its host and path. In both, {QUERY} is passed to the resolver. {TEMPLATE} is an
 // optional URI template with a {repo} variable, used to derive reader URIs; it defaults to WHOSONFIRST_DATA_TEMPLATE.
 // In the third form each {RESOLVER_URI} is a resolver URI, optionally with its own ?template= parameter.
+//
+// The reader created for each repository is kept and reused, which also shares any rate limit it has (the
+// go-reader HTTP reader allows three requests a second). Add ?reader-cache=false to create one for every request.
 func NewFindingAidReader(ctx context.Context, uri string) (wof_reader.Reader, error) {
 
 	u, err := url.Parse(uri)
@@ -58,6 +70,19 @@ func NewFindingAidReader(ctx context.Context, uri string) (wof_reader.Reader, er
 	}
 
 	q := u.Query()
+
+	cache_readers := true
+
+	if q.Has("reader-cache") {
+
+		v, err := strconv.ParseBool(q.Get("reader-cache"))
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to parse ?reader-cache= parameter, %w", err)
+		}
+
+		cache_readers = v
+	}
 
 	findingaids := make([]*findingaid, 0)
 
@@ -117,7 +142,9 @@ func NewFindingAidReader(ctx context.Context, uri string) (wof_reader.Reader, er
 	}
 
 	r := &FindingAidReader{
-		findingaids: findingaids,
+		findingaids:   findingaids,
+		cache_readers: cache_readers,
+		readers:       make(map[string]wof_reader.Reader),
 	}
 
 	return r, nil
@@ -158,7 +185,7 @@ func (r *FindingAidReader) ReaderURI(ctx context.Context, uri string) string {
 	return uri
 }
 
-// getReaderAndPath returns a new `whosonfirst/go-reader.Reader` instance, and the relative path,
+// getReaderAndPath returns the `whosonfirst/go-reader.Reader` instance, and the relative path,
 // to use for reading documents resolved by `uri`.
 func (r *FindingAidReader) getReaderAndPath(ctx context.Context, uri string) (wof_reader.Reader, string, error) {
 
@@ -168,13 +195,38 @@ func (r *FindingAidReader) getReaderAndPath(ctx context.Context, uri string) (wo
 		return nil, "", fmt.Errorf("Failed to derive reader URI and path, %w", err)
 	}
 
-	new_r, err := wof_reader.NewReader(ctx, reader_uri)
+	new_r, err := r.getReader(ctx, reader_uri)
 
 	if err != nil {
 		return nil, "", fmt.Errorf("Failed to create reader, %w", err)
 	}
 
 	return new_r, rel_path, nil
+}
+
+// getReader returns the reader for 'reader_uri', creating it unless one has been kept.
+func (r *FindingAidReader) getReader(ctx context.Context, reader_uri string) (wof_reader.Reader, error) {
+
+	if !r.cache_readers {
+		return wof_reader.NewReader(ctx, reader_uri)
+	}
+
+	r.readers_mu.Lock()
+	defer r.readers_mu.Unlock()
+
+	if cached_r, ok := r.readers[reader_uri]; ok {
+		return cached_r, nil
+	}
+
+	// The reader outlives this request
+	new_r, err := wof_reader.NewReader(context.WithoutCancel(ctx), reader_uri)
+
+	if err != nil {
+		return nil, err
+	}
+
+	r.readers[reader_uri] = new_r
+	return new_r, nil
 }
 
 // getReaderURIAndPath returns the `whosonfirst/go-reader.Reader` URI, and the relative path,
@@ -266,47 +318,10 @@ func deriveResolverAndTemplate(ctx context.Context, uri string) (resolver.Resolv
 	}
 
 	q.Del("template")
+	q.Del("reader-cache")
 	u.RawQuery = q.Encode()
 
-	// findingaid://sqlite?dsn={DSN}
-	// findingaid://awsdynamo/{TABLENAME}
-	// findingaid://http(s)/{HOST}/{PATH}
-
-	// Set up resolver
-
-	var ru *url.URL
-
-	switch u.Host {
-	case "http", "https":
-
-		path := u.Path
-		path = strings.TrimLeft(path, "/")
-
-		parts := strings.Split(path, "/")
-
-		ru = &url.URL{}
-		ru.Scheme = u.Host
-		ru.Host = parts[0]
-
-		if len(parts) > 1 {
-			path = strings.Join(parts[1:], "/")
-			ru.Path = fmt.Sprintf("/%s", path)
-		}
-
-		ru.RawQuery = u.RawQuery
-
-	default:
-
-		path := u.Path
-		path = strings.TrimLeft(path, "/")
-
-		ru = &url.URL{}
-		ru.Scheme = u.Host
-		ru.Host = path
-		ru.RawQuery = u.RawQuery
-	}
-
-	r_uri := ru.String()
+	r_uri := deriveResolverURI(u)
 
 	r, err := resolver.NewResolver(ctx, r_uri)
 
@@ -315,4 +330,29 @@ func deriveResolverAndTemplate(ctx context.Context, uri string) (resolver.Resolv
 	}
 
 	return r, t, nil
+}
+
+// deriveResolverURI rewrites a findingaid://{SCHEME}/{PATH}?{QUERY} URI as the resolver URI it describes. For
+// "parquet" {PATH} is a file path; for other schemes its first segment is the host of the resolver URI.
+func deriveResolverURI(u *url.URL) string {
+
+	ru := &url.URL{
+		Scheme:   u.Host,
+		RawQuery: u.RawQuery,
+	}
+
+	switch u.Host {
+	case "parquet":
+		ru.Path = u.Path
+	default:
+
+		host, path, found := strings.Cut(strings.TrimLeft(u.Path, "/"), "/")
+		ru.Host = host
+
+		if found {
+			ru.Path = "/" + path
+		}
+	}
+
+	return ru.String()
 }

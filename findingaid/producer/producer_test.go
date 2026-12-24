@@ -2,18 +2,22 @@ package producer
 
 import (
 	"archive/tar"
+	"bytes"
 	"compress/gzip"
 	"context"
 	"database/sql"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
 
+	"github.com/parquet-go/parquet-go"
 	sfom_parquet "github.com/sfomuseum/go-parquet"
 	"github.com/whosonfirst/go-whosonfirst/v5/id"
 	_ "modernc.org/sqlite"
@@ -243,6 +247,105 @@ func TestCSVProducerSources(t *testing.T) {
 		if !found {
 			t.Fatalf("%s has no sources row", name)
 		}
+	}
+}
+
+func TestParquetProducerSortedDuplicates(t *testing.T) {
+
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "test.parquet")
+
+	var logs bytes.Buffer
+	logger := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	defer slog.SetDefault(logger)
+
+	p, err := NewProducer(ctx, "parquet://"+path)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 502 is identical in the first two sources and 501 conflicts with the third
+	sources := []string{
+		writeRecords(t, "test-a", 502, 501),
+		writeRecords(t, "test-a", 502),
+		writeRecords(t, "test-b", 501),
+	}
+
+	err = p.PopulateWithIterator(ctx, "directory://", sources...)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = p.Close(ctx)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rows, err := parquet.ReadFile[ParquetRecord](path)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expected := []ParquetRecord{{501, "test-a"}, {501, "test-b"}, {502, "test-a"}}
+
+	if !slices.Equal(rows, expected) {
+		t.Fatalf("Unexpected rows: %v", rows)
+	}
+
+	if !strings.Contains(logs.String(), `id=501 repos="[test-a test-b]"`) || strings.Contains(logs.String(), "id=502") {
+		t.Fatalf("Unexpected warnings: %s", logs.String())
+	}
+}
+
+func TestParquetProducerFailure(t *testing.T) {
+
+	ctx := context.Background()
+	root := t.TempDir()
+	path := filepath.Join(root, "test.parquet")
+
+	err := os.WriteFile(path, []byte("previous"), 0644)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	source := writeRecords(t, "test-failure", 601)
+
+	err = os.WriteFile(filepath.Join(source, "602.geojson"), []byte(`{}`), 0644)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	p, err := NewProducer(ctx, "parquet://"+path)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if p.PopulateWithIterator(ctx, "directory://", source) == nil {
+		t.Fatal("Expected populating to fail")
+	}
+
+	if p.Close(ctx) == nil {
+		t.Fatal("Expected closing to fail")
+	}
+
+	body, err := os.ReadFile(path)
+
+	if err != nil || string(body) != "previous" {
+		t.Fatalf("Existing file was changed: %q, %v", body, err)
+	}
+
+	entries, err := os.ReadDir(root)
+
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("Unexpected files left behind: %v, %v", entries, err)
 	}
 }
 

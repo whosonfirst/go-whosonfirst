@@ -121,6 +121,24 @@ $> ./bin/read \
 "San Francisco International Airport"
 ```
 
+### Parquet resolver
+
+Resolve `wof:repo` lookups using a Parquet finding aid, either a local file or one served over HTTP(S). For example:
+
+```
+findingaid://parquet/usr/local/data/findingaids/wof.parquet
+findingaid://parquet?uri=https://example.com/wof.parquet
+```
+
+Valid finding aid query parameters are:
+
+| Name | Type | Notes | Required
+| --- | --- | --- | --- |
+| uri | string | A local path or http(s) URL, used instead of the path. A URL with its own query string must be escaped. | no |
+| template | string | A valid `jtacoma/uritemplates` for resolving final reader URIs. If empty the default URI template mapping to `whosonfirst-data/whosonfirst-data` repositories will be used. | no |
+
+A remote file is read using HTTP range requests if the server supports them, so only the parts needed for each lookup are fetched. Otherwise the whole file is downloaded and kept in memory. If a file is replaced on the server while a reader is using it then lookups may fail until a new reader is created.
+
 ## How does it work?
 
 First, given a URI (for example `174/616/026/9/1746160269.geojson` or `1746160269.geojson` or `1746160269`) that URI is resolved to its Who's On First ID: `1746160269`
@@ -142,6 +160,8 @@ r.Read(ctx, 1746160269)
 In the example the final document would be read from https://raw.githubusercontent.com/sfomuseum-data/sfomuseum-data-maps/main/data/174/616/026/9/1746160269.geojson.
 
 This means that URI template can define a constructor for [any go-reader.Reader implementation](https://github.com/whosonfirst/go-reader#custom-readers) so long as you've imported that package in your code.
+
+The internal reader for each repository is created once and reused, along with any rate limit it has (three requests a second for the HTTP reader). Add `reader-cache=false` to the `findingaid://` URI to create one for every request.
 
 ## Tools
 

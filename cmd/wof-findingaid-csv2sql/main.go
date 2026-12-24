@@ -66,7 +66,8 @@ func processArchive(ctx context.Context, path string, db *gosql.DB) error {
 }
 
 // processArchiveWithReader reads a gzipped tar finding aid archive from r and adds the contents of its
-// sources and catalog CSV files to db, in the order they appear in the archive.
+// sources and catalog CSV files to db, in a single transaction. A repository already listed in db keeps
+// its ID, and the archive's catalog rows are changed to use it.
 func processArchiveWithReader(ctx context.Context, r io.Reader, db *gosql.DB) error {
 
 	gzip_r, err := gzip.NewReader(r)
@@ -77,6 +78,30 @@ func processArchiveWithReader(ctx context.Context, r io.Reader, db *gosql.DB) er
 
 	tar_r := tar.NewReader(gzip_r)
 
+	tx, err := db.BeginTx(ctx, nil)
+
+	if err != nil {
+		return fmt.Errorf("Failed to begin transaction, %w", err)
+	}
+
+	// This does nothing once the transaction has been committed
+	defer tx.Rollback()
+
+	// The catalog comes first in an archive but its repository IDs can't be translated until the sources
+	// have been read, so set it aside
+	catalog, err := os.CreateTemp("", "catalog")
+
+	if err != nil {
+		return fmt.Errorf("Failed to create temporary file, %w", err)
+	}
+
+	defer os.Remove(catalog.Name())
+	defer catalog.Close()
+
+	// Maps the repository IDs in the archive to the ones in db
+	repo_ids := make(map[int64]int64)
+	has_catalog := false
+
 	for {
 
 		header, err := tar_r.Next()
@@ -86,7 +111,7 @@ func processArchiveWithReader(ctx context.Context, r io.Reader, db *gosql.DB) er
 		}
 
 		if err != nil {
-			return fmt.Errorf("..., %w", err)
+			return fmt.Errorf("Failed to read archive, %w", err)
 		}
 
 		// Account for 0-length CSV files (repos with no records)
@@ -97,9 +122,10 @@ func processArchiveWithReader(ctx context.Context, r io.Reader, db *gosql.DB) er
 
 		switch header.Name {
 		case "sources.csv":
-			err = processSources(ctx, tar_r, db)
+			err = processSources(ctx, tar_r, tx, repo_ids)
 		case "catalog.csv":
-			err = processCatalog(ctx, tar_r, db)
+			has_catalog = true
+			_, err = io.Copy(catalog, tar_r)
 		default:
 			// pass
 		}
@@ -109,11 +135,33 @@ func processArchiveWithReader(ctx context.Context, r io.Reader, db *gosql.DB) er
 		}
 	}
 
+	if has_catalog {
+
+		_, err = catalog.Seek(0, io.SeekStart)
+
+		if err != nil {
+			return fmt.Errorf("Failed to rewind catalog, %w", err)
+		}
+
+		err = processCatalog(ctx, catalog, tx, repo_ids)
+
+		if err != nil {
+			return fmt.Errorf("Failed to process catalog.csv, %w", err)
+		}
+	}
+
+	err = tx.Commit()
+
+	if err != nil {
+		return fmt.Errorf("Failed to commit transaction, %w", err)
+	}
+
 	return nil
 }
 
-// processCatalog reads catalog CSV rows from r and adds each record ID and repository ID to db.
-func processCatalog(ctx context.Context, r io.Reader, db *gosql.DB) error {
+// processCatalog reads catalog CSV rows from r and adds each record ID to db, translating its repository ID
+// with repo_ids. It returns an error if a repository ID is not in repo_ids.
+func processCatalog(ctx context.Context, r io.Reader, db sql.Executor, repo_ids map[int64]int64) error {
 
 	csv_r, err := csvdict.NewReader(r)
 
@@ -151,18 +199,25 @@ func processCatalog(ctx context.Context, r io.Reader, db *gosql.DB) error {
 			return fmt.Errorf("Failed to parse %s, %w", str_repo_id, err)
 		}
 
-		err = sql.AddToCatalog(ctx, db, id, repo_id)
+		db_repo_id, ok := repo_ids[repo_id]
+
+		if !ok {
+			return fmt.Errorf("Missing lookup entry for %d", repo_id)
+		}
+
+		err = sql.AddToCatalog(ctx, db, id, db_repo_id)
 
 		if err != nil {
-			return fmt.Errorf("Failed to add row to sources, %w", err)
+			return fmt.Errorf("Failed to add row to catalog, %w", err)
 		}
 	}
 
 	return nil
 }
 
-// processSources reads sources CSV rows from r and adds each repository name and ID to db.
-func processSources(ctx context.Context, r io.Reader, db *gosql.DB) error {
+// processSources reads sources CSV rows from r, adds any repository not already in db and records in repo_ids
+// the ID that db uses for each repository ID in r.
+func processSources(ctx context.Context, r io.Reader, db sql.Executor, repo_ids map[int64]int64) error {
 
 	csv_r, err := csvdict.NewReader(r)
 
@@ -194,12 +249,23 @@ func processSources(ctx context.Context, r io.Reader, db *gosql.DB) error {
 			return fmt.Errorf("Failed to parse %s, %w", str_id, err)
 		}
 
-		err = sql.AddToSources(ctx, db, name, id)
+		db_id, exists, err := sql.GetSourceID(ctx, db, name)
 
 		if err != nil {
-			return fmt.Errorf("Failed to add row to sources, %w", err)
+			return err
 		}
 
+		if !exists {
+
+			db_id = id
+			err = sql.AddToSources(ctx, db, name, id)
+
+			if err != nil {
+				return fmt.Errorf("Failed to add row to sources, %w", err)
+			}
+		}
+
+		repo_ids[id] = db_id
 	}
 
 	return nil

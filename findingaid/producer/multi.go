@@ -2,8 +2,10 @@ package producer
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
+	"sync"
 )
 
 // MultiProducer is a Producer that fans out to multiple child producers.
@@ -58,83 +60,76 @@ func NewMultiProducer(ctx context.Context, uri string) (Producer, error) {
 	return p, nil
 }
 
-// PopulateWithIterator calls PopulateWithIterator on every child producer concurrently, returning the first error
-// encountered or nil once all have completed.
+// PopulateWithIterator iterates 'iterator_sources' once and passes each record to every child producer. Producers
+// which can't be fed this way, such as ones registered by other packages, are called separately with the same
+// arguments. A failing child doesn't stop the others, and all of the errors are returned once they have finished.
 func (p *MultiProducer) PopulateWithIterator(ctx context.Context, iterator_uri string, iterator_sources ...string) error {
 
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	err_ch := make(chan error)
-	done_ch := make(chan bool)
-
-	remaining := len(p.producers)
+	var consumers []recordConsumer
+	var tasks []func() error
 
 	for _, child_p := range p.producers {
 
-		go func(child_p Producer) {
+		if c, ok := child_p.(recordConsumer); ok {
+			consumers = append(consumers, c)
+			continue
+		}
+
+		tasks = append(tasks, func() error {
 
 			err := child_p.PopulateWithIterator(ctx, iterator_uri, iterator_sources...)
 
 			if err != nil {
-				err_ch <- fmt.Errorf("Failed to iterator with %T, %w", child_p, err)
+				return fmt.Errorf("Failed to populate %T, %w", child_p, err)
 			}
 
-			done_ch <- true
-
-		}(child_p)
-
+			return nil
+		})
 	}
 
-	for remaining > 0 {
-
-		select {
-		case <-done_ch:
-			remaining -= 1
-		case err := <-err_ch:
-			return err
-		}
+	if len(consumers) > 0 {
+		tasks = append(tasks, func() error {
+			return populateConsumers(ctx, iterator_uri, iterator_sources, consumers...)
+		})
 	}
 
-	return nil
+	return runAll(tasks)
 }
 
-// Close calls Close on every child producer concurrently, returning the first error encountered or nil once all have completed.
+// Close calls Close on every child producer concurrently and, once all have completed, returns all of their errors.
 func (p *MultiProducer) Close(ctx context.Context) error {
 
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	tasks := make([]func() error, len(p.producers))
 
-	err_ch := make(chan error)
-	done_ch := make(chan bool)
+	for i, child_p := range p.producers {
 
-	remaining := len(p.producers)
-
-	for _, child_p := range p.producers {
-
-		go func(child_p Producer) {
+		tasks[i] = func() error {
 
 			err := child_p.Close(ctx)
 
 			if err != nil {
-				err_ch <- fmt.Errorf("Failed to close with %T, %w", child_p, err)
+				return fmt.Errorf("Failed to close %T, %w", child_p, err)
 			}
 
-			done_ch <- true
-
-		}(child_p)
-
-	}
-
-	for remaining > 0 {
-
-		select {
-		case <-done_ch:
-			remaining -= 1
-		case err := <-err_ch:
-			return err
+			return nil
 		}
 	}
 
-	return nil
+	return runAll(tasks)
+}
+
+// runAll runs every task concurrently, waits for all of them and returns their errors joined.
+func runAll(tasks []func() error) error {
+
+	var wg sync.WaitGroup
+	errs := make([]error, len(tasks))
+
+	for i, task := range tasks {
+		wg.Go(func() {
+			errs[i] = task()
+		})
+	}
+
+	wg.Wait()
+	return errors.Join(errs...)
 }

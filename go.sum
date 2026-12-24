@@ -420,8 +420,8 @@ github.com/sfomuseum/go-geojson-show v0.3.1 h1:+y3weegtGF/mFXpnQpgYimoCzJVufmYFw
 github.com/sfomuseum/go-geojson-show v0.3.1/go.mod h1:beJgQDkKQeZnW+r35MLLHfdElaaj14bqOwjBAL+BRCE=
 github.com/sfomuseum/go-geojsonld v1.0.0 h1:BkHMEsmbTpDTQu1DClTT4VrNMXnLMPsSdBq8tYbMhB4=
 github.com/sfomuseum/go-geojsonld v1.0.0/go.mod h1:hluKfABMpnukBEf8qLwuWdwotdYFelMYKxO1njRmxPU=
-github.com/sfomuseum/go-parquet v0.6.0 h1:KeXyhG8IVZXknIEAw/XZU//mRqEdiwMESF3BcN4PEKE=
-github.com/sfomuseum/go-parquet v0.6.0/go.mod h1:CErnG2p2B3G6E80lg/WhUqLFfWxSxjtKrv9RRqSu09A=
+github.com/sfomuseum/go-parquet v0.6.2 h1:5v+oQvcfQuL/ojIRs/k82RJF72xUA1rlNsL3i+J5t9k=
+github.com/sfomuseum/go-parquet v0.6.2/go.mod h1:CErnG2p2B3G6E80lg/WhUqLFfWxSxjtKrv9RRqSu09A=
 github.com/sfomuseum/go-template v1.12.0 h1:qWZ2V7PVahnHtApvpM2Z9KAkCsKt/g8NEryOWlqp45E=
 github.com/sfomuseum/go-template v1.12.0/go.mod h1:VP6Hjb+dAcIE3lx9XMH2k2vthEFTTFerKYnCAPSy6T4=
 github.com/sfomuseum/go-timings v1.4.0 h1:48TyPhrSlTVbFKI2psZiPD11GA0zXnrPJAyLmtBBmPg=

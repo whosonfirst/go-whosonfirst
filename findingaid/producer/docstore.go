@@ -3,16 +3,12 @@ package producer
 import (
 	"context"
 	"fmt"
-	"io"
 	"log/slog"
 	"net/url"
 	"strings"
 
 	aa_docstore "github.com/aaronland/gocloud/docstore"
-	"github.com/whosonfirst/go-whosonfirst/v5/findingaid"
 	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/producer/docstore"
-	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 	gc_docstore "gocloud.dev/docstore"
 )
 
@@ -50,6 +46,8 @@ type DocstoreProducer struct {
 	collection *gc_docstore.Collection
 	// path_repo is the optional property path holding the repository name; if empty wof:repo is used.
 	path_repo string
+	// duplicates reports IDs with more than one repository.
+	duplicates duplicates
 }
 
 // NewDocstoreProducer returns a new DocstoreProducer for 'uri', which is a docstore collection URI. The optional ?path-repo
@@ -90,85 +88,43 @@ func NewDocstoreProducer(ctx context.Context, uri string) (Producer, error) {
 // PopulateWithIterator iterates 'iterator_sources' with the iterator for 'iterator_uri' and stores a catalog document
 // for each non-alternate record. Records with ID 0 are skipped for DynamoDB collections.
 func (p *DocstoreProducer) PopulateWithIterator(ctx context.Context, iterator_uri string, iterator_sources ...string) error {
+	return populateConsumers(ctx, iterator_uri, iterator_sources, p)
+}
 
-	iter, err := iterate.NewIterator(ctx, iterator_uri)
+func (p *DocstoreProducer) pathRepo() string {
+	return p.path_repo
+}
+
+// consume stores one record.
+func (p *DocstoreProducer) consume(ctx context.Context, rec record) error {
+
+	logger := slog.Default().With("path", rec.path, "id", rec.id, "repo", rec.repo)
+
+	// Sigh...
+
+	if rec.id == 0 && strings.Contains(p.scheme, "dynamodb") {
+		logger.Warn("Skipping ID 0 because it makes DynamoDB sad")
+		return nil
+	}
+
+	p.duplicates.add(rec.id, rec.repo)
+
+	err := docstore.AddToCatalog(ctx, p.collection, rec.id, rec.repo)
 
 	if err != nil {
-		return fmt.Errorf("Failed to create iterator, %w", err)
+		return fmt.Errorf("Failed to store %s, %w", rec.path, err)
 	}
 
-	for rec, err := range iter.Iterate(ctx, iterator_sources...) {
-
-		if err != nil {
-			return err
-		}
-
-		logger := slog.Default()
-		logger = logger.With("path", rec.Path)
-
-		id, uri_args, err := uri.ParseURI(rec.Path)
-
-		if err != nil {
-			rec.Body.Close()
-			return fmt.Errorf("Failed to parse %s, %w", rec.Path, err)
-		}
-
-		logger = logger.With("id", id)
-
-		if uri_args.IsAlternate {
-			logger.Debug("Is alternate file, skipping")
-			rec.Body.Close()
-			continue
-		}
-
-		// Sigh...
-
-		if id == 0 && strings.Contains(p.scheme, "dynamodb") {
-			logger.Warn("Skipping ID 0 because it makes DynamoDB sad")
-			rec.Body.Close()
-			continue
-		}
-
-		// Get wof:repo
-
-		body, err := io.ReadAll(rec.Body)
-
-		if err != nil {
-			rec.Body.Close()
-			return fmt.Errorf("Failed to read %s, %w", rec.Path, err)
-		}
-
-		var repo *findingaid.FindingAidRepo
-
-		if p.path_repo != "" {
-			repo, _, err = findingaid.GetRepoWithBytesForPath(ctx, body, p.path_repo)
-		} else {
-			repo, _, err = findingaid.GetRepoWithBytes(ctx, body)
-		}
-
-		if err != nil {
-			rec.Body.Close()
-			return fmt.Errorf("Failed to retrieve repo for %s, %w", rec.Path, err)
-		}
-
-		repo_name := repo.Name
-		logger = logger.With("repo", repo_name)
-
-		err = docstore.AddToCatalog(ctx, p.collection, id, repo_name)
-
-		if err != nil {
-			rec.Body.Close()
-			return fmt.Errorf("Failed to store %s, %w", rec.Path, err)
-		}
-
-		logger.Debug("Stored record")
-		rec.Body.Close()
-	}
-
+	logger.Debug("Stored record")
 	return nil
 }
 
-// Close closes the underlying docstore collection.
+func (p *DocstoreProducer) finish(ctx context.Context, failed bool) error {
+	return nil
+}
+
+// Close reports the number of IDs found with more than one repository and closes the underlying docstore collection.
 func (p *DocstoreProducer) Close(ctx context.Context) error {
+	p.duplicates.summarize()
 	return p.collection.Close()
 }

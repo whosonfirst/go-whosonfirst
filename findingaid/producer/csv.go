@@ -15,8 +15,6 @@ import (
 
 	"github.com/sfomuseum/go-csvdict/v2"
 	"github.com/whosonfirst/go-whosonfirst/v5/findingaid"
-	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // CSVProducer is a Producer that writes catalog and sources CSV files and bundles them in a gzipped tar archive.
@@ -33,10 +31,16 @@ type CSVProducer struct {
 	catalog_writer io.WriteCloser
 	// sources_writer writes to the temporary sources CSV file.
 	sources_writer io.WriteCloser
+	// catalog_csv_wr writes rows to catalog_writer; nil until the first row.
+	catalog_csv_wr *csvdict.Writer
+	// sources_csv_wr writes rows to sources_writer; nil until the first row.
+	sources_csv_wr *csvdict.Writer
 	// path_repo is the optional property path holding the repository name; if empty wof:repo is used.
 	path_repo string
 	// sources records the repository names already written to the sources file.
 	sources sync.Map
+	// duplicates reports IDs with more than one repository.
+	duplicates duplicates
 }
 
 func init() {
@@ -93,114 +97,86 @@ func NewCSVProducer(ctx context.Context, uri string) (Producer, error) {
 // and writes ID-to-repo rows to temporary catalog and sources CSV files. Once iteration completes those files are closed and
 // written to the archive named in the producer's URI. It returns an error if any record can't be read or written.
 func (p *CSVProducer) PopulateWithIterator(ctx context.Context, iterator_uri string, iterator_sources ...string) error {
+	return populateConsumers(ctx, iterator_uri, iterator_sources, p)
+}
 
-	var catalog_csv_wr *csvdict.Writer
-	var sources_csv_wr *csvdict.Writer
+func (p *CSVProducer) pathRepo() string {
+	return p.path_repo
+}
 
-	iter, err := iterate.NewIterator(ctx, iterator_uri)
+// consume writes the rows for one record.
+func (p *CSVProducer) consume(ctx context.Context, rec record) error {
+
+	id := rec.id
+	p.duplicates.add(id, rec.repo)
+
+	repo, _, err := findingaid.GetRepo(ctx, rec.repo)
 
 	if err != nil {
-		return fmt.Errorf("Failed to create iterator, %w", err)
+		return fmt.Errorf("Failed to retrieve repo for %s, %w", rec.path, err)
 	}
 
-	for rec, err := range iter.Iterate(ctx, iterator_sources...) {
-
-		if err != nil {
-			return fmt.Errorf("Iterator yielded an error, %w", err)
-		}
-
-		id, uri_args, err := uri.ParseURI(rec.Path)
-
-		if err != nil {
-			rec.Body.Close()
-			return fmt.Errorf("Failed to parse %s, %w", rec.Path, err)
-		}
-
-		if uri_args.IsAlternate {
-			rec.Body.Close()
-			continue
-		}
-
-		// Get wof:repo
-
-		body, err := io.ReadAll(rec.Body)
-
-		if err != nil {
-			rec.Body.Close()
-			return fmt.Errorf("Failed to read %s, %w", rec.Path, err)
-		}
-
-		var repo *findingaid.FindingAidRepo
-
-		if p.path_repo != "" {
-			repo, _, err = findingaid.GetRepoWithBytesForPath(ctx, body, p.path_repo)
-		} else {
-			repo, _, err = findingaid.GetRepoWithBytes(ctx, body)
-		}
-
-		if err != nil {
-			rec.Body.Close()
-			return fmt.Errorf("Failed to retrieve repo for %s, %w", rec.Path, err)
-		}
-
-		if _, written := p.sources.LoadOrStore(repo.Name, true); !written {
-
-			row := map[string]string{
-				"id":   strconv.FormatInt(repo.Id, 10),
-				"name": repo.Name,
-			}
-
-			if sources_csv_wr == nil {
-
-				w, err := csvdict.NewWriter(p.sources_writer)
-
-				if err != nil {
-					rec.Body.Close()
-					return fmt.Errorf("Failed to create CSV writer, %w", err)
-				}
-
-				sources_csv_wr = w
-			}
-
-			err = sources_csv_wr.WriteRow(row)
-
-			if err != nil {
-				return fmt.Errorf("Failed to write row for %d, %w", id, err)
-			}
-
-			sources_csv_wr.Flush()
-
-		}
+	if _, written := p.sources.LoadOrStore(repo.Name, true); !written {
 
 		row := map[string]string{
-			"id":      strconv.FormatInt(id, 10),
-			"repo_id": strconv.FormatInt(repo.Id, 10),
+			"id":   strconv.FormatInt(repo.Id, 10),
+			"name": repo.Name,
 		}
 
-		if catalog_csv_wr == nil {
+		if p.sources_csv_wr == nil {
 
-			w, err := csvdict.NewWriter(p.catalog_writer)
+			w, err := csvdict.NewWriter(p.sources_writer)
 
 			if err != nil {
-				rec.Body.Close()
 				return fmt.Errorf("Failed to create CSV writer, %w", err)
 			}
 
-			catalog_csv_wr = w
+			p.sources_csv_wr = w
 		}
 
-		err = catalog_csv_wr.WriteRow(row)
+		err = p.sources_csv_wr.WriteRow(row)
 
 		if err != nil {
-			rec.Body.Close()
 			return fmt.Errorf("Failed to write row for %d, %w", id, err)
 		}
 
-		catalog_csv_wr.Flush()
-		rec.Body.Close()
+		p.sources_csv_wr.Flush()
 	}
 
-	err = p.catalog_writer.Close()
+	row := map[string]string{
+		"id":      strconv.FormatInt(id, 10),
+		"repo_id": strconv.FormatInt(repo.Id, 10),
+	}
+
+	if p.catalog_csv_wr == nil {
+
+		w, err := csvdict.NewWriter(p.catalog_writer)
+
+		if err != nil {
+			return fmt.Errorf("Failed to create CSV writer, %w", err)
+		}
+
+		p.catalog_csv_wr = w
+	}
+
+	err = p.catalog_csv_wr.WriteRow(row)
+
+	if err != nil {
+		return fmt.Errorf("Failed to write row for %d, %w", id, err)
+	}
+
+	p.catalog_csv_wr.Flush()
+	return nil
+}
+
+// finish creates the archive, unless some records failed.
+func (p *CSVProducer) finish(ctx context.Context, failed bool) error {
+
+	if failed {
+		return nil
+	}
+
+	err := p.catalog_writer.Close()
 
 	if err != nil {
 		return fmt.Errorf("Failed to close catalog writer, %w", err)
@@ -221,8 +197,11 @@ func (p *CSVProducer) PopulateWithIterator(ctx context.Context, iterator_uri str
 	return nil
 }
 
-// Close removes the temporary catalog and sources CSV files. The archive is left in place.
+// Close reports the number of IDs found with more than one repository and removes the temporary catalog and sources
+// CSV files. The archive is left in place.
 func (p *CSVProducer) Close(ctx context.Context) error {
+
+	p.duplicates.summarize()
 
 	paths := []string{
 		p.catalog_filename,

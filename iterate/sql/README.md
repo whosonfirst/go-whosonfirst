@@ -8,7 +8,7 @@ Go package implementing `whosonfirst/go-whosonfirst-iterate/v3.Iterator` functio
 
 ## Building (database support)
 
-This package uses Go language build tags to enable support for individual `database/sql` compatiable databases. Currently only the [mattn/go-sqlite3](https://github.com/mattn/go-sqlite3) package is available by default when the `sqlite3` tag is defined. Other databases can be added as needed (see [sqlite3.go](sqlite3.go) for an example).
+No build tags are required. This package imports [database/sql](../../database/sql/), which registers drivers for SQLite ([modernc.org/sqlite](../../database/sql/sqlite_modernc.go), engine name `sqlite`), [MySQL](../../database/sql/mysql.go) and [PostgreSQL](../../database/sql/postgres.go).
 
 The only requirement is a `geojson` table as defined by the [whosonfirst/go-whosonfirst-database](https://github.com/whosonfirst/go-whosonfirst-database/tree/main/sql/tables) package which can be produced using tools in the [whosonfirst/go-whosonfirst-database-sqlite](https://github.com/whosonfirst/go-whosonfirst-database-sqlite) package.
 
@@ -33,7 +33,7 @@ func main() {
 
      	var iterator_uri string
 
-	flag.StringVar(&iterator_uri, "iterator-uri", "sql://sqlite3". "A registered whosonfirst/go-whosonfirst-iterate/v3.Iterator URI.")
+	flag.StringVar(&iterator_uri, "iterator-uri", "sql://sqlite", "A registered whosonfirst/go-whosonfirst-iterate/v3.Iterator URI.")
 	ctx := context.Background()
 	
 	iter, _:= iterate.NewIterator(ctx, iterator_uri)
@@ -109,7 +109,7 @@ Valid options are:
 For example:
 
 ```
-$> ./bin/count -iterator-uri 'sql://sqlite3' ./fixtures/sfomuseum-maps.db 
+$> ./bin/count -iterator-uri 'sql://sqlite' ./fixtures/sfomuseum-maps.db 
 2025/06/25 06:18:51 INFO Counted records count=37 time=3.301824ms
 ``
 

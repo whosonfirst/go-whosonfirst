@@ -1,43 +1,60 @@
 # sql
 
-The `sql` package implements the `Spelunker` interface for Who's On First data indexed in SQL databases with [database/sql](https://pkg.go.dev/database/sql) drivers.
+The `sql` package implements the [`Spelunker`](../spelunker.go) interface for Who's On First data indexed in SQL databases with [database/sql](https://pkg.go.dev/database/sql) drivers.
 
-Currently supported drivers are: `sqlite3`, `mysql` and `postgres` though in practice only the SQLite implementation has been thoroughly tested.
+To run the web application with a SQL database see the [Spelunker documentation](../../docs/SPELUNKER.md).
 
-| Target | Driver | Build tags | Provider | Notes |
-| --- | --- | --- | --- | --- |
-| MySQL | `mysql` | `mysql` | [go-sql-driver/mysql](https://github.com/go-sql-driver/mysql) | Support for MySQL should probably still be considered "alpha" at best. |
-| Postgres | `postgres` | `postgres` | [lib/pq](https://github.com/lib/pq) | Support for Postgres should probably still be considered "alpha" at best. |
-| SQLite | `sqlite3` | `sqlite3,icu,json1,fts5` | [mattn/go-sqlite3](https://github.com/mattn/go-sqlite3) | |
+## Drivers
 
-## Example
+| Engine | Driver name | Package | Notes |
+| --- | --- | --- | --- |
+| SQLite | `sqlite` | [modernc.org/sqlite](https://pkg.go.dev/modernc.org/sqlite) | The most used and tested engine. |
+| MySQL | `mysql` | [go-sql-driver/mysql](https://github.com/go-sql-driver/mysql) | Experimental. |
+| PostgreSQL | `postgres` | [lib/pq](https://github.com/lib/pq) | Experimental. There is no `search` table, so full-text search is not supported and `wof index sql -spelunker-tables` can not be used. |
 
-New `database/sql`-backed Spelunker instances are created by passing a URI to the `NewSpelunker` method in the form of:
+All three drivers are built in to the Spelunker command line tools. No build tags are required.
+
+## Usage
+
+Instances are created with a URI in the form of:
 
 ```
 sql://{DATABASE_ENGINE}?dsn={DATABASE_ENGINE_DSN}
 ```
 
-Where `{DATABASE_ENGINE}` is a registered (imported) `database/sql.Driver` name and `{DATABASE_ENGINE_DSN}` is that driver's specific DSN string for connecting to the database.
-
-For example:
+Where `{DATABASE_ENGINE}` is a registered (imported) `database/sql` driver name and `{DATABASE_ENGINE_DSN}` is that driver's DSN string for connecting to the database. This package does not import any drivers so your code needs to:
 
 ```
 import (
-       "context"
+	"context"
 
-       "github.com/whosonfirst/spelunker"
-       _ "github.com/whosonfirst/spelunker/sql"       
+	"github.com/whosonfirst/go-whosonfirst/v5/spelunker"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/spelunker/sql"
+	_ "modernc.org/sqlite"
 )
 
-sp, _ := spelunker.NewSpelunker(context.Background(), "sql://sqlite3?dsn=example.db")
+sp, err := spelunker.NewSpelunker(context.Background(), "sql://sqlite?dsn=example.db")
 ```
 
-_Note how the code does NOT import any specific `database/sql` implementation. That is expected to be handled by build tags (described above)._
+## Indexing
+
+Create the tables used by this package with [`wof index sql`](../../wof/index/):
+
+```
+$> ./bin/wof index sql \
+	-spelunker-tables \
+	-database-uri 'sql://sqlite?dsn=spelunker.db' \
+	/usr/local/data/whosonfirst-data-admin-ca
+```
+
+The table schemas are defined in [`database/sql/tables`](../../database/sql/tables/). See [table presets](../../docs/DATABASES.md#table-presets) for the tables which are created.
 
 ## Things the `database/sql` Spelunker implementation does NOT do yet
 
-* The `database/sql` Spelunker does not implement any of the tag-related methods (`GetTags`, `HasTag`, `HasTagFaceted`) yet.
+These methods return `spelunker.ErrNotImplemented`:
+
+* The tag methods: `GetTags`, `HasTag` and `HasTagFaceted`.
+* The alternate placetype methods: `GetAlternatePlacetypes`, `HasAlternatePlacetype` and `HasAlternatePlacetypeFaceted`.
 
 ## Filtering by tag
 
@@ -47,6 +64,8 @@ Tags are not indexed in any table, so the `tag` filter searches the `wof:tags` p
 * JSON support is required (SQLite's `json_each`, MySQL's JSON functions, Postgres' `jsonb`).
 * It is slower than filtering on indexed columns, particularly when it is the only constraint on a large database.
 
+Results can not be faceted by tag.
+
 ## Full-text search
 
 Search behaves a little differently depending on the database engine:
@@ -55,6 +74,6 @@ Search behaves a little differently depending on the database engine:
 * MySQL matches every word, in any order. Words shorter than three characters and InnoDB stopwords (for example "of" and "the") are ignored, unless they end in `*`, so a query made up of only such words matches nothing. This assumes the default `innodb_ft_min_token_size` and stopword list.
 * PostgreSQL is not supported: there is no `search` table schema for it.
 
-## Database schema(s)
+## Tests
 
-Database table schemas used by the `SQLSpelunker` implementation are defined in the [whosonfirst/go-whosonfirst-database/sql/tables](https://github.com/whosonfirst/go-whosonfirst-database/tree/main/sql/tables) package.
+The MySQL search test is skipped unless the `WOF_TEST_MYSQL_DSN` environment variable is set, for example to `root@unix(/tmp/mysql.sock)/`. It creates, and drops, its own database.

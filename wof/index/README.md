@@ -12,7 +12,7 @@ The targets are `sql` and `opensearch`. Flags must come before paths.
 
 ## sql
 
-Index records in a SQLite, MySQL or PostgreSQL database. All three drivers are built in; no build tags are needed. See the [database documentation](../../database/README.md) for the tables, [table presets](../../database/README.md#table-presets) and the features each engine supports.
+Index records in a SQLite, MySQL or PostgreSQL database. All three drivers are built in; no build tags are needed. See the [database documentation](../../docs/DATABASES.md) for the tables, [table presets](../../docs/DATABASES.md#table-presets) and the features each engine supports.
 
 ```
 $> ./bin/wof index sql -h

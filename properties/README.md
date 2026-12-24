@@ -95,7 +95,7 @@ id,prefix,name,description
 
 ### Basics
 
-There is a [Dockerfile](Dockerfile) for building a container designed to clone a specific properties (defintions) repo, records properties for all the files from multiple repositories in a given organization and commit those changes.
+There is a [Dockerfile](https://github.com/whosonfirst/go-whosonfirst-properties/blob/main/Dockerfile) (in the original `go-whosonfirst-properties` repository) for building a container designed to clone a specific properties (defintions) repo, records properties for all the files from multiple repositories in a given organization and commit those changes.
 
 For example:
 
@@ -113,7 +113,7 @@ $> docker run whosonfirst-properties-indexing /bin/index.sh \
 
 _Note: The command above will index all 270+ [whosonfirst-data-admin-*](https://github.com/whosonfirst-data/?q=whosonfirst-data-admin&type=all&language=&sort=) repositories which won't be quick. The idea behind the Docker stuff is to periodically run across all the Who's On First repositories in a hosted container like Amazon's ECS service, or equivalent._
 
-The `index.sh` script bundled with the container is copied from the [docker-bin/index.sh](docker-bin/index.sh) script. It accepts the following arguments:
+The `index.sh` script bundled with the container is copied from the [docker-bin/index.sh](https://github.com/whosonfirst/go-whosonfirst-properties/blob/main/docker-bin/index.sh) script. It accepts the following arguments:
 
 ```
 $> ./docker-bin/index.sh -h

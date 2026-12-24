@@ -6,9 +6,9 @@ The principal API changes in v5 are:
 
 | Package | Summary of the change |
 | --- | --- |
-| [`id`](id/) | New function names (`NewID` is now `NewId`), a different `Provider` interface, and a new unpooled default ID source. |
-| [`spatial/hierarchy`](spatial/hierarchy/) | Result-filter and update callbacks are replaced by a single pluggable `strategy.Strategy`. `PointInPolygonAndUpdate` is replaced by `ResolveAndUpdate`. |
-| [WebAssembly packages](#webassembly-packages) | The `*/wasm` packages moved under [`wasm/`](wasm/) and were renamed. |
+| [`id`](../id/) | New function names (`NewID` is now `NewId`), a different `Provider` interface, and a new unpooled default ID source. |
+| [`spatial/hierarchy`](../spatial/hierarchy/) | Result-filter and update callbacks are replaced by a single pluggable `strategy.Strategy`. `PointInPolygonAndUpdate` is replaced by `ResolveAndUpdate`. |
+| [WebAssembly packages](#webassembly-packages) | The `*/wasm` packages moved under [`wasm/`](../wasm/) and were renamed. |
 | [`placetypes`](#placetypes) | Ancestor and descendant lookups can return more, and differently ordered, results. |
 | [`findingaid`](#findingaid) | A resolver type is renamed and the HTTP resolver validates responses. |
 
@@ -493,7 +493,7 @@ _, new_body, _ := resolver.ResolveAndUpdate(ctx, inputs, s, body)
 
 If you do not set `SkipPlacetypeFilter`, the placetype reported by each candidate SPR must still take the form `PLACETYPE#PLACETYPE_DEFINITION_URI` (for example `airport#sfomuseum://`).
 
-See [spatial/hierarchy/README.md](spatial/hierarchy/README.md) for more.
+See [hierarchy resolvers](SPATIAL.md#hierarchy-resolvers) for more.
 
 ## `placetypes`
 
@@ -523,7 +523,7 @@ The command line tools for finding aids are now [`wof findingaid`](#command-line
 
 ## WebAssembly packages
 
-All of the WebAssembly packages have moved under [`wasm/`](wasm/). Their package names, which were all `wasm`, now match the directory names. The old import paths have been removed.
+All of the WebAssembly packages have moved under [`wasm/`](../wasm/). Their package names, which were all `wasm`, now match the directory names. The old import paths have been removed.
 
 | v4 import path | v5 import path | v5 package name |
 | --- | --- | --- |
@@ -552,7 +552,7 @@ The names and signatures of the functions which return a `js.Func` have not chan
 
 WebAssembly builds can not create new `wof:id` values. A record passed to the function returned by `PrepareWithoutTimestampsFunc` must already have a `wof:id` property.
 
-v5 also adds WASI (`wasip1`) exports to these packages, for use from languages other than Go. See [wasm/README.md](wasm/README.md).
+v5 also adds WASI (`wasip1`) exports to these packages, for use from languages other than Go. See [wasm/README.md](../wasm/README.md).
 
 ## Dependencies
 
@@ -591,11 +591,11 @@ Several standalone commands have been retired. Not all have direct replacements.
 | `wof-sql-iterwriter` | No direct CLI replacement. Use `wof index sql` for bulk indexing or `database/sql/writer` in Go for streaming writes. |
 | `wof-spatial-pip` | `wof pip` resolves `wof:parent_id`, `wof:hierarchy` and `wof:country`, not the list of spatial matches. Use `spatial/query` in Go for query results. |
 | `wof-spatial-update-hierarchies` | `wof repip` writes changed records to STDOUT. Use `-stdout=false` to update files in place. |
-| `wof-findingaid-populate` | [`wof findingaid populate`](wof/findingaid/README.md) |
+| `wof-findingaid-populate` | [`wof findingaid populate`](../wof/findingaid/README.md) |
 | `wof-findingaid-read` | `wof findingaid read`. `-reader-uri` now defaults to `https://data.whosonfirst.org`. |
 | `wof-findingaid-resolve` | `wof findingaid resolve`. `-resolver-uri` now has a default which uses `data.whosonfirst.org` instead of a finding aid. |
 | `wof-findingaid-sources` | `wof findingaid sources` |
-| `wof-placetypes` | [`wof placetypes list`](wof/placetypes/README.md) |
+| `wof-placetypes` | [`wof placetypes list`](../wof/placetypes/README.md) |
 | `wof-placetypes-ancestors` | `wof placetypes ancestors`. Lists all roles by default; pass `-role common` for the old default. |
 | `wof-placetypes-children` | `wof placetypes children`. `-role` now filters the results; v4 ignored it. |
 | `wof-placetypes-descendants` | `wof placetypes descendants`. Lists all roles by default; pass `-role common` for the old default. |
@@ -611,4 +611,4 @@ The `app/export`, `app/findingaid/resolve`, `app/iterate/emit`, `app/spatial/pip
 
 The `wof pip` and `wof repip` subcommands accept a new `-strategy` flag that takes a strategy URI such as `whosonfirst://` (default), `first://`, `forgiving://` or `single://`.
 
-See [README.md](README.md) and [cmd/](cmd/) for details.
+See [README.md](../README.md) and [cmd/](../cmd/) for details.

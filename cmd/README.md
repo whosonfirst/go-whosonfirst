@@ -4,7 +4,7 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 
 | Command | Description |
 | --- | --- |
-| [`wof-cli`](wof-cli/README.md) | Kitchen-sink command line application for working with Who's On First documents. |
+| [`wof`](wof/README.md) | Kitchen-sink command line application for working with Who's On First documents. |
 | [`wof-concordances-keys`](wof-concordances-keys/README.md) | Lists the distinct external identifier namespaces used in Who's On First concordances. |
 | [`wof-derivatives-server`](wof-derivatives-server/README.md) | Serves derivative representations of Who's On First records over HTTP. |
 | [`wof-edit-wasm`](wof-edit-wasm/README.md) | Registers JavaScript functions for preparing, formatting, and validating records and looking up placetypes in the wof editor. |

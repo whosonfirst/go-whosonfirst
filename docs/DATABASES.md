@@ -4,17 +4,17 @@ Packages and tools for indexing Who's On First records in SQL and OpenSearch dat
 
 | Package | Description |
 | --- | --- |
-| [`sql`](sql/) | Imports the SQLite, MySQL and PostgreSQL drivers. |
-| [`sql/tables`](sql/tables/) | Table definitions and schemas. |
-| [`sql/indexer`](sql/indexer/) | Indexes the records from an iterator in batches. |
-| [`sql/prune`](sql/prune/) | Removes all the records from tables. |
-| [`sql/spr`](sql/spr/) | Queries standard places results (SPR). |
-| [`sql/writer`](sql/writer/) | A `go-writer` implementation which writes records to tables one at a time. |
-| [`opensearch/client`](opensearch/client/) | Configures OpenSearch clients. |
-| [`opensearch/document`](opensearch/document/) | Transforms records in to OpenSearch documents. |
-| [`opensearch/indexer`](opensearch/indexer/) | Indexes the records from an iterator. |
-| [`opensearch/schema`](opensearch/schema/) | Index mappings and settings. |
-| [`opensearch/writer`](opensearch/writer/) | A `go-writer` implementation which writes records to an index. |
+| [`sql`](../database/sql/) | Imports the SQLite, MySQL and PostgreSQL drivers. |
+| [`sql/tables`](../database/sql/tables/) | Table definitions and schemas. |
+| [`sql/indexer`](../database/sql/indexer/) | Indexes the records from an iterator in batches. |
+| [`sql/prune`](../database/sql/prune/) | Removes all the records from tables. |
+| [`sql/spr`](../database/sql/spr/) | Queries standard places results (SPR). |
+| [`sql/writer`](../database/sql/writer/) | A `go-writer` implementation which writes records to tables one at a time. |
+| [`opensearch/client`](../database/opensearch/client/) | Configures OpenSearch clients. |
+| [`opensearch/document`](../database/opensearch/document/) | Transforms records in to OpenSearch documents. |
+| [`opensearch/indexer`](../database/opensearch/indexer/) | Indexes the records from an iterator. |
+| [`opensearch/schema`](../database/opensearch/schema/) | Index mappings and settings. |
+| [`opensearch/writer`](../database/opensearch/writer/) | A `go-writer` implementation which writes records to an index. |
 
 ## Building
 
@@ -89,7 +89,7 @@ MySQL `geojson` and `spelunker` tables created by earlier releases have an `alt`
 
 ### Writing records from Go
 
-Import [`database/sql/writer`](sql/writer/) to register the `wof-sql://` scheme with [go-writer](https://github.com/whosonfirst/go-writer). The writer URI takes the same engine and DSN, with tables selected by query parameters:
+Import [`database/sql/writer`](../database/sql/writer/) to register the `wof-sql://` scheme with [go-writer](https://github.com/whosonfirst/go-writer). The writer URI takes the same engine and DSN, with tables selected by query parameters:
 
 ```
 wof-sql://sqlite?dsn=spatial.db&spatial-tables=true
@@ -124,7 +124,7 @@ opensearch://{HOST}:{PORT}/{INDEX}?{PARAMETERS}
   /usr/local/data/whosonfirst-data-admin-ca
 ```
 
-`-create-index` creates the index, using the bundled [v2 Spelunker mappings and settings](opensearch/schema/v2/), before indexing. By default failed writes are logged and do not stop indexing; pass `-forgiving=false` to change that.
+`-create-index` creates the index, using the bundled [v2 Spelunker mappings and settings](../database/opensearch/schema/v2/), before indexing. By default failed writes are logged and do not stop indexing; pass `-forgiving=false` to change that.
 
 ### Managing indices
 

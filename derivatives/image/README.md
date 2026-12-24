@@ -40,7 +40,7 @@ _Error handling removed for brevity._
 
 Would produce:
 
-![](images/1108746637.png)
+![](fixtures/1108746637.png)
 
 As in: https://spelunker.whosonfirst.org/id/1108746637/
 

@@ -4,7 +4,7 @@ Go package for common Who's On First functionality and interfaces.
 
 ## Documentation
 
-See the [cookbook](docs/cookbook/README.md) for examples of inspecting, filtering, editing and indexing Who's On First records with Go and `wof`.
+See [docs](docs/README.md) for an overview of the documentation, or the [cookbook](docs/cookbook/README.md) for examples of inspecting, filtering, editing and indexing Who's On First records with Go and `wof`.
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/whosonfirst/go-whosonfirst.svg)](https://pkg.go.dev/github.com/whosonfirst/go-whosonfirst/v5)
 
@@ -31,7 +31,7 @@ The WebAssembly packages now live under [wasm](wasm), and their package names ha
 | `placetypes/wasm` | `wasm/placetypes` |
 | `validate/wasm` | `wasm/validate` |
 
-See [UPGRADING_V5.md](UPGRADING_V5.md#webassembly-packages) for how to update your code.
+See [UPGRADING_V5.md](docs/UPGRADING_V5.md#webassembly-packages) for how to update your code.
 
 #### v4
 
@@ -58,7 +58,7 @@ Run `make cli` to build `wof` and the standalone tools included in the Makefile'
 | --- | --- |
 | [`app`](app/) | Application code for the tools in `cmd`. `app/wof` imports the selected subcommands so they register with `wof` and dispatches the requested command. |
 | [`concordances`](concordances/) | Lists distinct keys in `wof:concordances`, which links Who's On First records to identifiers from other datasets. |
-| [`database`](database/) | `database/sql` opens SQL databases; its `tables`, `indexer`, `prune`, `spr`, and `writer` subpackages define tables, index and remove records, query standard places results, and write records. Under `database/opensearch`, `client`, `document`, `indexer`, `schema/v2`, and `writer` configure clients, transform and index records, define mappings, and write documents. |
+| [`database`](database/) | `database/sql` opens SQL databases; its `tables`, `indexer`, `prune`, `spr`, and `writer` subpackages define tables, index and remove records, query standard places results, and write records. Under `database/opensearch`, `client`, `document`, `indexer`, `schema/v2`, and `writer` configure clients, transform and index records, define mappings, and write documents. See [DATABASES.md](docs/DATABASES.md) for indexing records. |
 | [`derivatives`](derivatives/) | Registers record providers for generating derivative representations. `derivatives/http` parses requests and `derivatives/http/api` serves responses; `derivatives/image` and `derivatives/svg` render raster images and SVG. |
 | [`edtf`](edtf/) | Updates legacy Extended Date/Time Format (EDTF) values in Who's On First records. |
 | [`errors`](errors/) | The package at this path is named `derivatives`; it defines `ErrNotImplemented` and `ErrNotFound`. |
@@ -81,8 +81,8 @@ Run `make cli` to build `wof` and the standalone tools included in the Makefile'
 | [`properties`](properties/) | Reads machine-readable Who's On First property definitions. `properties/index` catalogs and indexes directories of those definitions. |
 | [`reader`](reader/) | Reads records by ID through a `go-reader` backend as bytes, streams, or GeoJSON features. |
 | [`sources`](sources/) | Looks up metadata about the data sources cited in Who's On First records. |
-| [`spatial`](spatial/) | Defines spatial indexing and filtering interfaces. `spatial/application` configures indexes, `spatial/database` registers backends, and `spatial/filter`, `spatial/query`, `spatial/geo`, and `spatial/maptile` support spatial lookups. `spatial/hierarchy` and `spatial/hierarchy/strategy` resolve hierarchies from query results. `spatial/pmtiles` uses PMTiles with a cache subpackage; `spatial/sqlite` uses SQLite and includes a Well-Known Text parser. Under `spatial/grpc` are request helpers, server code, and generated bindings; under `spatial/www` are HTTP middleware, API handlers, and web assets. `spatial/fixtures` and `spatial/fixtures/microhoods` support tests. |
-| [`spelunker`](spelunker/) | Defines interfaces and types for querying Who's On First records. `spelunker/sql` and `spelunker/opensearch` implement the SQL and OpenSearch backends. |
+| [`spatial`](spatial/) | Defines spatial indexing and filtering interfaces. `spatial/application` configures indexes, `spatial/database` registers backends, and `spatial/filter`, `spatial/query`, `spatial/geo`, and `spatial/maptile` support spatial lookups. `spatial/hierarchy` and `spatial/hierarchy/strategy` resolve hierarchies from query results. `spatial/pmtiles` uses PMTiles with a cache subpackage; `spatial/sqlite` uses SQLite and includes a Well-Known Text parser. Under `spatial/grpc` are request helpers, server code, and generated bindings; under `spatial/www` are HTTP middleware, API handlers, and web assets. `spatial/fixtures` and `spatial/fixtures/microhoods` support tests. See [SPATIAL.md](docs/SPATIAL.md) for the databases and tools. |
+| [`spelunker`](spelunker/) | Defines interfaces and types for querying Who's On First records. `spelunker/sql` and `spelunker/opensearch` implement the SQL and OpenSearch backends. See [SPELUNKER.md](docs/SPELUNKER.md) for the Spelunker web application. |
 | [`spr`](spr/) | Defines standard places results (SPRs), compact summaries of Who's On First records. `spr/geojson` converts results to GeoJSON, `spr/sort` orders them, `spr/sqlite` queries them from SQLite, and `spr/util` converts a result to a string-valued map. |
 | [`travel`](travel/) | Follows record links such as parents, hierarchy entries, and supersession links. `travel/traveler` provides handlers for individual relationship types. |
 | [`uri`](uri/) | Parses and constructs record paths and URIs for primary records and alternate geometries. |
@@ -90,47 +90,6 @@ Run `make cli` to build `wof` and the standalone tools included in the Makefile'
 | [`wasm`](wasm/) | WebAssembly bindings for preparing, formatting and validating records and querying placetypes, for JavaScript and WASI hosts. |
 | [`wof`](wof/) | Registers and constructs subcommands for `cmd/wof`. |
 | [`writer`](writer/) | Writes GeoJSON features or bytes through a `go-writer` backend, optionally applying a custom exporter. |
-
-## Indexing databases
-
-Use `wof index sql` or `wof index opensearch` to index records in SQLite, MySQL, PostgreSQL or OpenSearch:
-
-```sh
-make cli-wof
-./bin/wof index sql -spatial-tables -database-uri 'sql://sqlite?dsn=spatial.db' /path/to/whosonfirst-data
-```
-
-See the [database documentation](database/README.md) for table presets, engine limitations, OpenSearch and the related tools.
-
-## Point-in-polygon queries
-
-`wof pip` performs a point-in-polygon query for a `-latitude` / `-longitude` coordinate and emits JSON containing `wof:parent_id`, `wof:hierarchy`, and `wof:country`:
-
-```sh
-./bin/wof pip \
-  -spatial-database-uri 'sqlite://sqlite?dsn=spatial.db' \
-  -latitude 37.62113 \
-  -longitude -122.3842922
-```
-
-Use `wof repip` to resolve hierarchies for existing records. By default it prints changed records to standard output and leaves the input files untouched:
-
-```sh
-./bin/wof repip \
-  -spatial-database-uri 'sqlite://sqlite?dsn=spatial.db' \
-  /path/to/record.geojson
-```
-
-To **update files in place**, pass `-stdout=false`:
-
-```sh
-./bin/wof repip \
-  -stdout=false \
-  -spatial-database-uri 'sqlite://sqlite?dsn=spatial.db' \
-  /path/to/record.geojson
-```
-
-Both `wof pip` and `wof repip` accept `-strategy`. The default, `whosonfirst://`, can merge multiple candidate hierarchies. Use `first://`, `forgiving://` or `single://` to select a single candidate instead. See [hierarchy strategies](spatial/hierarchy/README.md) for how each handles missing or ambiguous parents.
 
 ## Tests
 

@@ -39,79 +39,6 @@ A record's location is normally derived from its `wof:id`. The [`uri`](../uri/) 
 
 Readers and writers work with these relative paths. Where the records actually live is decided by the URI used to create the reader or writer.
 
-## Standard places results
-
-A "standard places result" (SPR) is the minimum set of information needed to describe a place: enough to list it, plot it, filter it and find the full record. The idea comes from Flickr's [standard photos response](https://code.flickr.net/2008/08/19/standard-photos-response-apis-for-civilized-age), which does the same for photos.
-
-It is defined by two interfaces in the [`spr`](../spr/) package. `spr.StandardPlacesResult` describes one place and `spr.StandardPlacesResults` is a list of them, returned by its `Results` method.
-
-| About | Methods |
-| --- | --- |
-| Identity | `Id`, `ParentId`, `Name`, `Placetype`, `Country` |
-| Location of the record | `Repo`, `Path`, `URI` |
-| Position | `Latitude`, `Longitude`, `MinLatitude`, `MinLongitude`, `MaxLatitude`, `MaxLongitude` |
-| Dates | `Inception`, `Cessation`, `LastModified` |
-| Existential flags | `IsCurrent`, `IsCeased`, `IsDeprecated`, `IsSuperseded`, `IsSuperseding` |
-| Relationships | `BelongsTo`, `Supersedes`, `SupersededBy` |
-
-An SPR does not include the geometry, only a centroid and bounding box, or any other properties. To get those, read the record with a [reader](#readers) using `Path`.
-
-### Creating one
-
-`spr.WhosOnFirstSPR` derives an SPR from the bytes of a record:
-
-```go
-body, err := wof_reader.LoadBytes(ctx, r, 101736545)
-
-s, err := spr.WhosOnFirstSPR(body)
-
-fmt.Println(s.Name(), s.Placetype(), s.Latitude(), s.Longitude())
-```
-
-It returns an error for alternate geometries, which lack most of these properties. Use `spr.WhosOnFirstAltSPR` for those. It fills the gaps with placeholders: the placetype is `alt`, the parent ID is `-1` and the flags are unknown.
-
-### Where you will see them
-
-* Spatial databases return `StandardPlacesResults` from point-in-polygon and intersects queries, and [filters](../spatial/filter/) are applied to SPRs.
-* [Spelunkers](#spelunkers-querying) return them for lookups, lists and searches.
-* The `spr` table in [`database/sql/tables`](../database/sql/tables/) stores one per row, and [`spr/sqlite`](../spr/sqlite/) turns rows back in to results.
-* [`wof emit`](../wof/emit/README.md) writes them with `-format spr`, `spr-geojson` (as the properties of a Feature) or `csv`.
-
-### Serialization
-
-The interfaces do not define an exchange format, and implementations are not required to provide one. `WhosOnFirstSPR` results encode to JSON like this (shortened):
-
-```json
-{
-  "wof:id": 101736545,
-  "wof:parent_id": 890458661,
-  "wof:name": "Montreal",
-  "wof:placetype": "locality",
-  "wof:country": "CA",
-  "wof:repo": "whosonfirst-data-admin-ca",
-  "wof:path": "101/736/545/101736545.geojson",
-  "mz:uri": "https://data.whosonfirst.org/101/736/545/101736545.geojson",
-  "mz:latitude": 45.572744,
-  "mz:longitude": -73.586295,
-  "mz:is_current": 1,
-  "edtf:inception": "1642-05-17",
-  "wof:belongsto": [102191575, 85633041, 136251273, 890458661]
-}
-```
-
-Don't assume every implementation encodes the same way. For example, `wof:id` and `wof:parent_id` are strings in results read from SQL tables, and alternate geometry results have fewer keys. In Go, use the methods.
-
-Other differences between implementations:
-
-* Results read from SQL tables have an empty `URI`. Their `Path` is derived from the ID alone, so for an alternate geometry it is the path of the main record.
-* `Inception` and `Cessation` return `nil` for alternate geometry results created by `WhosOnFirstAltSPR`.
-
-### Working with results
-
-* [`spr/sort`](../spr/sort/) orders results by `name://`, `placetype://` or `inception://`. Additional sorters break ties.
-* [`spr/geojson`](../spr/geojson/) reads the record for each result and returns them all as a GeoJSON FeatureCollection.
-* [`spr/util`](../spr/util/) converts a result to a `map[string]string`, as used for CSV output.
-
 ## URIs and registration
 
 Iterators, readers, writers, spatial databases and spelunkers are all created from a URI. The scheme selects an implementation:
@@ -446,9 +373,78 @@ A remote Parquet finding aid is read with HTTP range requests, fetching only wha
 
 A finding aid is a snapshot. Records added or moved to another repository after it was built won't be found, or will be looked for in the wrong place, until it is rebuilt.
 
-## Other outputs
+## Standard places results
 
-Some outputs don't fit a single writer. A `distribution.Distribution` ([`distribution`](../distribution/)) produces a set of related files from several sources. It hands out a `writer.Writer` for each source, so the same iterator loop can feed it, and `Commit` then completes the files and describes them. See [`wof dist`](../wof/dist/README.md).
+A "standard places result" (SPR) is the minimum set of information needed to describe a place: enough to list it, plot it, filter it and find the full record. The idea comes from Flickr's [standard photos response](https://code.flickr.net/2008/08/19/standard-photos-response-apis-for-civilized-age), which does the same for photos.
+
+It is defined by two interfaces in the [`spr`](../spr/) package. `spr.StandardPlacesResult` describes one place and `spr.StandardPlacesResults` is a list of them, returned by its `Results` method.
+
+| About | Methods |
+| --- | --- |
+| Identity | `Id`, `ParentId`, `Name`, `Placetype`, `Country` |
+| Location of the record | `Repo`, `Path`, `URI` |
+| Position | `Latitude`, `Longitude`, `MinLatitude`, `MinLongitude`, `MaxLatitude`, `MaxLongitude` |
+| Dates | `Inception`, `Cessation`, `LastModified` |
+| Existential flags | `IsCurrent`, `IsCeased`, `IsDeprecated`, `IsSuperseded`, `IsSuperseding` |
+| Relationships | `BelongsTo`, `Supersedes`, `SupersededBy` |
+
+An SPR does not include the geometry, only a centroid and bounding box, or any other properties. To get those, read the record with a [reader](#readers) using `Path`.
+
+### Creating one
+
+`spr.WhosOnFirstSPR` derives an SPR from the bytes of a record:
+
+```go
+body, err := wof_reader.LoadBytes(ctx, r, 101736545)
+
+s, err := spr.WhosOnFirstSPR(body)
+
+fmt.Println(s.Name(), s.Placetype(), s.Latitude(), s.Longitude())
+```
+
+It returns an error for alternate geometries, which lack most of these properties. Use `spr.WhosOnFirstAltSPR` for those. It fills the gaps with placeholders: the placetype is `alt`, the parent ID is `-1` and the flags are unknown.
+
+### Where you will see them
+
+* Spatial databases return `StandardPlacesResults` from point-in-polygon and intersects queries, and [filters](../spatial/filter/) are applied to SPRs.
+* [Spelunkers](#spelunkers-querying) return them for lookups, lists and searches.
+* The `spr` table in [`database/sql/tables`](../database/sql/tables/) stores one per row, and [`spr/sqlite`](../spr/sqlite/) turns rows back in to results.
+* [`wof emit`](../wof/emit/README.md) writes them with `-format spr`, `spr-geojson` (as the properties of a Feature) or `csv`.
+
+### Serialization
+
+The interfaces do not define an exchange format, and implementations are not required to provide one. `WhosOnFirstSPR` results encode to JSON like this (shortened):
+
+```json
+{
+  "wof:id": 101736545,
+  "wof:parent_id": 890458661,
+  "wof:name": "Montreal",
+  "wof:placetype": "locality",
+  "wof:country": "CA",
+  "wof:repo": "whosonfirst-data-admin-ca",
+  "wof:path": "101/736/545/101736545.geojson",
+  "mz:uri": "https://data.whosonfirst.org/101/736/545/101736545.geojson",
+  "mz:latitude": 45.572744,
+  "mz:longitude": -73.586295,
+  "mz:is_current": 1,
+  "edtf:inception": "1642-05-17",
+  "wof:belongsto": [102191575, 85633041, 136251273, 890458661]
+}
+```
+
+Don't assume every implementation encodes the same way. For example, `wof:id` and `wof:parent_id` are strings in results read from SQL tables, and alternate geometry results have fewer keys. In Go, use the methods.
+
+Other differences between implementations:
+
+* Results read from SQL tables have an empty `URI`. Their `Path` is derived from the ID alone, so for an alternate geometry it is the path of the main record.
+* `Inception` and `Cessation` return `nil` for alternate geometry results created by `WhosOnFirstAltSPR`.
+
+### Working with results
+
+* [`spr/sort`](../spr/sort/) orders results by `name://`, `placetype://` or `inception://`. Additional sorters break ties.
+* [`spr/geojson`](../spr/geojson/) reads the record for each result and returns them all as a GeoJSON FeatureCollection.
+* [`spr/util`](../spr/util/) converts a result to a `map[string]string`, as used for CSV output.
 
 ## Which one do I need?
 

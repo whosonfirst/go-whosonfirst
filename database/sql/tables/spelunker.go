@@ -177,11 +177,11 @@ func (t *SpelunkerTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.T
 
 	default:
 
-		insert_q = fmt.Sprintf(`INSERT OR REPLACE INTO %s (
+		insert_q = fmt.Sprintf(`%s INTO %s (
 			id, body, source, is_alt, alt_label, lastmodified
 		) VALUES (
 			?, ?, ?, ?, ?, ?
-		)`, t.Name())
+		)`, replaceVerb(db_driver), t.Name())
 	}
 
 	stmt, err := tx.Prepare(insert_q)

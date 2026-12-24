@@ -107,11 +107,11 @@ func (t *SupersedesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.
 
 		delete_q = fmt.Sprintf(`DELETE FROM %s WHERE id = ?`, t.Name())
 
-		insert_q = fmt.Sprintf(`INSERT OR REPLACE INTO %s (
+		insert_q = fmt.Sprintf(`%s INTO %s (
 				id, superseded_id, superseded_by_id, lastmodified
 			) VALUES (
 			  	 ?, ?, ?, ?
-			)`, t.Name())
+			)`, replaceVerb(db_driver), t.Name())
 	}
 
 	if _, err := tx.ExecContext(ctx, delete_q, id); err != nil {

@@ -55,6 +55,8 @@ go build -build mysql -mod vendor -ldflags="-s -w" -tags sqlite3 -o bin/wof-sql-
 
 Support for MySQL and Postgres database should still be considered experimental. Most of the development to date has centered around SQLite so there will almost certainly be "gotchas", maybe even bugs, with other database engines.
 
+MySQL `geojson` and `spelunker` tables created by earlier releases have an `alt` column and lack the `source`, `is_alt` and `alt_label` columns, so records can not be indexed in to them. Existing tables are not migrated: drop them and index your data again.
+
 #### wof-sql-create
 
 Create, but do not index, one or more tables in a `database/sql` compatiable database.
@@ -345,8 +347,9 @@ $> ./bin/wof-opensearch-query \
         "_id": "1880245177",
         "_score": 1,
         "_source": {
+          "counts:names_colloquial": 0,
           "counts:names_languages": 0,
-          "counts:names_prefered": 0,
+          "counts:names_preferred": 0,
           "counts:names_total": 0,
           "counts:names_variant": 0,
           "edtf:cessation": "",

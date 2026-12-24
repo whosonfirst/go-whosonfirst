@@ -188,6 +188,14 @@ func (t *GeometriesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.
 			geometry = EXCLUDED.geometry,
 			lastmodified = EXCLUDED.lastmodified`, t.Name(), str_wkt)
 
+	case database_sql.MYSQL_DRIVER:
+
+		insert_q = fmt.Sprintf(`REPLACE INTO %s (
+			id, is_alt, alt_label, type, geometry, lastmodified
+		) VALUES (
+			?, ?, ?, ?, ST_GeomFromText('%s', 4326), ?
+		)`, t.Name(), str_wkt)
+
 	default:
 
 		insert_q = fmt.Sprintf(`INSERT OR REPLACE INTO %s (

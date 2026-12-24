@@ -6,8 +6,8 @@ import (
 	"net/url"
 )
 
-// tag_FILTER_SCHEME defines the URI scheme for `TagFilter` implementation of the `Filter` interface.
-const tag_FILTER_SCHEME string = "tag"
+// TAG_FILTER_SCHEME defines the URI scheme for `TagFilter` implementation of the `Filter` interface.
+const TAG_FILTER_SCHEME string = "tag"
 
 // TagFilter implements the `Filter` interface for filtering results by tag.
 type TagFilter struct {
@@ -18,15 +18,22 @@ type TagFilter struct {
 }
 
 // NewTagFilterFromString derives a new `Filter` implementation for filtering results whose tag value is 't'.
+// 't' is used verbatim; it may contain spaces and characters which are not valid in a URI.
 func NewTagFilterFromString(ctx context.Context, t string) (Filter, error) {
-	uri := fmt.Sprintf("%s://%s", tag_FILTER_SCHEME, t)
-	return NewTagFilter(ctx, uri)
+
+	f := &TagFilter{
+		tag: t,
+	}
+
+	return f, nil
 }
 
 // NewTagFilter derives a new `Filter` implementation for filtering results whose tag value is encoded in 'uri'
 // which is expected to take the form of:
 //
 //	tag://{TAG}
+//
+// {TAG} is read as the host component of 'uri' so use NewTagFilterFromString for arbitrary tags.
 func NewTagFilter(ctx context.Context, uri string) (Filter, error) {
 
 	u, err := url.Parse(uri)
@@ -44,9 +51,9 @@ func NewTagFilter(ctx context.Context, uri string) (Filter, error) {
 	return f, nil
 }
 
-// Scheme returns the value of `tag_FILTER_SCHEME`.
+// Scheme returns the value of `TAG_FILTER_SCHEME`.
 func (f *TagFilter) Scheme() string {
-	return tag_FILTER_SCHEME
+	return TAG_FILTER_SCHEME
 }
 
 // Value returns the tag value (string) that results should be filtered by.

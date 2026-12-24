@@ -53,15 +53,14 @@ func (s *SQLSpelunker) SearchFaceted(ctx context.Context, search_opts *spelunker
 			return nil, fmt.Errorf("Failed to derive facet label, %w", err)
 		}
 
-		q := fmt.Sprintf("SELECT %s.%s AS %s, COUNT(%s.id) AS count FROM %s JOIN %s ON %s.id = CAST(%s.id AS INTEGER) WHERE %s GROUP BY %s.%s ORDER BY count DESC",
+		q := fmt.Sprintf("SELECT %s.%s AS %s, COUNT(%s.id) AS count FROM %s JOIN %s ON %s WHERE %s GROUP BY %s.%s ORDER BY count DESC",
 			tables.SPR_TABLE_NAME,
 			facet_label,
 			facet_label,
 			tables.SPR_TABLE_NAME,
 			tables.SEARCH_TABLE_NAME,
 			tables.SPR_TABLE_NAME,
-			tables.SEARCH_TABLE_NAME,
-			tables.SPR_TABLE_NAME,
+			s.searchJoin(),
 			where,
 			tables.SPR_TABLE_NAME,
 			facet_label,
@@ -90,30 +89,9 @@ func (s *SQLSpelunker) SearchFaceted(ctx context.Context, search_opts *spelunker
 // constrained by 'filters'.
 func (s *SQLSpelunker) searchQueryWhere(search_opts *spelunker.SearchOptions, filters []spelunker.Filter) ([]string, []any, error) {
 
-	if len(filters) == 0 {
+	condition, term := s.searchCondition(search_opts.Query)
 
-		where := []string{
-			"names_all MATCH ?",
-		}
-
-		args := []any{
-			quoteSearchTerms(search_opts.Query),
-		}
-
-		return s.assignFilters(where, args, filters)
-	}
-
-	// join search on spr table
-
-	where := []string{
-		fmt.Sprintf("%s.names_all MATCH ?", tables.SEARCH_TABLE_NAME),
-	}
-
-	args := []any{
-		quoteSearchTerms(search_opts.Query),
-	}
-
-	return s.assignFilters(where, args, filters)
+	return s.assignFilters([]string{condition}, []any{term}, filters)
 }
 
 // quoteSearchTerms quotes each term in 'query' so that punctuation is not parsed as FTS5 query syntax.

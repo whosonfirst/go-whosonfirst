@@ -31,7 +31,7 @@ The WebAssembly packages now live under [wasm](wasm), and their package names ha
 | `placetypes/wasm` | `wasm/placetypes` |
 | `validate/wasm` | `wasm/validate` |
 
-See [UPGRADING.md](UPGRADING.md#webassembly-packages) for how to update your code.
+See [UPGRADING_V5.md](UPGRADING_V5.md#webassembly-packages) for how to update your code.
 
 #### v4
 

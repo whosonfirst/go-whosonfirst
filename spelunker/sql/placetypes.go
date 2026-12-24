@@ -21,7 +21,7 @@ func (s *SQLSpelunker) GetPlacetypes(ctx context.Context) (*spelunker.Faceting, 
 	// TBD alt files...
 	q := fmt.Sprintf("SELECT placetype, COUNT(id) AS count FROM %s WHERE is_alt=0 GROUP BY placetype ORDER BY count DESC", tables.SPR_TABLE_NAME)
 
-	rows, err := s.db.QueryContext(ctx, q)
+	rows, err := s.query(ctx, q)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to execute query, %w", err)

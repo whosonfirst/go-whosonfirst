@@ -174,7 +174,9 @@ func (t *GeoJSONTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx,
 		lastmod,
 	}
 
-	switch database_sql.Driver(db) {
+	db_driver := database_sql.Driver(db)
+
+	switch db_driver {
 	case database_sql.POSTGRES_DRIVER:
 
 		q = fmt.Sprintf(`INSERT INTO %s (
@@ -189,11 +191,11 @@ func (t *GeoJSONTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx,
 
 	default:
 
-		q = fmt.Sprintf(`INSERT OR REPLACE INTO %s (
+		q = fmt.Sprintf(`%s INTO %s (
 			id, body, source, is_alt, alt_label, lastmodified
 		) VALUES (
 			?, ?, ?, ?, ?, ?
-		)`, t.Name())
+		)`, replaceVerb(db_driver), t.Name())
 
 	}
 

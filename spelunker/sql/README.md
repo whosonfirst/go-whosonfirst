@@ -39,6 +39,22 @@ _Note how the code does NOT import any specific `database/sql` implementation. T
 
 * The `database/sql` Spelunker does not implement any of the tag-related methods (`GetTags`, `HasTag`, `HasTagFaceted`) yet.
 
+## Filtering by tag
+
+Tags are not indexed in any table, so the `tag` filter searches the `wof:tags` property (exact match) of the GeoJSON records in the `geojson` table. This means:
+
+* The `geojson` table needs to be populated. Records which are not in it never match and queries fail if the table does not exist.
+* JSON support is required (SQLite's `json_each`, MySQL's JSON functions, Postgres' `jsonb`).
+* It is slower than filtering on indexed columns, particularly when it is the only constraint on a large database.
+
+## Full-text search
+
+Search behaves a little differently depending on the database engine:
+
+* SQLite matches every term, and the words of a punctuated term (for example `stratford-upon-avon`) must be adjacent.
+* MySQL matches every word, in any order. Words shorter than three characters and InnoDB stopwords (for example "of" and "the") are ignored, unless they end in `*`, so a query made up of only such words matches nothing. This assumes the default `innodb_ft_min_token_size` and stopword list.
+* PostgreSQL is not supported: there is no `search` table schema for it.
+
 ## Database schema(s)
 
 Database table schemas used by the `SQLSpelunker` implementation are defined in the [whosonfirst/go-whosonfirst-database/sql/tables](https://github.com/whosonfirst/go-whosonfirst-database/tree/main/sql/tables) package.

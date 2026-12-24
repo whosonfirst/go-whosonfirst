@@ -143,7 +143,13 @@ func IndexRelationsFuncWithOptions(opts *IndexRelationsFuncOptions) IndexerPostI
 
 			seen.Store(id, true)
 
-			sql := fmt.Sprintf("SELECT COUNT(id) FROM %s WHERE id=?", geojson_t.Name())
+			placeholder := "?"
+
+			if database_sql.Driver(db) == database_sql.POSTGRES_DRIVER {
+				placeholder = "$1"
+			}
+
+			sql := fmt.Sprintf("SELECT COUNT(id) FROM %s WHERE id=%s", geojson_t.Name(), placeholder)
 			row := db.QueryRow(sql, id)
 
 			var count int

@@ -147,11 +147,11 @@ func (t *AncestorsTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.T
 
 			default:
 
-				q = fmt.Sprintf(`INSERT OR REPLACE INTO %s (
+				q = fmt.Sprintf(`%s INTO %s (
 						id, ancestor_id, ancestor_placetype, lastmodified
 					) VALUES (
 			  	 		?, ?, ?, ?
-					)`, t.Name())
+					)`, replaceVerb(db_driver), t.Name())
 			}
 
 			stmt, err := tx.Prepare(q)

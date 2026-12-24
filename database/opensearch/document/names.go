@@ -18,6 +18,7 @@ import (
 //   - The total number of languages
 //   - The total number of "preferred" names
 //   - The total number of "variant" names
+//   - The total number of "colloquial" names
 func AppendNameStats(ctx context.Context, body []byte) ([]byte, error) {
 
 	root := gjson.ParseBytes(body)
@@ -88,11 +89,12 @@ func AppendNameStats(ctx context.Context, body []byte) ([]byte, error) {
 	})
 
 	count_props := map[string]any{
-		"translations":           translations,
-		"counts:names_total":     count_names_total,
-		"counts:names_preferred": count_names_preferred,
-		"counts:names_variant":   count_names_variant,
-		"counts:names_languages": count_names_languages,
+		"translations":            translations,
+		"counts:names_total":      count_names_total,
+		"counts:names_preferred":  count_names_preferred,
+		"counts:names_variant":    count_names_variant,
+		"counts:names_colloquial": count_names_colloquial,
+		"counts:names_languages":  count_names_languages,
 	}
 
 	var err error

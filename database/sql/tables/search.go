@@ -178,7 +178,7 @@ func (t *SearchTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, 
 		}
 	}
 
-	sql := fmt.Sprintf(`INSERT OR REPLACE INTO %s (
+	sql := fmt.Sprintf(`%s INTO %s (
 		id, placetype,
 		name, names_all, names_preferred, names_variant, names_colloquial,		
 		is_current, is_ceased, is_deprecated, is_superseded
@@ -186,7 +186,7 @@ func (t *SearchTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, 
 		?, ?,
 		?, ?, ?, ?, ?,
 		?, ?, ?, ?
-		)`, t.Name()) // ON CONFLICT DO BLAH BLAH BLAH
+		)`, replaceVerb(database_sql.Driver(db)), t.Name()) // ON CONFLICT DO BLAH BLAH BLAH
 
 	args := []any{
 		id, placetype,

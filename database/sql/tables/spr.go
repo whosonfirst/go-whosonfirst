@@ -220,7 +220,7 @@ func (t *SPRTable) insertSPR(tx *sql.Tx, db_driver string, s spr.StandardPlacesR
 
 	default:
 
-		insert_q = fmt.Sprintf(`INSERT OR REPLACE INTO %s (
+		insert_q = fmt.Sprintf(`%s INTO %s (
 			id, parent_id, name, placetype,
 			inception, cessation,
 			country, repo,
@@ -244,7 +244,7 @@ func (t *SPRTable) insertSPR(tx *sql.Tx, db_driver string, s spr.StandardPlacesR
 			?, ?,
 			?, ?,
 			?
-			)`, t.Name())
+			)`, replaceVerb(db_driver), t.Name())
 	}
 
 	superseded_by := int64ToString(s.SupersededBy())

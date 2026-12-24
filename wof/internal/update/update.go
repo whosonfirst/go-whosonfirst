@@ -44,9 +44,7 @@ func UpdateFeature(ctx context.Context, body []byte, opts *UpdateFeatureOptions)
 
 		if old_rsp.Exists() {
 
-			old_value := old_rsp.String()
-
-			if old_value == new_value {
+			if old_rsp.Type == gjson.String && old_rsp.String() == new_value {
 				update = false
 			}
 
@@ -79,9 +77,8 @@ func UpdateFeature(ctx context.Context, body []byte, opts *UpdateFeatureOptions)
 
 		if old_rsp.Exists() {
 
-			old_value := old_rsp.Int()
-
-			if old_value == new_value {
+			// Float() is also compared so that 5.5 does not match 5
+			if old_rsp.Type == gjson.Number && old_rsp.Int() == new_value && old_rsp.Float() == float64(old_rsp.Int()) {
 				update = false
 			}
 
@@ -114,9 +111,7 @@ func UpdateFeature(ctx context.Context, body []byte, opts *UpdateFeatureOptions)
 
 		if old_rsp.Exists() {
 
-			old_value := old_rsp.Float()
-
-			if old_value == new_value {
+			if old_rsp.Type == gjson.Number && old_rsp.Float() == new_value {
 				update = false
 			}
 
@@ -149,9 +144,7 @@ func UpdateFeature(ctx context.Context, body []byte, opts *UpdateFeatureOptions)
 
 		if old_rsp.Exists() {
 
-			old_value := old_rsp.Bool()
-
-			if old_value == new_value {
+			if old_rsp.IsBool() && old_rsp.Bool() == new_value {
 				update = false
 			}
 

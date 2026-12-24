@@ -88,14 +88,27 @@ func init() {
 }
 
 // ambiguousThree lists the placetypes that get `PARENT_ID_AMBIGUOUS_THREE` when they have more than one candidate parent.
-var ambiguousThree = []string{"microhood", "campus", "address", "building", "venue", "intersection"}
+var ambiguousThree = []string{
+	"microhood",
+	"campus",
+	"address",
+	"building",
+	"venue",
+	"intersection",
+}
 
 // ambiguousFour lists the placetypes that get `PARENT_ID_AMBIGUOUS_FOUR` when they have more than one candidate parent.
-var ambiguousFour = []string{"locality"}
+var ambiguousFour = []string{
+	"locality",
+}
 
 // countyTrimPlacetypes are the placetypes whose hierarchies are trimmed to the counties that actually contain them
 // (see `trimCounties`). Python: `props['wof:placetype'] in ("borough", "macrohood", "neighbourhood")`.
-var countyTrimPlacetypes = []string{"borough", "macrohood", "neighbourhood"}
+var countyTrimPlacetypes = []string{
+	"borough",
+	"macrohood",
+	"neighbourhood",
+}
 
 // updateMode records WHICH properties `WhosOnFirstStrategy` is allowed to produce. It is derived once, from the
 // feature's `wof:controlled` property, by `modeFromControlled`.
@@ -149,7 +162,9 @@ func (s *WhosOnFirstStrategy) ShouldSkip(body []byte) bool {
 // loadCandidateMeta returns the `wof:hierarchy` and `wof:country` of record cid, reading it from r unless already
 // cached. The returned hierarchies are shared with the cache and must not be modified.
 func (s *WhosOnFirstStrategy) loadCandidateMeta(ctx context.Context, r reader.Reader, cid int64) ([]map[string]int64, string, error) {
+	
 	reader_id := fmt.Sprintf("%p", r)
+	
 	key := candidateCacheKey{
 		reader_id: reader_id,
 		id:        cid,
@@ -173,16 +188,20 @@ func (s *WhosOnFirstStrategy) loadCandidateMeta(ctx context.Context, r reader.Re
 	country := properties.Country(cbody)
 
 	s.cache_mu.Lock()
+	
 	if s.cache == nil {
 		s.cache = make(map[candidateCacheKey]candidateCacheEntry)
 	}
+	
 	if len(s.cache) >= maxCandidateCacheSize {
 		clear(s.cache)
 	}
+	
 	s.cache[key] = candidateCacheEntry{
 		hierarchies: hierarchies,
 		country:     country,
 	}
+	
 	s.cache_mu.Unlock()
 
 	return hierarchies, country, nil
@@ -202,15 +221,17 @@ func NewWhosOnFirstStrategy(ctx context.Context, uri string) (Strategy, error) {
 		TrimCounties: true,
 	}
 
-	if v := u.Query().Get("trim-counties"); v != "" {
+	q := u.Query()
 
-		b, err := strconv.ParseBool(v)
+	if q.Has("trim-counties") {
+		
+		v, err := strconv.ParseBool(q.Get("trim-counties"))
 
 		if err != nil {
-			return nil, fmt.Errorf("Invalid trim-counties value '%s', %w", v, err)
+			return nil, fmt.Errorf("Invalid trim-counties value , %w", err)
 		}
 
-		s.TrimCounties = b
+		s.TrimCounties = v
 	}
 
 	return s, nil
@@ -236,7 +257,9 @@ func modeFromControlled(body []byte) updateMode {
 
 	var controlled []string
 
-	for _, v := range gjson.GetBytes(body, "properties.wof:controlled").Array() {
+	rsp := gjson.GetBytes(body, "properties.wof:controlled")
+	
+	for _, v := range rsp.Array() {
 		controlled = append(controlled, v.String())
 	}
 
@@ -278,7 +301,8 @@ func modeFromControlled(body []byte) updateMode {
 //
 //   - (nil, nil): nothing to change (both properties are controlled). The resolver leaves the record alone.
 //   - a Resolution with Hierarchies always set; ParentId only when `wof:parent_id` is not controlled; Country only
-//     in that case AND when every candidate has the same non-empty `wof:country`.
+//     in that case AND when every candidate has the same non-empty `wof:country`. Whenever Country is not set, applying
+//     the Resolution sets `wof:country` to `properties.COUNTRY_UNKNOWN`.
 //   - an error if the record has no id or placetype, or a candidate cannot be read.
 //
 // Cost: one reader load per candidate, plus at most one `c.PIP` call (county trimming).

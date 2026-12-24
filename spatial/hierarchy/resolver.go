@@ -543,7 +543,7 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonFunc(inputs *filter.SPRI
 // PointInPolygonCentroid derives an *orb.Point (or "centroid") to use for point-in-polygon operations. The first of the
 // "reversegeo", "lbl" or "mps" latitude and longitude property pairs is used if present. Otherwise it is the point itself,
 // the center of a MultiPoint's bounding box or, for (Multi)Polygons, the point from `geo.FindInnerPoint` (falling back to
-// the bounding box center). Other geometry types are an error.
+// the bounding box center). Other geometry types, or a missing geometry without any of those properties, are an error.
 func (t *PointInPolygonHierarchyResolver) PointInPolygonCentroid(ctx context.Context, body []byte) (*orb.Point, error) {
 
 	f, err := geojson.UnmarshalFeature(body)
@@ -587,6 +587,11 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonCentroid(ctx context.Con
 	// Next see what kind of feature we are working with
 
 	var candidate *geojson.Feature
+
+	// `"geometry": null` is valid GeoJSON but leaves nothing to derive a centroid from
+	if f.Geometry == nil {
+		return nil, fmt.Errorf("Feature has no geometry")
+	}
 
 	geojson_type := f.Geometry.GeoJSONType()
 

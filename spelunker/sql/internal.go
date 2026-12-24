@@ -17,11 +17,12 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-// queryCount returns COUNT('col') for the query 'q'. It reuses everything after the " FROM " keyword
+// queryCount returns COUNT('col') for the query 'q'. It reuses everything after the first " FROM " keyword
 // in 'q', with any trailing " LIMIT " or " ORDER " clauses removed.
 func (s *SQLSpelunker) queryCount(ctx context.Context, col string, q string, args ...any) (int64, error) {
 
-	parts := strings.Split(q, " FROM ")
+	// Conditions may contain subqueries, with their own " FROM " keyword
+	parts := strings.SplitN(q, " FROM ", 2)
 	parts = strings.Split(parts[1], " LIMIT ")
 	parts = strings.Split(parts[0], " ORDER ")
 
@@ -29,7 +30,7 @@ func (s *SQLSpelunker) queryCount(ctx context.Context, col string, q string, arg
 
 	count_query := fmt.Sprintf("SELECT COUNT(%s) FROM %s", col, conditions)
 
-	row := s.db.QueryRowContext(ctx, count_query, args...)
+	row := s.queryRow(ctx, count_query, args...)
 
 	var count int64
 	err := row.Scan(&count)
@@ -121,7 +122,7 @@ func (s *SQLSpelunker) querySPR(ctx context.Context, pg_opts pagination.Options,
 
 		results_q := s.selectSPR(ctx, where)
 
-		rows, err := s.db.QueryContext(ctx, results_q, args...)
+		rows, err := s.query(ctx, results_q, args...)
 
 		if err != nil {
 			slog.Error("Failed to query SPR", "query", results_q, "error", err)
@@ -183,16 +184,13 @@ func (s *SQLSpelunker) querySearch(ctx context.Context, pg_opts pagination.Optio
 // so that 'where' may also constrain `spr` columns.
 func (s *SQLSpelunker) querySearchWithFilters(ctx context.Context, pg_opts pagination.Options, where string, args ...any) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
-	// Note the SQLite specific-iness of this.
-	// TO DO: Add code to "do the right thing" depending on a.engine (MySQL, etc...)
-	// SELECT search.id AS id FROM search JOIN spr ON (search.id = CAST(spr.id AS INTEGER) AND search.names_all MATCH 'montreal') LIMIT 10 OFFSET 0;
+	// SELECT search.id AS id FROM search JOIN spr ON search.id = CAST(spr.id AS INTEGER) WHERE search.names_all MATCH 'montreal' LIMIT 10 OFFSET 0;
 
-	q := fmt.Sprintf("SELECT %s.id AS id FROM %s JOIN %s ON %s.id = CAST(%s.id AS INTEGER) WHERE %s",
+	q := fmt.Sprintf("SELECT %s.id AS id FROM %s JOIN %s ON %s WHERE %s",
 		tables.SEARCH_TABLE_NAME,
 		tables.SEARCH_TABLE_NAME,
 		tables.SPR_TABLE_NAME,
-		tables.SEARCH_TABLE_NAME,
-		tables.SPR_TABLE_NAME,
+		s.searchJoin(),
 		where,
 	)
 
@@ -240,7 +238,7 @@ func (s *SQLSpelunker) querySearchDo(ctx context.Context, pg_opts pagination.Opt
 
 		slog.Debug("Do search", "q", q, "args", args)
 
-		rows, err := s.db.QueryContext(g_ctx, q, args...)
+		rows, err := s.query(g_ctx, q, args...)
 
 		if err != nil {
 			slog.Error("Failed to execute search query", "query", q, "error", err)
@@ -304,7 +302,8 @@ func (s *SQLSpelunker) querySearchDo(ctx context.Context, pg_opts pagination.Opt
 }
 
 // assignFilters appends the conditions and arguments for 'filters' to 'where' and 'args'. Only
-// country, placetype, is current and is deprecated filters are supported; any other filter is an error.
+// country, placetype, is current, is deprecated and tag filters are supported; any other filter is an error.
+// The statement the conditions are used in must select from the `spr` table if there is a tag filter.
 func (s *SQLSpelunker) assignFilters(where []string, args []any, filters []spelunker.Filter) ([]string, []any, error) {
 
 	for _, f := range filters {
@@ -332,6 +331,13 @@ func (s *SQLSpelunker) assignFilters(where []string, args []any, filters []spelu
 			default:
 				where = append(where, fmt.Sprintf("%s.is_deprecated = -1", tables.SPR_TABLE_NAME))
 			}
+		case spelunker.TAG_FILTER_SCHEME:
+			condition, err := s.tagCondition()
+			if err != nil {
+				return nil, nil, err
+			}
+			where = append(where, condition)
+			args = append(args, f.Value())
 		default:
 			return nil, nil, fmt.Errorf("Invalid or unsupported filter scheme, %s", f.Scheme())
 		}

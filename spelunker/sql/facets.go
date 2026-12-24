@@ -40,7 +40,7 @@ func (s *SQLSpelunker) facetLabel(f *spelunker.Facet) (string, error) {
 // facetWithQuery executes 'q', which must select a (value, count) pair per row, and returns the results.
 func (s *SQLSpelunker) facetWithQuery(ctx context.Context, q string, args ...any) ([]*spelunker.FacetCount, error) {
 
-	rows, err := s.db.QueryContext(ctx, q, args...)
+	rows, err := s.query(ctx, q, args...)
 
 	if err != nil {
 		slog.Error("Failed to query facets", "query", q, "args", args, "error", err)

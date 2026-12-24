@@ -22,7 +22,7 @@ func (s *SQLSpelunker) GetConcordances(ctx context.Context) (*spelunker.Faceting
 
 	q := fmt.Sprintf("SELECT other_source, COUNT(other_id) AS count FROM %s GROUP BY other_source ORDER BY count DESC", tables.CONCORDANCES_TABLE_NAME)
 
-	rows, err := s.db.QueryContext(ctx, q)
+	rows, err := s.query(ctx, q)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to execute query, %w", err)
@@ -168,7 +168,7 @@ func (s *SQLSpelunker) HasConcordance(ctx context.Context, pg_opts pagination.Op
 
 	// Carry on...
 
-	rows, err := s.db.QueryContext(ctx, q, args...)
+	rows, err := s.query(ctx, q, args...)
 
 	if err != nil {
 		return nil, nil, fmt.Errorf("Failed to execute query, %w", err)
@@ -290,7 +290,7 @@ func (s *SQLSpelunker) HasConcordanceFaceted(ctx context.Context, namespace stri
 
 		// slog.Info("QUERY", "q", q, "args", args)
 
-		rows, err := s.db.QueryContext(ctx, q, args...)
+		rows, err := s.query(ctx, q, args...)
 
 		if err != nil {
 			return nil, err

@@ -5,7 +5,7 @@ A hierarchy resolver works out the `wof:parent_id`, `wof:hierarchy` (and sometim
 * Derive the most appropriate centroid from the Feature's geometry.
 * Run PIP queries against a spatial database, first for the _direct_ parent placetypes of the Feature and, if nothing matches, for its more distant ancestors. The hits are packaged as a `strategy.Context`.
 * Hand that context to a `strategy.Strategy`, which decides the parent and hierarchies and returns a `strategy.Resolution`.
-* Apply the resolution to the Feature (only writing the properties that actually changed).
+* Apply the resolution to the Feature (only writing the properties that actually changed). If the resolution does not set a country, `wof:country` is set to `XY` (unknown), replacing any existing value. To leave a record untouched a strategy must return a nil resolution.
 
 ```
 body ──► resolver ──► PIP ──► strategy.Context ──► Strategy.Resolve ──► strategy.Resolution

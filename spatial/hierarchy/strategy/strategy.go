@@ -85,14 +85,15 @@ type Context struct {
 	PIP PointInPolygonFunc
 }
 
-// Resolution is what a strategy decided. A nil field means "leave that property alone". A nil *Resolution, or one
-// whose `Assignments` is empty, means the record is not changed at all.
+// Resolution is what a strategy decided. A nil field means "leave that property alone", except for Country (see below).
+// A nil *Resolution means the record is not changed at all; any other Resolution, even an empty one, assigns `wof:country`.
 type Resolution struct {
 	// ParentId is the new `wof:parent_id`. Use the PARENT_ID_* constants for "unknown" and "ambiguous".
 	ParentId *int64
 	// Hierarchies are the new `wof:hierarchy` value, one map of `{placetype}_id` to ID per hierarchy.
 	Hierarchies []map[string]int64
-	// Country is the new `wof:country`.
+	// Country is the new `wof:country`. If nil, `wof:country` is set to `properties.COUNTRY_UNKNOWN`, replacing any
+	// existing value.
 	Country *string
 	// Properties are any other properties to assign, keyed by GeoJSON path (for example "properties.wof:repo").
 	// They are applied last and win over the fields above.
@@ -102,7 +103,7 @@ type Resolution struct {
 }
 
 // Assignments converts 'r' in to the map of GeoJSON property paths to values that `export.AssignPropertiesIfChanged`
-// expects. It returns nil if 'r' is nil or changes nothing.
+// expects. It returns nil if 'r' is nil; otherwise the map always includes `properties.wof:country`.
 func (r *Resolution) Assignments() map[string]any {
 
 	if r == nil {
@@ -122,6 +123,12 @@ func (r *Resolution) Assignments() map[string]any {
 	if r.Country != nil {
 		to_assign["properties.wof:country"] = *r.Country
 	} else {
+
+		// In principle we could try to derive a unique country_id from hierarchies
+		// and assign the country code from that. However, we don't have a reader to
+		// do so which means the alternative is to embed a fixed lookup table. Which...
+		// maybe? Until then, assign COUNTRY_UNKNOWN.
+		
 		to_assign["properties.wof:country"] = properties.COUNTRY_UNKNOWN
 	}
 

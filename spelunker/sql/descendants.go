@@ -73,7 +73,7 @@ func (s *SQLSpelunker) GetDescendants(ctx context.Context, pg_opts pagination.Op
 
 	g.Go(func() error {
 
-		rows, err := s.db.QueryContext(ctx, q, q_args...)
+		rows, err := s.query(ctx, q, q_args...)
 
 		if err != nil {
 			return fmt.Errorf("Failed to query where '%s', %w", q, err)
@@ -171,7 +171,7 @@ func (s *SQLSpelunker) CountDescendants(ctx context.Context, id int64) (int64, e
 	var count int64
 
 	q := fmt.Sprintf("SELECT COUNT(id) FROM %s WHERE ancestor_id = ? AND id != ?", tables.ANCESTORS_TABLE_NAME)
-	row := s.db.QueryRowContext(ctx, q, id, id)
+	row := s.queryRow(ctx, q, id, id)
 
 	err := row.Scan(&count)
 

@@ -43,7 +43,7 @@ func (s *SQLSpelunker) GetSPRForId(ctx context.Context, id int64, uri_args *uri.
 		id,
 	}
 
-	rsp := s.db.QueryRowContext(ctx, q, args...)
+	rsp := s.queryRow(ctx, q, args...)
 	return spr.RetrieveSPRWithRow(ctx, rsp)
 }
 
@@ -79,7 +79,7 @@ func (s *SQLSpelunker) getById(ctx context.Context, q string, args ...any) ([]by
 
 	var body []byte
 
-	rsp := s.db.QueryRowContext(ctx, q, args...)
+	rsp := s.queryRow(ctx, q, args...)
 
 	err := rsp.Scan(&body)
 

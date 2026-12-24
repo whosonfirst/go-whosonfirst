@@ -167,11 +167,11 @@ func (t *PropertiesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.
 
 	default:
 
-		insert_q = fmt.Sprintf(`INSERT OR REPLACE INTO %s (
+		insert_q = fmt.Sprintf(`%s INTO %s (
 			id, body, is_alt, alt_label, lastmodified
 		) VALUES (
 			?, ?, ?, ?, ?
-		)`, t.Name())
+		)`, replaceVerb(db_driver), t.Name())
 	}
 
 	stmt, err := tx.Prepare(insert_q)

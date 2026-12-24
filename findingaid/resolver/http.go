@@ -8,9 +8,14 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"regexp"
 	"strconv"
+	"strings"
 	"time"
 )
+
+// re_repo_name matches the characters allowed in a repository name.
+var re_repo_name = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
 
 // DefaultHTTPTimeout is the default timeout for requests made by HTTPResolver.
 const DefaultHTTPTimeout time.Duration = 30 * time.Second
@@ -39,8 +44,9 @@ func init() {
 }
 
 // NewHTTPResolver will return a new `Resolver` instance for resolving repository names
-// and IDs stored in a database exposed via an HTTP endpoint. 'uri' is the endpoint and may contain the following
-// query parameters:
+// and IDs stored in a database exposed via an HTTP endpoint. The endpoint must respond with a repository name
+// (surrounding whitespace is ignored); any other response is an error. 'uri' is the endpoint and may contain the
+// following query parameters:
 //
 //   - `?user-agent=` The User-Agent header to send with requests (this parameter is also passed on to the endpoint).
 //   - `?timeout=` A Go duration string (for example "10s") setting the time limit for each request. Defaults to DefaultHTTPTimeout; "0" disables the limit. Not sent to the endpoint.
@@ -153,7 +159,13 @@ func (r *HTTPResolver) GetRepo(ctx context.Context, id int64) (string, error) {
 		return "", fmt.Errorf("Failed to read body, %w", err)
 	}
 
-	return string(body), nil
+	repo := strings.TrimSpace(string(body))
+
+	if !re_repo_name.MatchString(repo) {
+		return "", fmt.Errorf("Response from %s is not a repository name (content type '%s')", url, rsp.Header.Get("Content-Type"))
+	}
+
+	return repo, nil
 }
 
 // Close does nothing and returns nil.

@@ -51,10 +51,16 @@ Valid options are:
   -data-template string
     	A valid URI template to use for resolving final reader URIs. Default is https://raw.githubusercontent.com/whosonfirst-data/{repo}/master/data/
   -reader-uri string
-    	A valid findingaid:// (or other whosonfirst/go-reader/v2.Reader) URI.
+    	A valid findingaid:// (or other whosonfirst/go-reader/v2.Reader) URI. (default "https://data.whosonfirst.org")
 ```
 
-For example:
+By default records are read directly from `data.whosonfirst.org`, with no finding aid. Setting `-data-template` uses `data.whosonfirst.org` only to find each record's repository and then reads it using the template. With any other reader, `-data-template` requires a `findingaid://` URI.
+
+```
+$> ./bin/wof findingaid read 101736545
+```
+
+To use a finding aid instead:
 
 ```
 $> ./bin/wof findingaid read -reader-uri 'findingaid://sqlite?dsn=fa.db' 101736545
@@ -74,12 +80,18 @@ Valid options are:
   -id value
     	One or more IDs to resolve
   -resolver-uri string
-    	A registered whosonfirst/go-whosonfirst/v5/findingaid/resolver.Resolver URI.
+    	A registered whosonfirst/go-whosonfirst/v5/findingaid/resolver.Resolver URI. (default "reader://?reader=https%3A%2F%2Fdata.whosonfirst.org&strategy=uri")
   -verbose
     	Enable verbose (debug) logging.
 ```
 
-For example:
+By default no finding aid is used: each record is read from `data.whosonfirst.org` to find its repository.
+
+```
+$> ./bin/wof findingaid resolve -id 101736545
+```
+
+To use a finding aid instead:
 
 ```
 $> ./bin/wof findingaid resolve -resolver-uri 'sqlite://?dsn=fa.db' -id 101736545

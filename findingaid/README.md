@@ -122,6 +122,8 @@ Remote Parquet files are read with HTTP range requests if the server supports th
 
 `cache` is useful in front of remote resolvers. The `resolver` value must be URL-escaped. It keeps up to `size` answers (default 10,000), discarding the least recently used, for `ttl` (default `5m`; `0` means until discarded). Errors, including unknown IDs, aren't cached.
 
+See [`resolver/README.md`](resolver/README.md) for details.
+
 ## Reader
 
 Importing [`reader`](reader/) registers the `findingaid://` scheme with [`go-reader`](https://github.com/whosonfirst/go-reader):

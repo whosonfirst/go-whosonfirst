@@ -11,6 +11,9 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/findingaid/resolver"
 )
 
+// defaultResolverURI derives a repository name by reading the record itself from data.whosonfirst.org.
+const defaultResolverURI string = "reader://?reader=https%3A%2F%2Fdata.whosonfirst.org&strategy=uri"
+
 // runResolve prints a tab-separated "id, repo" line for each -id flag, stopping at the first ID which can't be resolved.
 func runResolve(ctx context.Context, args []string) error {
 
@@ -19,7 +22,7 @@ func runResolve(ctx context.Context, args []string) error {
 	var verbose bool
 
 	fs := flagset.NewFlagSet("findingaid resolve")
-	fs.StringVar(&resolver_uri, "resolver-uri", "", "A registered whosonfirst/go-whosonfirst/v5/findingaid/resolver.Resolver URI.")
+	fs.StringVar(&resolver_uri, "resolver-uri", defaultResolverURI, "A registered whosonfirst/go-whosonfirst/v5/findingaid/resolver.Resolver URI.")
 	fs.Var(&ids, "id", "One or more IDs to resolve")
 	fs.BoolVar(&verbose, "verbose", false, "Enable verbose (debug) logging.")
 

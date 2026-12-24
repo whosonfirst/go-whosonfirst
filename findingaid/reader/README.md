@@ -1,214 +1,108 @@
-# go-reader-findingaid
+# findingaid/reader
 
-Go package implementing the `whosonfirst/go-reader/v2` interface for use with Who's On First "finding aids".
+Read Who's On First records by ID without knowing which repository holds them. A [finding aid](../README.md) supplies the repository name and the record is then read from that repository.
 
-## Documentation
-
-[![Go Reference](https://pkg.go.dev/badge/github.com/whosonfirst/go-reader-findingaid.svg)](https://pkg.go.dev/github.com/whosonfirst/go-reader-findingaid)
+Importing this package registers the `findingaid://` scheme with [`go-reader`](https://github.com/whosonfirst/go-reader).
 
 ## Example
 
 _Error handling omitted for brevity._
 
-```
+```go
 package main
 
 import (
 	"context"
-	"flag"
 	"io"
 	"os"
 
-	_ "github.com/whosonfirst/go-reader-findingaid/v2"
-	
 	"github.com/whosonfirst/go-reader/v2"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/findingaid/reader"
+	_ "modernc.org/sqlite"
 )
 
 func main() {
 
-	reader_uri := flag.String("reader-uri", "", "A valid whosonfirst/go-reader-findingaid URI.")
-
-	flag.Parse()
-
 	ctx := context.Background()
 
-	r, _ := reader.NewReader(ctx, *reader_uri)
+	r, _ := reader.NewReader(ctx, "findingaid://sqlite?dsn=fa.db")
 
-	for _, path := range flag.Args() {
+	fh, _ := r.Read(ctx, "101736545")
+	defer fh.Close()
 
-		fh, _ := r.Read(ctx, path)
-		defer fh.Close()
-
-		io.Copy(os.Stdout, fh)
-	}
+	io.Copy(os.Stdout, fh)
 }
 ```
 
-For a complete working example see [cmd/read](cmd/read/main.go).
+`Read` and `Exists` accept anything [`uri.ParseURI`](../../uri/) understands, such as an ID, a filename or a path, including those for alternate geometries. `ReaderURI` returns its input unchanged.
 
-## Finding aids
-
-A Who's On First finding aid is meant to map a given ID to its corresponding `whosonfirst-data/whosonfirst-data` repository (although other sources are possible through the use of URI templates described below).
-
-One use case for finding aids is something like the [go-whosonfirst-browser](https://github.com/whosonfirst/go-whosonfirst-browser) which doesn't have a database of IDs but instead uses one or more [go-reader](https://github.com/whosonfirst/go-reader) instances to retrieve records. That is: The `go-whosonfirst-browser` doesn't actually know anything about _where_ the data is coming from. It lets the "reader" handle all those details.
-
-One goal with the finding aids has been to create a "finding aid reader" that when given an ID would look up its corresponding repository and fetch the data over the wire from GitHub. That way the `go-whosonfirst-browser` could run with a minimal footprint (read: No database with a bazillion WOF records).
-
-The finding aid model has two "tables". One is to store the WOF ID lookup and looks like this:
+## Reader URIs
 
 ```
-whosonfirst_id, repo_id
+findingaid://{RESOLVER_SCHEME}/{PATH}?{QUERY}&template={TEMPLATE}
+findingaid://multi?resolver={RESOLVER_URI}&resolver={RESOLVER_URI}
 ```
 
-And one to store the repo ID and it's corresponding name:
+A reader URI describes a [resolver](../resolver/README.md) URI. The resolver's scheme goes where the host would be, and query parameters are passed on to it.
+
+| Reader URI | Resolver |
+| --- | --- |
+| `findingaid://sqlite?dsn=fa.db` | `sqlite://?dsn=fa.db` |
+| `findingaid://parquet/path/to/fa.parquet` | `parquet:///path/to/fa.parquet` |
+| `findingaid://parquet?uri=fa.parquet` | `parquet://?uri=fa.parquet` (needed for relative paths) |
+| `findingaid://https/example.com/findingaid` | `https://example.com/findingaid` |
+| `findingaid://awsdynamodb/findingaid?region={REGION}&partition_key=id&credentials={CREDENTIALS}` | `awsdynamodb://findingaid?...` |
+| `findingaid://cache?resolver={URI}&size={N}&ttl={DURATION}` | `cache://?resolver=...` |
+| `findingaid://reader?reader={READER_URI}&strategy={fname\|uri}` | `reader://?reader=...` |
+
+As with any URI, parameter values which contain `&`, `?` or `=`, such as another URI, must be URL-escaped.
+
+Importing this package also imports [`resolver`](../resolver/), but not database drivers. A `sqlite` finding aid needs `modernc.org/sqlite`, as in the example above.
+
+### Parameters
+
+These are used by the reader itself:
+
+| Parameter | Description |
+| --- | --- |
+| `template` | A URI template, with a `{repo}` variable, for the reader of each repository. |
+| `reader-cache` | Set to `false` to create a new repository reader for every request. |
+
+The default template is:
 
 ```
-repo_name, repo_id
+https://raw.githubusercontent.com/whosonfirst-data/{repo}/master/data/
 ```
 
-The idea being that storing string repo names for every record is a waste of space and processing time. Although it may probably be the case that any given finding aids will map to a single WOF repo it is possible for a finding aid to contain pointers to records from multiple repositories.
+A template may use any `go-reader` scheme your program has imported. For example, to read from local checkouts use `fs:///usr/local/data/{repo}/data`, URL-escaped.
 
-This package _does not produce Who's On First finding aids_, it only consumes them. For information and tools to produce finding aids please consult:
+The reader for each repository is created once and reused, along with its rate limit. The `go-reader` HTTP reader allows three requests a second.
 
-* https://github.com/whosonfirst/go-whosonfirst-findingaid/tree/v2
+### Multiple finding aids
 
-## Finding aid URIs
+With `multi` the finding aids are tried in order. The next one is only tried if the ID isn't in the current one; any other error is returned immediately. Note that a `reader://` resolver reports a missing record as an error, so put it last.
 
-Finding aid URIs take the form of:
+Each `resolver` value is a URL-escaped resolver URI (not a `findingaid://` URI). To change the template, add `template` to each of them. A `template` parameter on the outer `multi` URI is ignored, while `reader-cache` belongs there.
 
-```
-findingaid://{RESOLVER}?{QUERY_PARAMETERS}
-```
+```go
+q := url.Values{}
+q.Add("resolver", "sqlite://?dsn=fa.db")
+q.Add("resolver", "https://example.com/findingaid")
 
-### SQLite resolver
-
-Resolve `wof:repo` lookups using a SQLite finding aid. For example:
-
-```
-findingaid://sqlite?dsn=/usr/local/data/findingaids/wof.db
+reader_uri := "findingaid://multi?" + q.Encode()
 ```
 
-Valid finding aid query parameters are:
+## Command line
 
-| Name | Type | Notes | Required
-| --- | --- | --- | --- |
-| dsn | string | A valid `matt/go-sqlite3` DSN string | yes |
-| template | string | A valid `jtacoma/uritemplates` for resolving final reader URIs. If empty the default URI template mapping to `whosonfirst-data/whosonfirst-data` repositories will be used. | no |
-
-### HTTP resolver
-
-Resolve `wof:repo` lookups using an HTTP resolver endpoint (like the `resolverd` tool in the [whosonfirst/go-whosonfirst-findingaid](https://github.com/whosonfirst/go-whosonfirst-findingaid#resolverd) package. For example:
+`wof findingaid read` writes records to STDOUT using a `findingaid://` reader. See its [documentation](../../wof/findingaid/README.md#wof-findingaid-read). Its `-data-template` flag sets the `template` parameter, so it has no effect with `multi`.
 
 ```
-findingaid://https/static.sfomuseum.org/findingaid?template=https://raw.githubusercontent.com/sfomuseum-data/{repo}/main/data/
-```
-
-Valid finding aid query parameters are:
-
-| Name | Type | Notes | Required
-| --- | --- | --- | --- |
-| template | string | A valid `jtacoma/uritemplates` for resolving final reader URIs. If empty the default URI template mapping to `whosonfirst-data/whosonfirst-data` repositories will be used. | no |
-
-For example:
-
-```
-$> ./bin/read \
-	-reader-uri 'findingaid://https/static.sfomuseum.org/findingaid?template=https://raw.githubusercontent.com/sfomuseum-data/{repo}/main/data/' \
-	102527513 \
-	
-| jq '.properties["wof:name"]'
-
-"San Francisco International Airport"
-```
-
-### Parquet resolver
-
-Resolve `wof:repo` lookups using a Parquet finding aid, either a local file or one served over HTTP(S). For example:
-
-```
-findingaid://parquet/usr/local/data/findingaids/wof.parquet
-findingaid://parquet?uri=https://example.com/wof.parquet
-```
-
-Valid finding aid query parameters are:
-
-| Name | Type | Notes | Required
-| --- | --- | --- | --- |
-| uri | string | A local path or http(s) URL, used instead of the path. A URL with its own query string must be escaped. | no |
-| template | string | A valid `jtacoma/uritemplates` for resolving final reader URIs. If empty the default URI template mapping to `whosonfirst-data/whosonfirst-data` repositories will be used. | no |
-
-A remote file is read using HTTP range requests if the server supports them, so only the parts needed for each lookup are fetched. Otherwise the whole file is downloaded and kept in memory. If a file is replaced on the server while a reader is using it then lookups may fail until a new reader is created.
-
-## How does it work?
-
-First, given a URI (for example `174/616/026/9/1746160269.geojson` or `1746160269.geojson` or `1746160269`) that URI is resolved to its Who's On First ID: `1746160269`
-
-Second, the repository name associated with that ID (for example `sfomuseum-data-maps`) is retrieved from the finding aid database you specified in the reader's constructor.
-
-Third, the Who's On First ID derived in step (1) is then expanded in to it nested relative URL (for example `174/616/026/9/1746160269.geojson`).
-
-Fourth, the repository name derived in step (2) is used to expand a URI template used to create a new internal `go-reader.Reader` instance. The default URI template points the `https://github.com/whosonfirst-data` repositories but you can define your own. For example:
-
-```
-findingaid_uri := "findingaid://sqlite?dsn=fa.db&template=https://raw.githubusercontent.com/sfomuseum-data/{repo}/main/data/"
-
-ctx := context.Background()
-r, _ := reader.NewReader(ctx, findingaid_uri)
-r.Read(ctx, 1746160269)
-```
-
-In the example the final document would be read from https://raw.githubusercontent.com/sfomuseum-data/sfomuseum-data-maps/main/data/174/616/026/9/1746160269.geojson.
-
-This means that URI template can define a constructor for [any go-reader.Reader implementation](https://github.com/whosonfirst/go-reader#custom-readers) so long as you've imported that package in your code.
-
-The internal reader for each repository is created once and reused, along with any rate limit it has (three requests a second for the HTTP reader). Add `reader-cache=false` to the `findingaid://` URI to create one for every request.
-
-## Tools
-
-```
-$> make cli
-go build -mod vendor -o bin/read cmd/read/main.go
-```
-
-### read
-
-Resolve one or more URIs, using a Who's On First finding aid and read their corresponding Who's On First documents, outputting each to `STDOUT`.
-
-```
-> ./bin/read -h
-Resolve one or more URIs, using a Who's On First finding aid and read their corresponding Who's On First documents, outputting each to STDOUT.
-Usage:
-	 ./bin/read uri(N) uri(N)
-  -reader-uri string
-    	A valid whosonfirst/go-reader-findingaid URI
-```
-
-For example, using the `whosonfirst/go-whosonfirst-findingaid` SQL resolver:
-
-```
-$> ./bin/read \
-	-reader-uri 'findingaid://sqlite?dsn=/usr/local/data/findingaids/wof.db' \
-	102527513 \
-	
-| jq '.["properties"]["wof:name"]'
-
-"San Francisco International Airport"
-```
-
-Or, using the `whosonfirst/go-whosonfirst-findingaid` HTTP resolver:
-
-```
-$> ./bin/read \
-	-reader-uri 'findingaid://https/static.sfomuseum.org/findingaid/?template=https://raw.githubusercontent.com/sfomuseum-data/{repo}/main/data/' \
-	102527513 \
-
-| jq '.["properties"]["wof:name"]'
-
-"San Francisco International Airport"
+$> make cli-wof
+$> ./bin/wof findingaid read -reader-uri 'findingaid://sqlite?dsn=fa.db' 101736545
 ```
 
 ## See also
 
-* https://github.com/whosonfirst/go-whosonfirst-reader
-* https://github.com/whosonfirst/go-whosonfirst-reader-http
-* https://github.com/whosonfirst/go-whosonfirst-findingaid
+* [`findingaid`](../README.md) for how to build a finding aid.
+* [`findingaid/resolver`](../resolver/README.md)
+* https://github.com/whosonfirst/go-reader

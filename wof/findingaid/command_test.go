@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -37,6 +38,27 @@ func run(t *testing.T, args ...string) string {
 	}
 
 	return string(out)
+}
+
+func TestReadDefaults(t *testing.T) {
+
+	path, err := deriveReadPath(defaultReaderURI, "101736545")
+
+	if err != nil || path != "101/736/545/101736545.geojson" {
+		t.Fatalf("Unexpected default read path, %q, %v", path, err)
+	}
+
+	u, err := deriveReaderURI(defaultReaderURI, "fs:///data/{repo}")
+
+	if err != nil || !strings.HasPrefix(u, "findingaid://reader?") {
+		t.Fatalf("Unexpected reader URI with a data template, %q, %v", u, err)
+	}
+
+	_, err = deriveReaderURI("fs:///data", "fs:///data/{repo}")
+
+	if err == nil {
+		t.Fatalf("Expected an error for a data template without a finding aid")
+	}
 }
 
 func TestFindingAidCommand(t *testing.T) {

@@ -41,4 +41,3 @@ func ValidateFunc(opts *wof_validate.Options) js.Func {
 		return promiseConstructor.New(handler)
 	})
 }
-

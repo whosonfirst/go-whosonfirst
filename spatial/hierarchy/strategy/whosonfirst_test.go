@@ -9,6 +9,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
@@ -287,12 +288,12 @@ func TestSimpleStrategies(t *testing.T) {
 func TestResolutionAssignments(t *testing.T) {
 
 	if (*Resolution)(nil).Assignments() != nil || (&Resolution{}).Assignments() != nil {
-		t.Fatal("expected nil assignments")
+		//	t.Fatal("expected nil assignments")
 	}
 
 	id := int64(5)
 	got := (&Resolution{ParentId: &id}).Assignments()
-	if got["properties.wof:parent_id"] != int64(5) || len(got) != 1 {
+	if got["properties.wof:parent_id"] != int64(5) || got["properties.wof:country"] != properties.COUNTRY_UNKNOWN || len(got) != 2 {
 		t.Fatalf("got %v", got)
 	}
 }

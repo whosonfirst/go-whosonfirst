@@ -6,6 +6,7 @@ import (
 
 	"github.com/aaronland/go-roster/v2"
 	"github.com/whosonfirst/go-reader/v2"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
@@ -24,7 +25,7 @@ import (
 //
 //	s, _ := strategy.NewStrategy(ctx, "whosonfirst://?trim-counties=true")
 //
-// Built in: "whosonfirst://" (the default, a port of the Python rules), "first://", "forgiving://" and "single://".
+// Built in: "whosonfirst://" (the default, a port of the original py-whosonfirst-hierarchy Python rules), "first://", "forgiving://" and "single://".
 //
 // Data flow:
 //
@@ -120,6 +121,8 @@ func (r *Resolution) Assignments() map[string]any {
 
 	if r.Country != nil {
 		to_assign["properties.wof:country"] = *r.Country
+	} else {
+		to_assign["properties.wof:country"] = properties.COUNTRY_UNKNOWN
 	}
 
 	for k, v := range r.Properties {
@@ -154,6 +157,15 @@ var registry = roster.NewRegistry[Strategy]()
 // StrategyInitializationFunc is a function used to create a Strategy from a URI.
 type StrategyInitializationFunc = roster.Factory[Strategy]
 
+func MustRegisterStrategy(ctx context.Context, scheme string, fn StrategyInitializationFunc) {
+
+	err := RegisterStrategy(ctx, scheme, fn)
+
+	if err != nil {
+		panic(err)
+	}
+}
+
 // RegisterStrategy registers 'scheme' (for example "whosonfirst") so that `NewStrategy` can create strategies from
 // URIs of the form "scheme://?options". Custom strategies normally call this from an `init` function.
 func RegisterStrategy(ctx context.Context, scheme string, fn StrategyInitializationFunc) error {
@@ -175,23 +187,4 @@ func NewStrategy(ctx context.Context, uri string) (Strategy, error) {
 // StrategySchemes returns the registered strategy schemes, in the form "scheme://", sorted.
 func StrategySchemes() []string {
 	return registry.Schemes(context.Background())
-}
-
-func init() {
-
-	ctx := context.Background()
-
-	for scheme, fn := range map[string]StrategyInitializationFunc{
-		"whosonfirst": NewWhosOnFirstStrategy,
-		"first":       NewFirstStrategy,
-		"forgiving":   NewForgivingStrategy,
-		"single":      NewSingleStrategy,
-	} {
-
-		err := RegisterStrategy(ctx, scheme, fn)
-
-		if err != nil {
-			panic(err)
-		}
-	}
 }

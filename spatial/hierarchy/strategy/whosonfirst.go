@@ -83,6 +83,10 @@ import (
 //	common ancestors        The placetypes with role "common" above the feature's placetype (country, region,
 //	                        locality, ...). They are always present in a hierarchy, set to -1 when unknown.
 
+func init() {
+	MustRegisterStrategy(context.Background(), "whosonfirst", NewWhosOnFirstStrategy)
+}
+
 // ambiguousThree lists the placetypes that get `PARENT_ID_AMBIGUOUS_THREE` when they have more than one candidate parent.
 var ambiguousThree = []string{"microhood", "campus", "address", "building", "venue", "intersection"}
 

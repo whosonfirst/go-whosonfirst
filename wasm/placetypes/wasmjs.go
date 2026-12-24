@@ -3,9 +3,9 @@
 package placetypes
 
 import (
-	"syscall/js"
 	"fmt"
-	
+	"syscall/js"
+
 	wof_placetypes "github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 )
 
@@ -19,19 +19,19 @@ func PlacetypesFunc() js.Func {
 
 			resolve := args[0]
 			reject := args[1]
-			
+
 			enc_pt, err := List()
-			
+
 			if err != nil {
 				fmt.Println(err)
 				reject.Invoke(err.Error())
 				return nil
 			}
-			
+
 			resolve.Invoke(string(enc_pt))
-			return nil		
+			return nil
 		})
-			
+
 		promiseConstructor := js.Global().Get("Promise")
 		return promiseConstructor.New(handler)
 	})
@@ -44,21 +44,21 @@ func IsValidPlacetypeFunc() js.Func {
 	return js.FuncOf(func(this js.Value, args []js.Value) interface{} {
 
 		pt_name := args[0].String()
-		
+
 		handler := js.FuncOf(func(this js.Value, args []js.Value) interface{} {
 
 			resolve := args[0]
 			reject := args[1]
 
-			if !wof_placetypes.IsValidPlacetype(pt_name){
+			if !wof_placetypes.IsValidPlacetype(pt_name) {
 				reject.Invoke("Invalid placetype")
 				return nil
 			}
-						
+
 			resolve.Invoke()
-			return nil		
+			return nil
 		})
-			
+
 		promiseConstructor := js.Global().Get("Promise")
 		return promiseConstructor.New(handler)
 	})
@@ -71,7 +71,7 @@ func ChildrenFunc() js.Func {
 	return js.FuncOf(func(this js.Value, args []js.Value) interface{} {
 
 		pt_name := args[0].String()
-		
+
 		handler := js.FuncOf(func(this js.Value, args []js.Value) interface{} {
 
 			resolve := args[0]
@@ -83,11 +83,11 @@ func ChildrenFunc() js.Func {
 				reject.Invoke(err.Error())
 				return nil
 			}
-			
+
 			resolve.Invoke(string(enc_ch))
-			return nil		
+			return nil
 		})
-			
+
 		promiseConstructor := js.Global().Get("Promise")
 		return promiseConstructor.New(handler)
 	})
@@ -109,7 +109,7 @@ func DescendantsFunc() js.Func {
 				roles = append(roles, a.String())
 			}
 		}
-		
+
 		handler := js.FuncOf(func(this js.Value, args []js.Value) interface{} {
 
 			resolve := args[0]
@@ -121,11 +121,11 @@ func DescendantsFunc() js.Func {
 				reject.Invoke(err.Error())
 				return nil
 			}
-			
+
 			resolve.Invoke(string(enc_d))
-			return nil		
+			return nil
 		})
-			
+
 		promiseConstructor := js.Global().Get("Promise")
 		return promiseConstructor.New(handler)
 	})
@@ -147,7 +147,7 @@ func AncestorsFunc() js.Func {
 				roles = append(roles, a.String())
 			}
 		}
-		
+
 		handler := js.FuncOf(func(this js.Value, args []js.Value) interface{} {
 
 			resolve := args[0]
@@ -159,13 +159,12 @@ func AncestorsFunc() js.Func {
 				reject.Invoke(err.Error())
 				return nil
 			}
-			
+
 			resolve.Invoke(string(enc_d))
-			return nil		
+			return nil
 		})
-			
+
 		promiseConstructor := js.Global().Get("Promise")
 		return promiseConstructor.New(handler)
 	})
 }
-

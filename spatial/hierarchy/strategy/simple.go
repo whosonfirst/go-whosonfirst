@@ -23,6 +23,21 @@ import (
 //
 // They look at `Context.Candidates` only and ignore `Context.Parents`.
 
+func init() {
+
+	schemes_fn := map[string]StrategyInitializationFunc{
+		"first":     NewFirstStrategy,
+		"forgiving": NewForgivingStrategy,
+		"single":    NewSingleStrategy,
+	}
+
+	ctx := context.Background()
+
+	for scheme, fn := range schemes_fn {
+		MustRegisterStrategy(ctx, scheme, fn)
+	}
+}
+
 // simpleStrategy is the Strategy behind "first://", "forgiving://" and "single://".
 type simpleStrategy struct {
 	// choose returns the chosen candidate, nil for "none" or an error to abort.

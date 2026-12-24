@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"time"
 
 	_ "github.com/whosonfirst/go-reader-findingaid/v2"
 	_ "github.com/whosonfirst/go-reader-github/v2"
@@ -308,6 +309,8 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	show_opts := &show.RunOptions{
 		Browser: browser,
 		Mux:     mux,
+		// This must be non-zero or go-www-show v2.1.0 panics.
+		EnsureServiceDelay: 100 * time.Millisecond,
 	}
 
 	return show.RunWithOptions(ctx, show_opts)

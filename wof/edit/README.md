@@ -292,4 +292,3 @@ The `wof-cli edit` tool will, when possible, update those values when a record i
 ## See also
 
 * https://github.com/iandees/wof-editor
-* https://github.com/yairEO/tagify

@@ -66,7 +66,6 @@ func TestMySQLIndexReplace(t *testing.T) {
 		NewNamesTableWithDatabase,
 		NewPropertiesTableWithDatabase,
 		NewSearchTableWithDatabase,
-		NewSpelunkerTableWithDatabase,
 		NewSPRTableWithDatabase,
 		NewSupersedesTableWithDatabase,
 		NewWhosonfirstTableWithDatabase,

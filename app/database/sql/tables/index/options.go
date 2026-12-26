@@ -26,8 +26,6 @@ type RunOptions struct {
 	PropertiesTable bool
 	// SPRTable selects the spr table.
 	SPRTable bool
-	// SpelunkerTable selects the spelunker table.
-	SpelunkerTable bool
 	// ConcordancesTable selects the concordances table.
 	ConcordancesTable bool
 	// AncestorsTable selects the ancestors table.
@@ -82,7 +80,6 @@ func RunOptionsFromParsedFlags(args ...string) (*RunOptions, error) {
 		GeoJSONTable:      geojson,
 		PropertiesTable:   properties,
 		SPRTable:          spr,
-		SpelunkerTable:    spelunker,
 		ConcordancesTable: concordances,
 		AncestorsTable:    ancestors,
 		SearchTable:       search,

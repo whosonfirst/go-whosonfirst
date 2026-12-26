@@ -71,8 +71,6 @@ type InitTablesOptions struct {
 	Properties bool
 	// SPR enables the spr table.
 	SPR bool
-	// Spelunker enables the spelunker table.
-	Spelunker bool
 	// Concordances enables the concordances table.
 	Concordances bool
 	// Ancestors enables the ancestors table.
@@ -88,7 +86,7 @@ type InitTablesOptions struct {
 	// SpatialTables enables the tables necessary for whosonfirst/go-whosonfirst-spatial operations:
 	// rtree (or geometries with Postgres), geojson, properties and spr.
 	SpatialTables bool
-	// SpelunkerTables enables the tables necessary for the Who's On First spelunker: spr, spelunker,
+	// SpelunkerTables enables the tables necessary for the Who's On First spelunker: spr,
 	// geojson (including alt files), concordances, ancestors and search.
 	SpelunkerTables bool
 	// All enables every table that can be selected here except geometries and search.
@@ -114,7 +112,6 @@ func InitTables(ctx context.Context, db *sql.DB, opts *InitTablesOptions) ([]dat
 
 	if opts.SpelunkerTables {
 		opts.SPR = true
-		opts.Spelunker = true
 		opts.GeoJSON = true
 		opts.Concordances = true
 		opts.Ancestors = true
@@ -244,27 +241,6 @@ func InitTables(ctx context.Context, db *sql.DB, opts *InitTablesOptions) ([]dat
 
 		if err != nil {
 			return nil, fmt.Errorf("failed to create '%s' table because %s", SPR_TABLE_NAME, err)
-		}
-
-		tables_list = append(tables_list, st)
-	}
-
-	if opts.Spelunker || opts.All {
-
-		spelunker_opts, err := DefaultSpelunkerTableOptions()
-
-		if err != nil {
-			return nil, fmt.Errorf("Failed to create '%s' table options because %v", SPELUNKER_TABLE_NAME, err)
-		}
-
-		if slices.Contains(opts.IndexAlt, SPELUNKER_TABLE_NAME) || slices.Contains(opts.IndexAlt, index_alt_all) {
-			spelunker_opts.IndexAltFiles = true
-		}
-
-		st, err := NewSpelunkerTableWithDatabaseAndOptions(ctx, db, spelunker_opts)
-
-		if err != nil {
-			return nil, fmt.Errorf("failed to create '%s' table because %s", SPELUNKER_TABLE_NAME, err)
 		}
 
 		tables_list = append(tables_list, st)

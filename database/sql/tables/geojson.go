@@ -34,6 +34,8 @@ func DefaultGeoJSONTableOptions() (*GeoJSONTableOptions, error) {
 
 // GeoJSONTable stores the complete GeoJSON body of Who's On First records.
 type GeoJSONTable struct {
+	// stmts caches prepared statements for the current transaction.
+	stmts stmtCache
 	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
 	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
@@ -199,13 +201,11 @@ func (t *GeoJSONTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx,
 
 	}
 
-	stmt, err := tx.Prepare(q)
+	stmt, err := t.stmts.prepare(tx, q)
 
 	if err != nil {
 		return database_sql.PrepareStatementError(t, err)
 	}
-
-	defer stmt.Close()
 
 	_, err = stmt.Exec(args...)
 

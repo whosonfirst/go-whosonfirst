@@ -18,9 +18,6 @@ import (
 // The document is derived from the GeoJSON record for 'id'; 'uri_args' is ignored.
 func (s *SQLSpelunker) GetRecordForId(ctx context.Context, id int64, uri_args *uri.URIArgs) ([]byte, error) {
 
-	// TBD - replace this with a dedicated "spelunker" table
-	// https://github.com/whosonfirst/go-whosonfirst-sql/blob/spelunker/tables/spelunker.sqlite.schema
-
 	q := fmt.Sprintf("SELECT body FROM %s WHERE id = ?", tables.GEOJSON_TABLE_NAME)
 	body, err := s.getById(ctx, q, id)
 

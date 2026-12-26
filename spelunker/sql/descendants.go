@@ -241,7 +241,7 @@ func (s *SQLSpelunker) descendantsQueryStatement(ctx context.Context, cols []str
 	str_cols := strings.Join(cols, ",")
 	str_where := strings.Join(where, " AND ")
 
-	return fmt.Sprintf("SELECT %s FROM %s JOIN %s ON %s.id = %s.id AND %s", str_cols, tables.SPR_TABLE_NAME, tables.ANCESTORS_TABLE_NAME, tables.SPR_TABLE_NAME, tables.ANCESTORS_TABLE_NAME, str_where)
+	return fmt.Sprintf("SELECT %s FROM %s JOIN %s ON %s AND %s", str_cols, tables.SPR_TABLE_NAME, tables.ANCESTORS_TABLE_NAME, s.ancestorsJoin(), str_where)
 
 }
 

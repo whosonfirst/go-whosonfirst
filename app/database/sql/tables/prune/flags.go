@@ -23,9 +23,6 @@ var concordances bool
 // geojson is the value of the -geojson flag: prune the geojson table.
 var geojson bool
 
-// spelunker is the value of the -spelunker flag: prune the spelunker table.
-var spelunker bool
-
 // geometries is the value of the -geometries flag: prune the geometries table.
 var geometries bool
 
@@ -67,7 +64,6 @@ func DefaultFlagSet() *flag.FlagSet {
 	fs.BoolVar(&ancestors, "ancestors", false, "Index the 'ancestors' tables")
 	fs.BoolVar(&concordances, "concordances", false, "Index the 'concordances' tables")
 	fs.BoolVar(&geojson, "geojson", false, "Index the 'geojson' table")
-	fs.BoolVar(&spelunker, "spelunker", false, "Index the 'spelunker' table")
 	fs.BoolVar(&geometries, "geometries", false, "Index the 'geometries' table (requires that libspatialite already be installed)")
 	fs.BoolVar(&names, "names", false, "Index the 'names' table")
 	fs.BoolVar(&rtree, "rtree", false, "Index the 'rtree' table")

@@ -2,6 +2,7 @@ package tables
 
 import (
 	"database/sql"
+	"fmt"
 	"testing"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
@@ -67,6 +68,120 @@ func TestRTreeReplaceVariant(t *testing.T) {
 	}
 	if count != 1 || min != 5 {
 		t.Fatalf("Expected only replacement alternate polygon, got %d rows starting at %d", count, min)
+	}
+}
+
+func TestSearchRowid(t *testing.T) {
+	ctx := t.Context()
+
+	feature := []byte(`{"properties":{"wof:id":123,"wof:name":"Montreal","wof:placetype":"locality"}}`)
+
+	// Rows as [rowid, id] pairs. Earlier releases did not set rowid to the record ID.
+	tests := map[string]struct {
+		existing [][2]int
+		expected string
+	}{
+		"new table":   {nil, "123:123"},
+		"older table": {[][2]int{{1, 123}, {123, 456}}, "123:456,124:123"},
+	}
+
+	for name, test := range tests {
+
+		t.Run(name, func(t *testing.T) {
+
+			db, err := sql.Open("sqlite", ":memory:")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Close()
+			db.SetMaxOpenConns(1)
+
+			_, err = NewSearchTableWithDatabase(ctx, db)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			for _, row := range test.existing {
+				_, err := db.Exec("INSERT INTO search (rowid, id) VALUES (?, ?)", row[0], row[1])
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			table, err := NewSearchTableWithDatabase(ctx, db)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			for range 2 {
+				err := database_sql.IndexRecord(ctx, db, feature, table)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			var got string
+			err = db.QueryRow("SELECT group_concat(rowid || ':' || id) FROM (SELECT rowid, id FROM search ORDER BY rowid)").Scan(&got)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got != test.expected {
+				t.Fatalf("rows = %s, want %s", got, test.expected)
+			}
+		})
+	}
+}
+
+func TestStatementsAcrossTransactions(t *testing.T) {
+	ctx := t.Context()
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+
+	list, err := InitTables(ctx, db, &InitTablesOptions{SpelunkerTables: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Each transaction indexes two records; the second one is rolled back
+	for i, ids := range [][]int{{1, 2}, {3, 4}, {5, 6}} {
+
+		tx, err := db.BeginTx(ctx, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for _, id := range ids {
+			f := fmt.Appendf(nil, `{"type":"Feature","properties":{"wof:id":%d,"wof:name":"Test","wof:placetype":"locality","wof:parent_id":11,"wof:repo":"test","wof:hierarchy":[{"country_id":10,"region_id":11}],"wof:concordances":{"a:id":1,"b:id":2}},"geometry":{"type":"Point","coordinates":[0,0]}}`, id)
+			for _, table := range list {
+				if err := table.IndexRecord(ctx, db, tx, f); err != nil {
+					t.Fatalf("Failed to index %d in %s: %v", id, table.Name(), err)
+				}
+			}
+		}
+
+		if i == 1 {
+			err = tx.Rollback()
+		} else {
+			err = tx.Commit()
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for table, expected := range map[string]int{"spr": 4, "geojson": 4, "search": 4, "ancestors": 8, "concordances": 8} {
+		var count int
+		if err := db.QueryRow("SELECT count(*) FROM " + table).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		if count != expected {
+			t.Fatalf("got %d %s rows, want %d", count, table, expected)
+		}
 	}
 }
 

@@ -12,6 +12,8 @@ The principal API changes in v5 are:
 | [`placetypes`](#placetypes) | Ancestor and descendant lookups can return more, and differently ordered, results. |
 | [`findingaid`](#findingaid) | A resolver type is renamed and the HTTP resolver validates responses. |
 | [`iterate/parquet`](#iterateparquet) | Merged into `iterate` and removed. |
+| [`spelunker`](#spelunker) | The `whosonfirst/spelunker` code is now part of this module. |
+| [`database/sql/tables`](#spelunker-database-table) | The `spelunker` table has been removed. |
 
 Most other packages require only an import path update. Review the [export behaviour](#export), [dependency changes](#dependencies) and [retired commands and application packages](#command-line-tools) before migrating.
 
@@ -521,6 +523,38 @@ The Parquet iterator is now part of the [`iterate`](../iterate/) package, which 
 * Delete any blank import of `.../iterate/parquet`. Rewriting `/v4/` to `/v5/` leaves an import which does not exist.
 * `parquet.NewParquetIterator` and `parquet.ParquetIterator` are now `iterate.NewParquetIterator` and `iterate.ParquetIterator`.
 * `parquet.ReadCloserAt` and `parquet.NewCachedReaderAt` are now in `github.com/sfomuseum/go-parquet`.
+
+## `spelunker`
+
+The code from [whosonfirst/spelunker](https://github.com/whosonfirst/spelunker) (`github.com/whosonfirst/spelunker/v2`) has been merged in to this module, mostly in the [`spelunker`](../spelunker/) package. Its applications are in [`app/spelunker`](../app/spelunker/). Update your imports:
+
+| Before | v5 |
+| --- | --- |
+| `github.com/whosonfirst/spelunker/v2` | `github.com/whosonfirst/go-whosonfirst/v5/spelunker` |
+| `.../spelunker/v2/http/...` | `.../go-whosonfirst/v5/spelunker/http/...` |
+| `.../spelunker/v2/sql` | `.../go-whosonfirst/v5/spelunker/sql` |
+| `.../spelunker/v2/opensearch` | `.../go-whosonfirst/v5/spelunker/opensearch` |
+| `.../spelunker/v2/app/...` | `.../go-whosonfirst/v5/app/spelunker/...` |
+
+* The web application is still [`wof-spelunker-httpd`](../cmd/wof-spelunker-httpd/). `wof-spelunker-index` is replaced by `wof index` (see [command line tools](#command-line-tools)).
+* SQLite support now uses `modernc.org/sqlite` rather than `mattn/go-sqlite3`, and needs no build tags. Change `sql://sqlite3?dsn=...` to `sql://sqlite?dsn=...` and check any driver-specific DSN options.
+
+See [SPELUNKER.md](SPELUNKER.md) for how to run it.
+
+## Spelunker database table
+
+The `spelunker` SQL table has been removed. The SQL Spelunker never read it: record pages are derived from the `geojson` table.
+
+* `-spelunker-tables` still works and no longer creates the table. `-all` no longer creates it either.
+* The `-spelunker` flag of `wof index sql`, `wof-sql-create` and `wof-sql-prune` has been removed. Remove it from your scripts.
+* `database/sql/writer` now ignores a `spelunker=true` parameter.
+* These have been removed from `database/sql/tables`: `SPELUNKER_TABLE_NAME`, `SpelunkerTable`, `SpelunkerTableOptions`, `DefaultSpelunkerTableOptions`, the `NewSpelunkerTable...` functions and `InitTablesOptions.Spelunker`.
+
+Existing databases keep their `spelunker` table, but it is no longer updated or pruned. Unless your own code reads it, you can delete it:
+
+```sql
+DROP TABLE spelunker;
+```
 
 ## `export`
 

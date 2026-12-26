@@ -201,7 +201,16 @@ window.addEventListener("load", function load(event){
 	var url = u.toString();
 
 	fetch(url)
-	    .then((rsp) => rsp.json())
+	    .then((rsp) => {
+
+		// The ALTCHA session has expired. Reloading the page shows the challenge again.
+		if (rsp.status == 401){
+		    location.reload();
+		    throw new Error("Session required");
+		}
+
+		return rsp.json();
+	    })
 	    .then((data) => {
 
 		var count = data.length;

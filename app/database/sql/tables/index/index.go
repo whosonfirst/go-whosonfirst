@@ -59,7 +59,6 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	if opts.SpelunkerTables {
 		// rtree = true
 		opts.SPRTable = true
-		opts.SpelunkerTable = true
 		opts.GeoJSONTable = true
 		opts.ConcordancesTable = true
 		opts.AncestorsTable = true
@@ -125,7 +124,6 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		GeoJSON:         opts.GeoJSONTable,
 		Properties:      opts.PropertiesTable,
 		SPR:             opts.SPRTable,
-		Spelunker:       opts.SpelunkerTable,
 		Concordances:    opts.ConcordancesTable,
 		Ancestors:       opts.AncestorsTable,
 		Search:          opts.SearchTable,

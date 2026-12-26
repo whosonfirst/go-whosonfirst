@@ -54,7 +54,6 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 		GeoJSON:         geojson,
 		Properties:      properties,
 		SPR:             spr,
-		Spelunker:       spelunker,
 		Concordances:    concordances,
 		Ancestors:       ancestors,
 		Search:          search,

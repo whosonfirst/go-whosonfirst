@@ -52,12 +52,12 @@ Records are loaded concurrently (see `-processes`) and committed in batches by a
 
 | Preset | Flags | Tables |
 | --- | --- | --- |
-| Spelunker | `-spelunker-tables` | `spr`, `spelunker`, `geojson` (with alternate geometries), `concordances`, `ancestors`, `search` |
+| Spelunker | `-spelunker-tables` | `spr`, `geojson` (with alternate geometries), `concordances`, `ancestors`, `search` |
 | Spatial | `-spatial-tables` | `rtree`, `geojson`, `properties`, `spr` |
 | Both | `-spelunker-tables -spatial-tables` | All of the above, sharing `spr` and `geojson` |
 | All | `-all` | All the tables except `search` and `geometries` |
 
-You can also select tables individually: `-ancestors`, `-concordances`, `-geojson`, `-geometries`, `-names`, `-properties`, `-rtree`, `-search`, `-spelunker`, `-spr` and `-supersedes`.
+You can also select tables individually: `-ancestors`, `-concordances`, `-geojson`, `-geometries`, `-names`, `-properties`, `-rtree`, `-search`, `-spr` and `-supersedes`.
 
 Keep the Spelunker and spatial tables in separate databases if you want to deploy those services independently, or combine them to have one file and no duplicated data. Indexing the `search` table can take a long time for large data sources.
 
@@ -71,7 +71,7 @@ SQLite is the most used and tested engine. Support for MySQL and PostgreSQL shou
 | MySQL | There is no `rtree` table, so `-rtree`, `-spatial-tables` and `-all` are not supported. |
 | PostgreSQL | There are no `rtree` or `search` tables, so `-rtree`, `-search`, `-spelunker-tables` and `-all` are not supported. `-spatial-tables` uses the `geometries` table, which requires PostGIS, instead of `rtree`. |
 
-MySQL `geojson` and `spelunker` tables created by earlier releases have an `alt` column and lack the `source`, `is_alt` and `alt_label` columns, so records can not be indexed in to them. Existing tables are not migrated: drop them and index your data again.
+MySQL `geojson` tables created by earlier releases have an `alt` column and lack the `source`, `is_alt` and `alt_label` columns, so records can not be indexed in to them. Existing tables are not migrated: drop them and index your data again.
 
 ### Creating and pruning tables
 

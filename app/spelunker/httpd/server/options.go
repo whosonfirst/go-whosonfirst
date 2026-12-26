@@ -26,6 +26,9 @@ type RunOptions struct {
 	SpelunkerURI string `json:"spelunker_uri"`
 	// AuthenticatorURI is the aaronland/go-http/v5/auth.Authenticator URI used by the web handlers.
 	AuthenticatorURI string `json:"authenticator_uri"`
+	// AltchaURI is the aaronland/go-http/v5/altcha.Gate URI protecting record, search and listing pages.
+	// If empty then "null://", which lets every request through, is used.
+	AltchaURI string `json:"altcha_uri"`
 	// URIs are the paths that handlers are registered on.
 	URIs *wof_http.URIs `json:"uris"`
 	// HTMLTemplates are the filesystems whose "*.html" files are parsed as templates.
@@ -119,6 +122,7 @@ func RunOptionsFromParsedFlags(ctx context.Context, args ...string) (*RunOptions
 		ServerURI:         server_uri,
 		AuthenticatorURI:  authenticator_uri,
 		SpelunkerURI:      spelunker_uri,
+		AltchaURI:         altcha_uri,
 		URIs:              uris_table,
 		HTMLTemplates:     []io_fs.FS{html.FS},
 		HTMLTemplateFuncs: t_funcs,

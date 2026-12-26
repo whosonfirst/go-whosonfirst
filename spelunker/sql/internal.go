@@ -184,7 +184,7 @@ func (s *SQLSpelunker) querySearch(ctx context.Context, pg_opts pagination.Optio
 // so that 'where' may also constrain `spr` columns.
 func (s *SQLSpelunker) querySearchWithFilters(ctx context.Context, pg_opts pagination.Options, where string, args ...any) (wof_spr.StandardPlacesResults, pagination.Results, error) {
 
-	// SELECT search.id AS id FROM search JOIN spr ON search.id = CAST(spr.id AS INTEGER) WHERE search.names_all MATCH 'montreal' LIMIT 10 OFFSET 0;
+	// SELECT search.id AS id FROM search JOIN spr ON spr.id = CAST(search.id AS TEXT) WHERE search.names_all MATCH 'montreal' LIMIT 10 OFFSET 0;
 
 	q := fmt.Sprintf("SELECT %s.id AS id FROM %s JOIN %s ON %s WHERE %s",
 		tables.SEARCH_TABLE_NAME,

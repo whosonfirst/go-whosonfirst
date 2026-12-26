@@ -32,12 +32,24 @@ func (s *SQLSpelunker) searchCondition(query string) (string, string) {
 // searchJoin returns the condition joining the `search` table to the `spr` table.
 func (s *SQLSpelunker) searchJoin() string {
 
-	// MySQL has no INTEGER cast and both ID columns are strings there
+	// Both ID columns are strings in MySQL
 	if s.engine == "mysql" {
 		return fmt.Sprintf("%s.id = %s.id", tables.SEARCH_TABLE_NAME, tables.SPR_TABLE_NAME)
 	}
 
-	return fmt.Sprintf("%s.id = CAST(%s.id AS INTEGER)", tables.SEARCH_TABLE_NAME, tables.SPR_TABLE_NAME)
+	// Cast the other side, not spr.id, so that the index on spr.id can be used
+	return fmt.Sprintf("%s.id = CAST(%s.id AS TEXT)", tables.SPR_TABLE_NAME, tables.SEARCH_TABLE_NAME)
+}
+
+// ancestorsJoin returns the condition joining the `ancestors` table to the `spr` table.
+func (s *SQLSpelunker) ancestorsJoin() string {
+
+	if s.engine == "mysql" {
+		return fmt.Sprintf("%s.id = %s.id", tables.SPR_TABLE_NAME, tables.ANCESTORS_TABLE_NAME)
+	}
+
+	// spr.id is a text column and ancestors.id is not
+	return fmt.Sprintf("%s.id = CAST(%s.id AS TEXT)", tables.SPR_TABLE_NAME, tables.ANCESTORS_TABLE_NAME)
 }
 
 // mysql_stopwords are the words, of at least mysql_min_word_length characters, in the default InnoDB stopword list.

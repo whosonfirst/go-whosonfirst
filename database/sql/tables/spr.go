@@ -34,6 +34,8 @@ func DefaultSPRTableOptions() (*SPRTableOptions, error) {
 
 // SPRTable stores the standard places response (SPR) of Who's On First records.
 type SPRTable struct {
+	// stmts caches prepared statements for the current transaction.
+	stmts stmtCache
 	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
 	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
@@ -279,13 +281,11 @@ func (t *SPRTable) insertSPR(tx *sql.Tx, db_driver string, s spr.StandardPlacesR
 		s.LastModified(),
 	}
 
-	stmt, err := tx.Prepare(insert_q)
+	stmt, err := t.stmts.prepare(tx, insert_q)
 
 	if err != nil {
 		return database_sql.PrepareStatementError(t, err)
 	}
-
-	defer stmt.Close()
 
 	_, err = stmt.Exec(args...)
 

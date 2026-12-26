@@ -15,6 +15,10 @@ Run these recipes from the root of this checkout. The record lookup, relationshi
 * [Run point-in-polygon queries](cli/point-in-polygon.md)
 * [Find the parent of a point and update a hierarchy](cli/resolve-hierarchy.md)
 
+## Spelunker
+
+* [Run the Spelunker from a Parquet distribution](spelunker/index-parquet-distribution.md)
+
 ## Go
 
 The first recipe is a complete program. The others provide functions to use in your own Go module.

@@ -51,6 +51,8 @@ Start the Spelunker web application.
 Usage:
 	./bin/wof-spelunker-httpd [options]
 Valid options are:
+  -altcha-uri string
+    	A valid aaronland/go-http/v5/altcha.Gate URI. Use altcha:// to require a proof-of-work session for record, search and listing pages. It contains secrets so prefer the SPELUNKER_ALTCHA_URI environment variable. (default "null://")
   -authenticator-uri string
     	A valid aaronland/go-http/v5/auth.Authenticator URI. This is future-facing work and can be ignored for now. (default "null://")
   -map-provider string
@@ -82,6 +84,31 @@ The default `-spelunker-uri`, `null://`, is a placeholder with no data so you wi
 * Provide authentication or authorization.
 * List or browse tags. Neither database implementation supports that yet, though results from SQL databases can be [filtered by tag](#filters-and-facets).
 
+### ALTCHA
+
+To make visitors solve an [ALTCHA](https://altcha.org) proof-of-work challenge before they can use the expensive parts of the Spelunker, set `-altcha-uri`:
+
+```
+$> export SPELUNKER_ALTCHA_URI='altcha://?audience=spelunker&secret={SECRET}&session-secret={SESSION_SECRET}'
+$> ./bin/wof-spelunker-httpd -spelunker-uri {SPELUNKER_URI}
+```
+
+The two secrets must be different and at least 32 characters long. Add `&secure=false` when serving over plain HTTP. All the parameters are described in the documentation for the `altcha` package in [aaronland/go-http](https://github.com/aaronland/go-http).
+
+A session is required for:
+
+* Record pages (`/id/{id}`) and their descendants.
+* Search, recent, Null Island, placetype and concordance results.
+* The `/facets` endpoints for those results.
+
+The home and about pages, the lists of placetypes and concordances, static files, maps and the other [endpoints for machines](#endpoints-for-machines) do not require one. That means individual records can still be fetched without solving a challenge, for example as GeoJSON.
+
+Things to be aware of:
+
+* Search engines can not solve the challenge, so they will not be able to index gated pages.
+* Gated responses are marked `Cache-Control: private`, so shared caches such as CDNs will not store them.
+* Every server behind a load balancer needs the same secrets. Each one counts `rate-limit` requests separately.
+
 ## Databases
 
 The Spelunker is database agnostic: it works with implementations of the [`Spelunker` interface](#the-spelunker-interface), chosen by the scheme of the `-spelunker-uri` flag. There are two built-in implementations.
@@ -99,6 +126,14 @@ Where `{DATABASE_ENGINE}` is `sqlite`, `mysql` or `postgres` and `{DATABASE_ENGI
 SQLite is the most used and tested engine. MySQL support should be considered experimental. The PostgreSQL driver is included but `wof index sql -spelunker-tables` does not support PostgreSQL, which has no `search` table.
 
 Index records with [`wof index sql -spelunker-tables`](../wof/index/).
+
+Indexing does not change the structure of existing tables. To speed up descendant queries in an SQLite or PostgreSQL database created by an earlier release, add this index:
+
+```sql
+CREATE INDEX ancestors_by_ancestor_id ON ancestors (ancestor_id, id);
+```
+
+In MySQL use `ALTER TABLE ancestors ADD KEY ancestors_by_ancestor_id (ancestor_id, id);`. SQLite databases created by an earlier release also need to be rebuilt to get faster indexing of the `search` table.
 
 Full-text search behaves differently depending on the engine. SQLite matches every term, and the words of a punctuated term (for example `stratford-upon-avon`) must be adjacent. MySQL matches every word in any order but, with its default settings, ignores stopwords and words shorter than three characters unless they end in `*`.
 

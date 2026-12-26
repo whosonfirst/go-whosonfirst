@@ -65,7 +65,6 @@ func NewSQLWriter(ctx context.Context, uri string) (wof_writer.Writer, error) {
 		"geojson",
 		"properties",
 		"spr",
-		"spelunker",
 		"concordances",
 		"ancestors",
 		"search",
@@ -108,8 +107,6 @@ func NewSQLWriter(ctx context.Context, uri string) (wof_writer.Writer, error) {
 				init_opts.Properties = v
 			case "spr":
 				init_opts.SPR = v
-			case "spelunker":
-				init_opts.Spelunker = v
 			case "concordances":
 				init_opts.Concordances = v
 			case "ancestors":

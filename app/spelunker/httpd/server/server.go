@@ -10,6 +10,7 @@ import (
 
 	_ "github.com/whosonfirst/go-whosonfirst/v5/app/spelunker"
 
+	"github.com/aaronland/go-http/v5/altcha"
 	"github.com/aaronland/go-http/v5/route"
 	"github.com/aaronland/go-http/v5/server"
 )
@@ -143,6 +144,20 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	assign_handlers(mux_handlers, run_options.URIs.SVGAlt, svgHandlerFunc)
 	assign_handlers(mux_handlers, run_options.URIs.WKTAlt, wktHandlerFunc)
 
+	altcha_uri := run_options.AltchaURI
+
+	if altcha_uri == "" {
+		altcha_uri = "null://"
+	}
+
+	gate, err := altcha.NewGate(ctx, altcha_uri)
+
+	if err != nil {
+		return fmt.Errorf("Failed to create ALTCHA gate, %w", err)
+	}
+
+	gateHandlers(gate, run_options.URIs, mux_handlers)
+
 	route_handler_opts := &route.RouteHandlerOptions{
 		Handlers: mux_handlers,
 	}
@@ -154,6 +169,7 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	}
 
 	mux := http.NewServeMux()
+	mux.Handle(gate.Prefix(), gate.Handler())
 	mux.Handle("/", route_handler)
 
 	// END OF defer loading handlers (and all their dependencies) until they are actually routed to

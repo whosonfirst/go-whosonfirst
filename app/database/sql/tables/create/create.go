@@ -58,7 +58,6 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 		Geometries:      geometries,
 		Properties:      properties,
 		SPR:             spr,
-		Spelunker:       spelunker,
 		Concordances:    concordances,
 		Ancestors:       ancestors,
 		Search:          search,

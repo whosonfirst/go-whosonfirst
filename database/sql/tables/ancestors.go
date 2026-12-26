@@ -16,6 +16,8 @@ const ANCESTORS_TABLE_NAME string = "ancestors"
 
 // AncestorsTable indexes the ancestors (from `wof:hierarchy`) of Who's On First records.
 type AncestorsTable struct {
+	// stmts caches prepared statements for the current transaction.
+	stmts stmtCache
 	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
 	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
@@ -109,13 +111,11 @@ func (t *AncestorsTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.T
 		delete_q = fmt.Sprintf(`DELETE FROM %s WHERE id = ?`, t.Name())
 	}
 
-	stmt, err := tx.Prepare(delete_q)
+	stmt, err := t.stmts.prepare(tx, delete_q)
 
 	if err != nil {
 		return database_sql.PrepareStatementError(t, err)
 	}
-
-	defer stmt.Close()
 
 	_, err = stmt.Exec(id)
 
@@ -154,13 +154,11 @@ func (t *AncestorsTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.T
 					)`, replaceVerb(db_driver), t.Name())
 			}
 
-			stmt, err := tx.Prepare(q)
+			stmt, err := t.stmts.prepare(tx, q)
 
 			if err != nil {
 				return database_sql.PrepareStatementError(t, err)
 			}
-
-			defer stmt.Close()
 
 			_, err = stmt.Exec(id, ancestor_id, ancestor_placetype, lastmod)
 

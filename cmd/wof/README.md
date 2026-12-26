@@ -17,16 +17,19 @@ $> ./bin/wof -h
 Usage: wof [CMD] [OPTIONS]
 Valid commands are:
 * centroid
+* count
 * deprecate
 * dist
 * edit
 * emit
 * ensure-property
 * export
+* fetch
 * findingaid
 * fmt
 * geometry
 * index
+* intersects
 * iter-writer
 * label-centroid
 * open
@@ -39,6 +42,7 @@ Valid commands are:
 * repos
 * show
 * supersede
+* travel
 * uri
 * validate
 ```
@@ -55,6 +59,16 @@ Usage:
 ```
 
 Examples can be found in [centroid/README.md](../../wof/centroid/README.md#examples)
+
+#### wof count
+
+Count the records in one or more sources. The default `-iterator-uri` is `repo://`.
+
+```
+$> ./bin/wof count /usr/local/data/whosonfirst-data-admin-ca
+```
+
+Details can be found in [count/README.md](../../wof/count/README.md)
 
 #### wof deprecate
 
@@ -194,6 +208,16 @@ Usage:
     	Boolean flag signaling that updated records should be written to STDOUT. If false input files will be overwritten.
 ```
 
+#### wof fetch
+
+Fetch records by ID and, optionally, their ancestors.
+
+```
+$> ./bin/wof fetch -belongs-to all 1360695651
+```
+
+Details can be found in [fetch/README.md](../../wof/fetch/README.md)
+
 #### wof findingaid
 
 Build and query [finding aids](../../findingaid/README.md). `populate`, `read`, `resolve` and `sources` are the available commands.
@@ -323,6 +347,16 @@ $> ./bin/wof index opensearch -h
 ```
 
 Examples can be found in [index/README.md](../../wof/index/README.md)
+
+#### wof intersects
+
+List the records in a spatial database which intersect a geometry.
+
+```
+$> ./bin/wof intersects -spatial-database-uri 'sqlite://sqlite?dsn=spatial.db' -geometry-type bbox -geometry-value '-122.39,37.61,-122.38,37.63'
+```
+
+Details can be found in [intersects/README.md](../../wof/intersects/README.md)
 
 #### wof iter-writer
 
@@ -600,6 +634,17 @@ Usage:
 
 Examples can be found in [supersede/README.md](../../wof/supersede/README.md#examples)
 
+#### wof travel
+
+Follow relationships between records. Valid commands are `belongsto` and `id`.
+
+```
+$> ./bin/wof travel belongsto -belongs-to 85633793 /usr/local/data/whosonfirst-data-admin-us
+$> ./bin/wof travel id -source fs:///usr/local/data/whosonfirst-data-admin-us/data -parent -markdown 102087579
+```
+
+Details can be found in [travel/README.md](../../wof/travel/README.md)
+
 #### wof uri
 
 Print the nested URI for one or more Who's On First IDs.
@@ -661,6 +706,10 @@ $> go build -mod vendor -ldflags="-s -w" -tags no_show,no_edit -o bin/wof cmd/wo
 
 Disable the `wof centroid` command.
 
+##### no_count
+
+Disable the `wof count` command.
+
 ##### no_deprecate
 
 Disable the `wof deprecate` command.
@@ -685,6 +734,10 @@ Disable the `wof ensure-property` command.
 
 Disable the `wof export` command.
 
+##### no_fetch
+
+Disable the `wof fetch` command.
+
 ##### no_findingaid
 
 Disable the `wof findingaid` command.
@@ -701,6 +754,10 @@ Disable the `wof geometry` command.
 
 Disable the `wof index` command.
 
+##### no_intersects
+
+Disable the `wof intersects` command.
+
 ##### no_iter_writer
 
 Disable the `wof iter-writer` command.
@@ -709,7 +766,7 @@ Disable the `wof iter-writer` command.
 
 Disable the `git://` iterator.
 
-This affects the `wof dist`, `wof emit` and `wof iter-writer` commands.
+This affects the `wof count`, `wof dist`, `wof emit` and `wof iter-writer` commands.
 
 ##### no_iterator_org
 
@@ -761,17 +818,21 @@ Disable the `wof show` command.
 
 Disable import of the [whosonfirst/go-whosonfirst-spatial-pmtiles](https://github.com/whosonfirst/go-whosonfirst-spatial-pmtiles) package.
 
-This affects the `wof pip` command.
+This affects the `wof intersects` and `wof pip` commands.
 
 ##### no_spatial_sqlite
 
 Disable import of the [whosonfirst/go-whosonfirst-spatial-sqlite](https://github.com/whosonfirst/go-whosonfirst-spatial-sqlite) package.
 
-This affects the `wof pip` command.
+This affects the `wof intersects` and `wof pip` commands.
 
 ##### no_supersede
 
 Disable the `wof supersede` command.
+
+##### no_travel
+
+Disable the `wof travel` command.
 
 ##### no_uri
 

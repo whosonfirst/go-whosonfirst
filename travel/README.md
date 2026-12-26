@@ -9,44 +9,15 @@ Go package for traveling Who's On First documents and their relations
 ## Tools
 
 ```
-$> make cli
-go build -mod vendor -o bin/wof-travel-id cmd/wof-travel-id/main.go
-go build -mod vendor -o bin/wof-belongs-to cmd/wof-belongs-to/main.go
+$> make cli-wof
 ```
 
-### wof-travel-id
+### wof travel id
+
+See [wof/travel/README.md](../wof/travel/README.md) for all the flags, and for `wof travel belongsto`. For example:
 
 ```
-$> ./bin/wof-travel-id -h
-Usage of ./bin/wof-travel-id:
-  -csv
-    	Emit results formatted as a comma-separated values.
-  -hierarchies
-    	Travel the hierarchies for each ID specified.
-  -ids
-    	Emit results as a line-separated list of IDs (traveled).
-  -markdown
-    	Emit results formatted as Markdown.
-  -parent
-    	Travel the parent ID of each ID specified.
-  -singleton
-    	... (default true)
-  -source value
-    	One or more valid whosonfirst/go-reader URIs to use to read WOF ID data, which may or may not be part of the sources to graph. This is work in progress.
-  -stdin
-    	Read IDs to travel from STDIN
-  -superseded-by
-    	Travel records that supersede each ID specified.
-  -supersedes
-    	Travel records that are superseded by each ID specified.
-  -timings
-    	Display timing information
-```
-
-For example:
-
-```
-$> ./bin/wof-travel-id \
+$> ./bin/wof travel id \
 	-source fs:///usr/local/data/whosonfirst-data-venue-us-ca/data \
 	-supersedes 890535433
 	
@@ -73,7 +44,7 @@ $> ./bin/wof-travel-id \
 Or:
 
 ```
-$> ./bin/wof-travel-id \
+$> ./bin/wof travel id \
 	-source fs:///usr/local/data/whosonfirst-data-venue-us-ca/data \
 	-superseded-by 1108808531
 	
@@ -100,7 +71,7 @@ $> ./bin/wof-travel-id \
 Or:
 
 ```
-$> ./bin/wof-travel-id \
+$> ./bin/wof travel id \
 	-source fs:///usr/local/data/whosonfirst-data-venue-us-ca/data \
 	-source fs:///usr/local/data/whosonfirst-data/data \
 	-supersedes \

@@ -359,10 +359,10 @@ func (it *CustomIterator) Close() error {
 
 ## Tools and related packages
 
-* [wof-iterate-count](../cmd/wof-iterate-count) counts the records in one or more sources. Of the iterators above it includes `git://` and those in the `iterate` package.
+* [wof count](../wof/count) counts the records in one or more sources.
 
   ```
-  $> go run ./cmd/wof-iterate-count /usr/local/data/whosonfirst-data-admin-ca
+  $> go run ./cmd/wof count /usr/local/data/whosonfirst-data-admin-ca
   ```
 
 * [wof emit](../wof/emit) writes records as GeoJSON, CSV, SPR or Parquet data.

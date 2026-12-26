@@ -11,6 +11,7 @@ The principal API changes in v5 are:
 | [WebAssembly packages](#webassembly-packages) | The `*/wasm` packages moved under [`wasm/`](../wasm/) and were renamed. |
 | [`placetypes`](#placetypes) | Ancestor and descendant lookups can return more, and differently ordered, results. |
 | [`findingaid`](#findingaid) | A resolver type is renamed and the HTTP resolver validates responses. |
+| [`iterate/parquet`](#iterateparquet) | Merged into `iterate` and removed. |
 
 Most other packages require only an import path update. Review the [export behaviour](#export), [dependency changes](#dependencies) and [retired commands and application packages](#command-line-tools) before migrating.
 
@@ -30,7 +31,7 @@ Most other packages require only an import path update. Review the [export behav
    ```
 
    On Linux with GNU `sed`, use `sed -i` without the empty string argument.
-3. Update incompatible calls and imports, including `id`, `spatial/hierarchy/filter`, the [WebAssembly packages](#webassembly-packages), removed `app/` packages and any exposed dependency types.
+3. Update incompatible calls and imports, including `id`, `spatial/hierarchy/filter`, the [WebAssembly packages](#webassembly-packages), [`iterate/parquet`](#iterateparquet), removed `app/` packages and any exposed dependency types.
 4. Run `go mod tidy`, then `go mod vendor` if you vendor dependencies. Run `go test ./...` in your module.
 5. Update scripts using retired commands. In particular, **`wof export` overwrites input files by default**. Use `wof export -stdout` to retain the old output behaviour.
 
@@ -513,6 +514,14 @@ The function signatures you used in v4 are unchanged, but some results differ. T
 
 The command line tools for finding aids are now [`wof findingaid`](#command-line-tools) subcommands.
 
+## `iterate/parquet`
+
+The Parquet iterator is now part of the [`iterate`](../iterate/) package, which registers the `parquet://` scheme itself, and `iterate/parquet` has been removed.
+
+* Delete any blank import of `.../iterate/parquet`. Rewriting `/v4/` to `/v5/` leaves an import which does not exist.
+* `parquet.NewParquetIterator` and `parquet.ParquetIterator` are now `iterate.NewParquetIterator` and `iterate.ParquetIterator`.
+* `parquet.ReadCloserAt` and `parquet.NewCachedReaderAt` are now in `github.com/sfomuseum/go-parquet`.
+
 ## `export`
 
 `HasChanges` compares two documents. `Export` checks whether preparing one document changes it. For example, comparing a record missing a default property with itself returns `false`, but exporting it can add that property and return `true`.
@@ -591,6 +600,11 @@ Several standalone commands have been retired. Not all have direct replacements.
 | `wof-sql-iterwriter` | No direct CLI replacement. Use `wof index sql` for bulk indexing or `database/sql/writer` in Go for streaming writes. |
 | `wof-spatial-pip` | `wof pip` resolves `wof:parent_id`, `wof:hierarchy` and `wof:country`, not the list of spatial matches. Use `spatial/query` in Go for query results. |
 | `wof-spatial-update-hierarchies` | `wof repip` writes changed records to STDOUT. Use `-stdout=false` to update files in place. |
+| `wof-spatial-intersects` | [`wof intersects`](../wof/intersects/README.md). The only SQLite driver is `modernc.org/sqlite`, so replace `sqlite://sqlite3?dsn=...` with `sqlite://sqlite?dsn=...`. |
+| `wof-fetch-records` | [`wof fetch`](../wof/fetch/README.md). The flags and `OFFLINE_` environment variables are unchanged. |
+| `wof-iterate-count` | [`wof count`](../wof/count/README.md) |
+| `wof-travel-id` | [`wof travel id`](../wof/travel/README.md). At least one `-source` is required. |
+| `wof-travel-belongsto` | `wof travel belongsto`. `-mode` is an iterator URI and now defaults to `repo://`; a bare `repo` is not accepted. |
 | `wof-findingaid-populate` | [`wof findingaid populate`](../wof/findingaid/README.md) |
 | `wof-findingaid-read` | `wof findingaid read`. `-reader-uri` now defaults to `https://data.whosonfirst.org`. |
 | `wof-findingaid-resolve` | `wof findingaid resolve`. `-resolver-uri` now has a default which uses `data.whosonfirst.org` instead of a finding aid. |
@@ -605,9 +619,9 @@ The `wof placetypes` subcommands write plain lines to STDOUT. The v4 tools logge
 
 The other `wof-findingaid-*` commands, and the `wof-placetypes-*` commands for compiling, rendering and WebAssembly, are still separate tools.
 
-Check `wof <subcommand> -h` before updating scripts. Replace the removed Makefile targets `cli-export`, `cli-format`, `cli-placetypes` and `cli-validate` with `make cli-wof`. The `cli-findingaids` target no longer builds the `populate`, `resolve` and `sources` tools, which are also part of `make cli-wof`. `make pip` now runs `wof pip`.
+Check `wof <subcommand> -h` before updating scripts. Replace the removed Makefile targets `cli-export`, `cli-format`, `cli-placetypes` and `cli-validate` with `make cli-wof`. The `cli-findingaids` target no longer builds the `populate`, `resolve` and `sources` tools, which are also part of `make cli-wof`. The `cli-fetch`, `cli-travel` and `cli-iterate` targets have also been removed in favour of `make cli-wof`, and `cli-spatial` no longer builds `wof-spatial-intersects`. `make pip` now runs `wof pip`.
 
-The `app/export`, `app/findingaid/resolve`, `app/iterate/emit`, `app/spatial/pip` and `app/spatial/hierarchy/update` packages were removed along with the commands that used them. `wof/export`, `wof/pip` and `wof/repip` expose `RunWithOptions` if you need a programmatic entry point; `wof/emit`, `wof/findingaid` and `wof/placetypes` only implement `wof.Command`.
+The `app/export`, `app/fetch/records`, `app/findingaid/resolve`, `app/iterate/count`, `app/iterate/emit`, `app/spatial/intersects`, `app/spatial/pip` and `app/spatial/hierarchy/update` packages were removed along with the commands that used them. `wof/export`, `wof/pip` and `wof/repip` expose `RunWithOptions` if you need a programmatic entry point; `wof/count`, `wof/emit`, `wof/fetch`, `wof/findingaid`, `wof/intersects`, `wof/placetypes` and `wof/travel` only implement `wof.Command`. If you built your own version of `wof-fetch-records` to register other readers or writers, [build a custom `wof`](../fetch/README.md) instead.
 
 The `wof pip` and `wof repip` subcommands accept a new `-strategy` flag that takes a strategy URI such as `whosonfirst://` (default), `first://`, `forgiving://` or `single://`.
 

@@ -1,12 +1,12 @@
-# intersects
+## wof intersects
 
-Perform an intersects operation (as in intersecting geometries) for an input geometry and on a set of Who's on First records stored in a spatial database.
+Performs an intersects operation (as in intersecting geometries) for an input geometry against a set of Who's On First records stored in a spatial database.
 
 ```
-$> ./bin/intersects -h
+$> wof intersects -h
 Perform an intersects operation (as in intersecting geometries) for an input geometry and on a set of Who's on First records stored in a spatial database.
 Usage:
-	 ./bin/intersects [options]
+	 wof intersects [options]
 Valid options are:
 
   -alternate-geometry value
@@ -14,9 +14,9 @@ Valid options are:
   -cessation string
     	A valid EDTF date string.
   -custom-placetypes string
-    	A JSON-encoded string containing custom placetypes defined using the syntax described in the whosonfirst/go-whosonfirst-placetypes repository.
+    	A JSON-encoded string containing custom placetypes defined using the syntax described in the whosonfirst/go-whosonfirst/v5/placetypes repository.
   -enable-custom-placetypes
-    	Enable wof:placetype values that are not explicitly defined in the whosonfirst/go-whosonfirst-placetypes repository.
+    	Enable wof:placetype values that are not explicitly defined in the whosonfirst/go-whosonfirst/v5/placetypes repository.
   -geometries string
     	Valid options are: all, alt, default. (default "all")
   -geometry-source string
@@ -38,35 +38,43 @@ Valid options are:
   -is-superseding value
     	One or more existential flags (-1, 0, 1) to filter results by.
   -iterator-uri value
-    	Zero or more URIs denoting data sources to use for indexing the spatial database at startup. URIs take the form of {ITERATOR_URI} + "#" + {PIPE-SEPARATED LIST OF ITERATOR SOURCES}. Where {ITERATOR_URI} is expected to be a registered whosonfirst/go-whosonfirst-iterate/v2 iterator (emitter) URI and {ITERATOR SOURCES} are valid input paths for that iterator. Supported whosonfirst/go-whosonfirst-iterate/v2 iterator schemes are: cwd://, directory://, featurecollection://, file://, filelist://, geojsonl://, null://, repo://.
+    	Zero or more URIs denoting data sources to use for indexing the spatial database at startup. URIs take the form of {ITERATOR_URI} + "#" + {PIPE-SEPARATED LIST OF ITERATOR SOURCES}. Where {ITERATOR_URI} is expected to be a registered whosonfirst/go-whosonfirst/v5/iterate iterator URI and {ITERATOR SOURCES} are valid input paths for that iterator. Supported whosonfirst/go-whosonfirst/v5/iterate iterator schemes are: cwd://, directory://, featurecollection://, file://, filelist://, geojsonl://, git://, githubapi://, githuborg://, null://, parquet://, reader://, repo://.
   -mode string
     	Valid options are: cli, lambda. (default "cli")
   -placetype value
     	One or more place types to filter results by.
   -properties-reader-uri string
-    	A valid whosonfirst/go-reader.Reader URI. Available options are: [fs:// null:// repo:// sqlite:// stdin://]. If the value is {spatial-database-uri} then the value of the '-spatial-database-uri' implements the reader.Reader interface and will be used.
+    	A valid whosonfirst/go-reader.Reader URI. Available options are: [cwd:// findingaid:// fs:// github:// githubapi:// http:// https:// multi:// null:// repo:// sql:// sqlite:// stdin:// wof-cli://]. If the value is {spatial-database-uri} then the value of the '-spatial-database-uri' implements the reader.Reader interface and will be used.
   -property value
     	One or more Who's On First properties to append to each result.
   -sort-uri value
     	Zero or more whosonfirst/go-whosonfirst-spr/sort URIs.
   -spatial-database-uri string
-    	A valid whosonfirst/go-whosonfirst-spatial/data.SpatialDatabase URI. options are: [rtree:// sqlite://] (default "rtree://")
+    	A valid whosonfirst/go-whosonfirst/v5/spatial/data.SpatialDatabase URI. options are: [null:// rtree:// sqlite://] (default "rtree://")
   -verbose
     	Enable verbose (debug) logging.
 ```
 
+Flags may also be set with `WHOSONFIRST_` environment variables, for example `WHOSONFIRST_SPATIAL_DATABASE_URI`.
+
+PMTiles databases require building `wof` with the `pmtiles` build tag.
+
 ## Example
 
+From the root of this repository:
+
 ```
-$> ./bin/intersects \
+$> ./bin/wof intersects \
 	-is-current 1 \
 	-geometry-source file \
 	-geometry-type geojson \
-	-geometry-value fixtures/1360521545.geojson \
-	-spatial-database-uri 'sqlite://sqlite3?dsn=fixtures/sfomuseum-architecture.db' \
+	-geometry-value spatial/sqlite/fixtures/1360521545.geojson \
+	-spatial-database-uri 'sqlite://sqlite?dsn=spatial/sqlite/fixtures/sfomuseum-architecture.db' \
 	| jq -r '.places[]["wof:name"]'
 
+...
 SFO Terminal Complex
 San Francisco International Airport
 Terminal 2
-``
+...
+```

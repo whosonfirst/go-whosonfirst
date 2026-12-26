@@ -39,15 +39,12 @@ cli:
 	@make cli-database
 	@make cli-derivatives
 	@make cli-edtf
-	@make cli-fetch
 	@make cli-findingaids
-	@make cli-iterate
 	@make cli-names
 	@make cli-parquet
 	@make cli-properties
 	@make cli-spr
 	@make cli-spatial
-	@make cli-travel
 
 spec:
 	@make spec-placetypes
@@ -70,18 +67,8 @@ cli-edtf:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-edtf-find-invalid cmd/wof-edtf-find-invalid/main.go
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-edtf-update-unknown-uncertain cmd/wof-edtf-update-unknown-uncertain/main.go
 
-cli-fetch:
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-fetch-records cmd/wof-fetch-records/main.go
-
-cli-travel:
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-travel-id cmd/wof-travel-id/main.go
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-travel-belongsto cmd/wof-travel-belongsto/main.go
-
 cli-derivatives:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -tags $(TAGS) -o bin/wof-derivatives-server cmd/wof-derivatives-server/main.go
-
-cli-iterate:
-	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -tags $(TAGS) -o bin/wof-iterate-count cmd/wof-iterate-count/main.go
 
 cli-database:
 	@make cli-database-sql
@@ -135,7 +122,6 @@ cli-spatial:
 	go build -tags=$(TAGS) -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spatial-grpc-client cmd/wof-spatial-grpc-client/main.go
 	go build -tags=$(TAGS) -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spatial-grpc-server cmd/wof-spatial-grpc-server/main.go
 	go build -tags=$(TAGS) -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spatial-http-server cmd/wof-spatial-http-server/main.go
-	go build -tags=$(TAGS) -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spatial-intersects cmd/wof-spatial-intersects/main.go
 
 # SPECS
 
@@ -202,8 +188,8 @@ lambda-findingaids-resolverd:
 # TESTS
 
 test-fetch:
-	@make cli-fetch
-	./bin/wof-fetch-records -verbose 1360695651
+	@make cli-wof
+	./bin/wof fetch -verbose 1360695651
 
 
 # MISC

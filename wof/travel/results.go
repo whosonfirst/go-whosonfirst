@@ -1,23 +1,15 @@
-package main
+package travel
 
 import (
 	"bytes"
-	"context"
 	"encoding/csv"
 	"encoding/json/v2"
-	"flag"
 	"fmt"
 	"io"
-	"log"
-	"os"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
-
-	"github.com/sfomuseum/go-flags/multi"
-	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v5/travel/traveler"
 )
 
 // please move all the BelongsToResult and BelongsToResultSet stuff
@@ -161,7 +153,7 @@ func (rs *BelongsToResultSet) AsCSV(wr io.Writer, header bool) error {
 
 	csv_wr.Flush()
 
-	return nil
+	return csv_wr.Error()
 }
 
 // BelongsToResult is a single record found to belong to the record identified by BelongsToId.
@@ -204,148 +196,4 @@ func (r *BelongsToResult) ToCSVRow() ([]string, error) {
 	}
 
 	return out, nil
-}
-
-func main() {
-
-	var belongs_to multi.MultiInt64
-	flag.Var(&belongs_to, "belongs-to", "...")
-
-	var include_placetype multi.MultiString
-	flag.Var(&include_placetype, "include-placetype", "...")
-
-	var exclude_placetype multi.MultiString
-	flag.Var(&exclude_placetype, "exclude-placetype", "...")
-
-	mode := flag.String("mode", "repo://", "...")
-
-	as_json := flag.Bool("json", false, "...")
-	as_markdown := flag.Bool("markdown", false, "...")
-	as_ids := flag.Bool("ids", false, "...")
-
-	csv_header := flag.Bool("csv-header", false, "...")
-	sort_rs := flag.Bool("sort", false, "...")
-
-	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Finds records with matching wof:belongsto values and reports the results.\n")
-		fmt.Fprintf(os.Stderr, "Usage:\n\t %s [options] path(N) path(N)\n", os.Args[0])
-		fmt.Fprintf(os.Stderr, "Valid options are:\n\n")
-		flag.PrintDefaults()
-	}
-
-	flag.Parse()
-
-	ctx := context.Background()
-
-	rs, err := NewBelongsToResultSet()
-
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	cb := func(r *BelongsToResult) error {
-		return rs.AddResult(r)
-	}
-
-	// we should make this a canned TravelFunc once we figure out
-	// what the method signature looks like... (20180314/thisisaaronland)
-
-	filter_cb := func(ctx context.Context, f []byte, belongsto_id int64) error {
-
-		pt, err := properties.Placetype(f)
-
-		if err != nil {
-			return fmt.Errorf("Faild to derive placetype, %w", err)
-		}
-
-		if len(include_placetype) > 0 {
-
-			if !include_placetype.Contains(pt) {
-				return nil
-			}
-		}
-
-		if len(exclude_placetype) > 0 {
-
-			if exclude_placetype.Contains(pt) {
-				return nil
-			}
-		}
-
-		id, err := properties.Id(f)
-
-		if err != nil {
-			return fmt.Errorf("Faild to derive ID, %w", err)
-		}
-
-		name, err := properties.Name(f)
-
-		if err != nil {
-			return fmt.Errorf("Faild to derive name, %w", err)
-		}
-
-		parent_id, err := properties.ParentId(f)
-
-		if err != nil {
-			return fmt.Errorf("Faild to derive parent ID, %w", err)
-		}
-
-		r := BelongsToResult{
-			BelongsToId: belongsto_id,
-			Id:          id,
-			ParentId:    parent_id,
-			Placetype:   pt,
-			Label:       name, // whosonfirst.LabelOrDerived(f),
-		}
-
-		return cb(&r)
-	}
-
-	t, err := traveler.NewDefaultBelongsToTraveler()
-	t.IteratorURI = *mode
-	t.BelongsTo = belongs_to
-	t.Callback = filter_cb
-
-	paths := flag.Args()
-	err = t.Travel(ctx, paths...)
-
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	if *sort_rs {
-		rs.Sort()
-	}
-
-	if *as_ids {
-
-		for _, r := range rs.Results() {
-			fmt.Println(r.Id)
-		}
-
-	} else if *as_json {
-
-		err := rs.AsJSON(os.Stdout)
-
-		if err != nil {
-			log.Fatal(err)
-		}
-
-	} else if *as_markdown {
-
-		err := rs.AsMarkdown(os.Stdout)
-
-		if err != nil {
-			log.Fatal(err)
-		}
-
-	} else {
-
-		err := rs.AsCSV(os.Stdout, *csv_header)
-
-		if err != nil {
-			log.Fatal(err)
-		}
-
-	}
 }

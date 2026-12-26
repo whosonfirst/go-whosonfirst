@@ -178,7 +178,7 @@ The [`query`](../spatial/query/) package defines the JSON query used by the HTTP
 
 ## Tools
 
-`make cli-spatial` builds the `wof-spatial-*` tools in to `bin/`. Use `make cli-spatial-pmtiles` to include PMTiles support. Run a tool with `-h` for all its flags.
+`make cli-spatial` builds the `wof-spatial-*` tools in to `bin/` and `make cli-wof` builds the `wof` tool. Use `make cli-spatial-all` to include PMTiles support in the `wof-spatial-*` tools. Run a tool with `-h` for all its flags.
 
 The `-spatial-database-uri` flag defaults to `rtree://`. The `-iterator-uri` flag of the servers indexes records at startup and takes the form of `{ITERATOR_URI}#{SOURCES}`, where sources are separated by `|`, for example `repo://#/usr/local/data/whosonfirst-data-admin-ca`.
 
@@ -186,7 +186,7 @@ The `-spatial-database-uri` flag defaults to `rtree://`. The `-iterator-uri` fla
 | --- | --- |
 | [`wof pip`](../wof/pip/) | Resolve the parent and hierarchy of a point or record. |
 | [`wof repip`](../wof/repip/) | Update the hierarchies of records. |
-| [`wof-spatial-intersects`](../cmd/wof-spatial-intersects/) | List the records which intersect a geometry. |
+| [`wof intersects`](../wof/intersects/) | List the records which intersect a geometry. |
 | [`wof-spatial-http-server`](../cmd/wof-spatial-http-server/) | HTTP API and web interface. |
 | [`wof-spatial-grpc-server`](../cmd/wof-spatial-grpc-server/) | gRPC server. |
 | [`wof-spatial-grpc-client`](../cmd/wof-spatial-grpc-client/) | gRPC client. |
@@ -194,7 +194,7 @@ The `-spatial-database-uri` flag defaults to `rtree://`. The `-iterator-uri` fla
 ### Intersects
 
 ```
-./bin/wof-spatial-intersects \
+./bin/wof intersects \
 	-spatial-database-uri 'sqlite://sqlite?dsn=spatial.db' \
 	-geometry-type bbox \
 	-geometry-value '-122.39,37.61,-122.38,37.63'

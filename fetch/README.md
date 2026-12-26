@@ -56,44 +56,18 @@ The example above would result in the following Who's On First documents being r
 
 ## Tools
 
-To build binary versions of these tools run the `cli` Makefile target. For example:
+To build the `wof` tool run the `cli-wof` Makefile target. For example:
 
 ```
-$> make cli
-go build -mod vendor -o bin/fetch cmd/fetch/main.go
+$> make cli-wof
 ```
 
-### fetch
+### wof fetch
+
+Fetch one or more Who's on First records and, optionally, their ancestors. See [wof/fetch/README.md](../wof/fetch/README.md) for all the flags. For example:
 
 ```
-$> ./bin/fetch -h
-Fetch one or more Who's on First records and, optionally, their ancestors.
-
-Usage:
-  ./bin/fetch [options] [path1 path2 ... pathN]
-
-Options:
-  -belongs-to value
-    	One or more placetypes that a given ID may belong to to also fetch. You may also pass 'all' as a short-hand to fetch the entire hierarchy for a place.
-  -max-clients int
-    	The maximum number of concurrent requests for multiple Who's On First records. (default 10)
-  -reader-uri string
-    	A valid whosonfirst/go-reader URI. (default "whosonfirst-data://")
-  -retries int
-    	The maximum number of attempts to try fetching a record. (default 3)
-  -writer-uri string
-    	A valid whosonfirst/go-writer URI. (default "null://")
-
-Notes:
-
-pathN may be any valid Who's On First ID or URI that can be parsed by the
-go-whosonfirst-uri package.
-```
-
-Fetch one or more Who's on First records and, optionally, their ancestors. For example:
-
-```
-$> ./bin/fetch -belongs-to all -writer-uri stdout:// 1360695651 | grep 'wof:name'
+$> ./bin/wof fetch -belongs-to all -writer-uri stdout:// 1360695651 | grep 'wof:name'
     "wof:name":"Berlin Brandenburg Willy Brandt Airport",
     "wof:name":"Germany",
     "wof:name":"Sch\u00f6nefeld",
@@ -124,11 +98,11 @@ Writers exported by the following packages are available to the `fetch` tool:
 
 ### Alternate readers and writers
 
-As mentioned above the tool supports a limited set of default "readers" and "writers". If you need to add additional readers or writers you'll need to clone the code in [cmd/wof-fetch-records/main.go](../cmd/wof-fetch-records/main.go) and add the relevant `import` statements.
+As mentioned above the tool supports a limited set of default "readers" and "writers". If you need to add additional readers or writers you'll need to clone the code in [cmd/wof/main.go](../cmd/wof/main.go) and add the relevant `import` statements.
 
-The "guts" of the `fetch` tool live in [app/fetch/records/run.go](../app/fetch/records/run.go) which allows `cmd/wof-fetch-records/main.go` to be very small in order to make add custom imports easy (or at least fast). 
+The "guts" of the `fetch` tool live in [wof/fetch/command.go](../wof/fetch/command.go) which allows `cmd/wof/main.go` to be very small in order to make add custom imports easy (or at least fast). 
 
-For example, this is what the code for a custom `fetch` tool which could also read from GitHub and write to a GeoParquet database would look like:
+For example, this is what the code for a custom `wof` tool whose `fetch` command could also read from GitHub and write to a GeoParquet database would look like:
 
 ```
 package main
@@ -142,16 +116,16 @@ import (
 	_ "github.com/whosonfirst/go-reader-whosonfirst-data"
 	_ "github.com/whosonfirst/go-writer-geoparquet/v3"
 	
-	"github.com/whosonfirst/go-whosonfirst/v5/app/fetch/records"
+	"github.com/whosonfirst/go-whosonfirst/v5/app/wof"
 )
 
 func main() {
 
 	ctx := context.Background()
-	err := records.Run(ctx)
+	err := wof.Run(ctx)
 
 	if err != nil {
-		log.Fatalf("Failed to fetch records, %v", err)
+		log.Fatal(err)
 	}
 }
 ```

@@ -1,12 +1,10 @@
-package main
+package travel
 
 import (
 	"bufio"
 	"context"
 	"encoding/csv"
-	"flag"
 	"fmt"
-	"log"
 	"os"
 	"strconv"
 	"strings"
@@ -18,38 +16,38 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/travel"
 )
 
-func main() {
+// runID follows the selected relationships from each ID named in the remaining arguments (or STDIN).
+func runID(ctx context.Context, args []string) error {
+
+	fs := newFlagSet("id", "Follows selected record relationships from Who's On First IDs.", "[options] id(N) id(N)")
 
 	var sources multi.MultiString
-	flag.Var(&sources, "source", "(Required) One or more valid whosonfirst/go-reader URIs to use to read WOF ID data, which may or may not be part of the sources to graph. This is work in progress.")
+	fs.Var(&sources, "source", "(Required) One or more valid whosonfirst/go-reader URIs to use to read WOF ID data, which may or may not be part of the sources to graph. This is work in progress.")
 
-	parent_id := flag.Bool("parent", false, "Travel the parent ID of each ID specified.")
-	supersedes := flag.Bool("supersedes", false, "Travel records that are superseded by each ID specified.")
-	superseded_by := flag.Bool("superseded-by", false, "Travel records that supersede each ID specified.")
-	hierarchies := flag.Bool("hierarchies", false, "Travel the hierarchies for each ID specified.")
-	singleton := flag.Bool("singleton", true, "...")
-	timings := flag.Bool("timings", false, "Display timing information")
+	parent_id := fs.Bool("parent", false, "Travel the parent ID of each ID specified.")
+	supersedes := fs.Bool("supersedes", false, "Travel records that are superseded by each ID specified.")
+	superseded_by := fs.Bool("superseded-by", false, "Travel records that supersede each ID specified.")
+	hierarchies := fs.Bool("hierarchies", false, "Travel the hierarchies for each ID specified.")
+	singleton := fs.Bool("singleton", true, "Only travel each record once.")
+	timings := fs.Bool("timings", false, "Display timing information")
 
-	ids := flag.Bool("ids", false, "Emit results as a line-separated list of IDs (traveled).")
-	as_markdown := flag.Bool("markdown", false, "Emit results formatted as Markdown.")
-	as_csv := flag.Bool("csv", false, "Emit results formatted as a comma-separated values.")
+	ids := fs.Bool("ids", false, "Emit results as a line-separated list of IDs (traveled).")
+	as_markdown := fs.Bool("markdown", false, "Emit results formatted as Markdown.")
+	as_csv := fs.Bool("csv", false, "Emit results formatted as a comma-separated values.")
 
-	from_stdin := flag.Bool("stdin", false, "Read IDs to travel from STDIN")
+	from_stdin := fs.Bool("stdin", false, "Read IDs to travel from STDIN")
 
-	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Follows selected record relationships from Who's On First IDs.\n")
-		fmt.Fprintf(os.Stderr, "Usage:\n\t %s [options] path(N) path(N)\n", os.Args[0])
-		fmt.Fprintf(os.Stderr, "Valid options are:\n\n")
-		flag.PrintDefaults()
+	err := fs.Parse(args)
+
+	if err != nil {
+		return err
 	}
-
-	flag.Parse()
 
 	if len(sources) == 0 {
-		log.Fatal("At least one -source reader URI is required")
+		return fmt.Errorf("At least one -source reader URI is required")
 	}
 
-	to_travel := flag.Args()
+	to_travel := fs.Args()
 
 	if *from_stdin {
 
@@ -62,22 +60,20 @@ func main() {
 		err := scanner.Err()
 
 		if err != nil {
-			log.Fatalf("Failed to read input from STDIN, %v", err)
+			return fmt.Errorf("Failed to read input from STDIN, %w", err)
 		}
 	}
-
-	ctx := context.Background()
 
 	r, err := reader.NewMultiReaderFromURIs(ctx, sources...)
 
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 
 	opts, err := travel.DefaultTravelOptions()
 
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 
 	opts.Reader = r
@@ -94,7 +90,7 @@ func main() {
 
 	if *ids {
 
-		cb := func(ctx context.Context, f []byte, step int64) error {
+		opts.Callback = func(ctx context.Context, f []byte, step int64) error {
 
 			id, err := properties.Id(f)
 
@@ -105,13 +101,11 @@ func main() {
 			fmt.Println(id)
 			return nil
 		}
-
-		opts.Callback = cb
 	}
 
 	if *as_markdown {
 
-		cb := func(ctx context.Context, f []byte, step int64) error {
+		opts.Callback = func(ctx context.Context, f []byte, step int64) error {
 
 			if step == 1 {
 
@@ -134,15 +128,13 @@ func main() {
 			fmt.Printf("| %d | %d | %s |\n", step, id, label)
 			return nil
 		}
-
-		opts.Callback = cb
 	}
 
 	if *as_csv {
 
 		wr := csv.NewWriter(os.Stdout)
 
-		cb := func(ctx context.Context, f []byte, step int64) error {
+		opts.Callback = func(ctx context.Context, f []byte, step int64) error {
 
 			if step == 1 {
 
@@ -167,19 +159,19 @@ func main() {
 			id, err := properties.Id(f)
 
 			if err != nil {
-				return fmt.Errorf("Faild to derive ID, %w", err)
+				return fmt.Errorf("Failed to derive ID, %w", err)
 			}
 
 			label, err := properties.Name(f)
 
 			if err != nil {
-				return fmt.Errorf("Faild to derive name, %w", err)
+				return fmt.Errorf("Failed to derive name, %w", err)
 			}
 
 			parent_id, err := properties.ParentId(f)
 
 			if err != nil {
-				return fmt.Errorf("Faild to derive parent ID, %w", err)
+				return fmt.Errorf("Failed to derive parent ID, %w", err)
 			}
 
 			inception := properties.Inception(f)
@@ -217,40 +209,36 @@ func main() {
 			}
 
 			wr.Flush()
-			return nil
+			return wr.Error()
 		}
-
-		opts.Callback = cb
 	}
 
 	tr, err := travel.NewTraveler(opts)
 
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
 
 	for _, str_id := range to_travel {
 
 		id, err := strconv.ParseInt(str_id, 10, 64)
 
 		if err != nil {
-			log.Fatal(err)
+			return fmt.Errorf("Invalid ID '%s', %w", str_id, err)
 		}
 
 		f, err := wof_reader.LoadBytes(ctx, r, id)
 
 		if err != nil {
-			log.Fatal(err)
+			return fmt.Errorf("Failed to load record %d, %w", id, err)
 		}
 
 		err = tr.TravelFeature(ctx, f)
 
 		if err != nil {
-			log.Fatal(err)
+			return fmt.Errorf("Failed to travel record %d, %w", id, err)
 		}
 	}
 
+	return nil
 }

@@ -1,13 +1,13 @@
-## wof-fetch-records
+## wof fetch
 
 Fetches Who's On First records by ID and can also retrieve their ancestors.
 
 ```
-$> wof-fetch-records -h
+$> wof fetch -h
 Fetch one or more Who's on First records and, optionally, their ancestors.
 
 Usage:
-  wof-fetch-records [options] [path1 path2 ... pathN]
+  wof fetch [options] [path1 path2 ... pathN]
 
 Options:
   -belongs-to value
@@ -28,3 +28,7 @@ Notes:
 pathN may be any valid Who's On First ID or URI that can be parsed by the
 go-whosonfirst-uri package.
 ```
+
+Flags may also be set with `OFFLINE_` environment variables, for example `OFFLINE_READER_URI`.
+
+For details about readers and writers see the [fetch](../../fetch/README.md) package.

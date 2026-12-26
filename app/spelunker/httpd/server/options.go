@@ -29,6 +29,11 @@ type RunOptions struct {
 	// AltchaURI is the aaronland/go-http/v5/altcha.Gate URI protecting record, search and listing pages.
 	// If empty then "null://", which lets every request through, is used.
 	AltchaURI string `json:"altcha_uri"`
+	// AltchaSecretURI is the gocloud.dev/runtimevar URI used when the "secret" parameter of AltchaURI is "{secret}".
+	AltchaSecretURI string `json:"altcha_secret_uri"`
+	// AltchaSessionSecretURI is the gocloud.dev/runtimevar URI used when the "session-secret" parameter of
+	// AltchaURI is "{session-secret}".
+	AltchaSessionSecretURI string `json:"altcha_session_secret_uri"`
 	// URIs are the paths that handlers are registered on.
 	URIs *wof_http.URIs `json:"uris"`
 	// HTMLTemplates are the filesystems whose "*.html" files are parsed as templates.
@@ -119,15 +124,17 @@ func RunOptionsFromParsedFlags(ctx context.Context, args ...string) (*RunOptions
 	}
 
 	opts := &RunOptions{
-		ServerURI:         server_uri,
-		AuthenticatorURI:  authenticator_uri,
-		SpelunkerURI:      spelunker_uri,
-		AltchaURI:         altcha_uri,
-		URIs:              uris_table,
-		HTMLTemplates:     []io_fs.FS{html.FS},
-		HTMLTemplateFuncs: t_funcs,
-		StaticAssets:      static.FS,
-		Verbose:           verbose,
+		ServerURI:              server_uri,
+		AuthenticatorURI:       authenticator_uri,
+		SpelunkerURI:           spelunker_uri,
+		AltchaURI:              altcha_uri,
+		AltchaSecretURI:        altcha_secret_uri,
+		AltchaSessionSecretURI: altcha_session_secret_uri,
+		URIs:                   uris_table,
+		HTMLTemplates:          []io_fs.FS{html.FS},
+		HTMLTemplateFuncs:      t_funcs,
+		StaticAssets:           static.FS,
+		Verbose:                verbose,
 	}
 
 	return opts, nil

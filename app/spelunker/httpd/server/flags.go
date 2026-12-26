@@ -21,6 +21,12 @@ var authenticator_uri string
 // altcha_uri is the value of the -altcha-uri flag.
 var altcha_uri string
 
+// altcha_secret_uri is the value of the -altcha-secret-uri flag.
+var altcha_secret_uri string
+
+// altcha_session_secret_uri is the value of the -altcha-session-secret-uri flag.
+var altcha_session_secret_uri string
+
 // map_provider is the value of the -map-provider flag.
 var map_provider string
 
@@ -47,7 +53,9 @@ func DefaultFlagSet() *flag.FlagSet {
 	fs.StringVar(&server_uri, "server-uri", "http://localhost:8080", "A valid `aaronland/go-http/v5/server.Server URI.")
 	fs.StringVar(&spelunker_uri, "spelunker-uri", "null://", "A URI in the form of '{SPELUNKER_SCHEME}://{IMPLEMENTATION_DETAILS}' referencing the underlying Spelunker database. For example: sql://sqlite?dsn=spelunker.db")
 	fs.StringVar(&authenticator_uri, "authenticator-uri", "null://", "A valid aaronland/go-http/v5/auth.Authenticator URI. This is future-facing work and can be ignored for now.")
-	fs.StringVar(&altcha_uri, "altcha-uri", "null://", "A valid aaronland/go-http/v5/altcha.Gate URI. Use altcha:// to require a proof-of-work session for record, search and listing pages. It contains secrets so prefer the SPELUNKER_ALTCHA_URI environment variable.")
+	fs.StringVar(&altcha_uri, "altcha-uri", "null://", "A valid aaronland/go-http/v5/altcha.Gate URI. Use altcha:// to require a proof-of-work session for record, search and listing pages, or debug:// to do so with random secrets for local development.")
+	fs.StringVar(&altcha_secret_uri, "altcha-secret-uri", "", "A valid gocloud.dev/runtimevar URI. It is used to derive the ?secret= parameter of -altcha-uri if its value is {secret}.")
+	fs.StringVar(&altcha_session_secret_uri, "altcha-session-secret-uri", "", "A valid gocloud.dev/runtimevar URI. It is used to derive the ?session-secret= parameter of -altcha-uri if its value is {session-secret}.")
 
 	fs.StringVar(&map_provider, "map-provider", "leaflet", "Valid options are: leaflet, protomaps")
 	fs.StringVar(&map_tile_uri, "map-tile-uri", maps.LEAFLET_OSM_TILE_URL, "A valid Leaflet tile layer URI. See documentation for special-case (interpolated tile) URIs.")

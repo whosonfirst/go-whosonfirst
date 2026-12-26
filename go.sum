@@ -65,8 +65,8 @@ github.com/aaronland/go-brooklynintegers-api/v2 v2.0.0 h1:m50Ll8hDWdMG2M6p0xsPoR
 github.com/aaronland/go-brooklynintegers-api/v2 v2.0.0/go.mod h1:xtkpq6UDb3OxG4/2t0K14zPs8D+Un/HQp1HfOfnlfb8=
 github.com/aaronland/go-http-maps/v2 v2.5.1 h1:9REVmHGlUTaoshi5Mo9XBae7gElGpHCWUAIMZOUyG64=
 github.com/aaronland/go-http-maps/v2 v2.5.1/go.mod h1:2iK8mL62rgujrLUa3Thq45G5z6eY6ym8OSNKfEvRiDQ=
-github.com/aaronland/go-http/v5 v5.0.0 h1:g9YXea8k4wz0cTCBRUVQ/k76EQJMA4WXNmh8UEsYpt4=
-github.com/aaronland/go-http/v5 v5.0.0/go.mod h1:NAPFliTrObsGc4dg5Yf1nlo+2KzREjj8bGA5KhizmSI=
+github.com/aaronland/go-http/v5 v5.1.0 h1:xJUc1brFB9yiAaY+7lDveY2aPhkopPzxsX0dcCmQl6E=
+github.com/aaronland/go-http/v5 v5.1.0/go.mod h1:08I19GLciDz6QOfwjg7SAn+4KxmsRA9jUnoMW3Y/mzw=
 github.com/aaronland/go-json-query v0.3.1 h1:CiHBkbLRlI2GyO4AAWNB/x2OkS1jO1fX0mveMWjTlfo=
 github.com/aaronland/go-json-query v0.3.1/go.mod h1:olOjVXGfRa3CHBxpBuL+gy69UQIY5gMR/SbFiE+MON0=
 github.com/aaronland/go-pagination v0.2.0/go.mod h1:zrYVkUTBoe6yJ23l6OyTyfSpTyg6s/cNxZxNztXNQpQ=
@@ -88,6 +88,8 @@ github.com/alecthomas/assert/v2 v2.10.0 h1:jjRCHsj6hBJhkmhznrCzoNpbA3zqy0fYiUcYZ
 github.com/alecthomas/assert/v2 v2.10.0/go.mod h1:Bze95FyfUr7x34QZrjL+XP+0qgp/zg8yS+TtBj1WA3k=
 github.com/alecthomas/repr v0.4.0 h1:GhI2A8MACjfegCPVq9f1FLvIBS+DrQ2KQBFZP1iFzXc=
 github.com/alecthomas/repr v0.4.0/go.mod h1:Fr0507jx4eOXV7AlPV6AVZLYrLIuIeSOWtW57eE/O/4=
+github.com/altcha-org/altcha-lib-go/v2 v2.5.0 h1:CWUOtIWMkG26l7/8cH2PC4OY4ninswBMMSJML1i/SNA=
+github.com/altcha-org/altcha-lib-go/v2 v2.5.0/go.mod h1:n3KVRk3ziFGC5GIPkiSFMSROrAZ0wezy88///KeYdRo=
 github.com/andreyvit/diff v0.0.0-20170406064948-c7f18ee00883 h1:bvNMNQO63//z+xNgfBlViaCIJKLlCJ6/fmUseuG0wVQ=
 github.com/andreyvit/diff v0.0.0-20170406064948-c7f18ee00883/go.mod h1:rCTlJbsFo29Kk6CurOXKm700vrz8f0KW0JNfpkRJY/8=
 github.com/andybalholm/brotli v1.3.0 h1:IdkhjSe/+34U+fP7FSR2Q6Poj1hnHUa2GoWmzXJd6qY=

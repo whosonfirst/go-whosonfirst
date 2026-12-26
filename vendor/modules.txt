@@ -160,8 +160,10 @@ github.com/aaronland/go-brooklynintegers-api/v2
 # github.com/aaronland/go-http-maps/v2 v2.5.1
 ## explicit; go 1.24.0
 github.com/aaronland/go-http-maps/v2
-# github.com/aaronland/go-http/v5 v5.0.0
+# github.com/aaronland/go-http/v5 v5.1.0
 ## explicit; go 1.27.4
+github.com/aaronland/go-http/v5/altcha
+github.com/aaronland/go-http/v5/altcha/static
 github.com/aaronland/go-http/v5/auth
 github.com/aaronland/go-http/v5/cookie
 github.com/aaronland/go-http/v5/maps
@@ -201,6 +203,9 @@ github.com/aaronland/gocloud/runtimevar
 # github.com/akrylysov/algnhsa v1.1.0
 ## explicit; go 1.18
 github.com/akrylysov/algnhsa
+# github.com/altcha-org/altcha-lib-go/v2 v2.5.0
+## explicit; go 1.25.0
+github.com/altcha-org/altcha-lib-go/v2
 # github.com/andreyvit/diff v0.0.0-20170406064948-c7f18ee00883
 ## explicit
 github.com/andreyvit/diff
@@ -1332,7 +1337,9 @@ golang.org/x/crypto/hkdf
 golang.org/x/crypto/internal/alias
 golang.org/x/crypto/internal/poly1305
 golang.org/x/crypto/nacl/secretbox
+golang.org/x/crypto/pbkdf2
 golang.org/x/crypto/salsa20/salsa
+golang.org/x/crypto/scrypt
 golang.org/x/crypto/sha3
 golang.org/x/crypto/ssh
 golang.org/x/crypto/ssh/agent

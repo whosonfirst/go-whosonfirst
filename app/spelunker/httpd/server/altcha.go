@@ -2,47 +2,82 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
+	"time"
 
 	"github.com/aaronland/go-http/v5/altcha"
 	"github.com/aaronland/go-http/v5/route"
-	wof_http "github.com/whosonfirst/go-whosonfirst/v5/spelunker/http"
+	"github.com/aaronland/gocloud/runtimevar"
 )
 
-// gateHandlers wraps the handlers in 'handlers' for record pages, search and listing pages, and their facets
-// endpoints so that they require a session from 'gate'. All other handlers, including the machine-readable
-// record APIs, are left as they are.
-func gateHandlers(gate altcha.Gate, uris *wof_http.URIs, handlers map[string]route.RouteHandlerFunc) {
+// runtimevar waits for a variable to exist, so lookups need a deadline.
+const altcha_secret_timeout = 10 * time.Second
 
-	gated_paths := []string{
-		uris.Id,
-		uris.Descendants,
-		uris.Search,
-		uris.Recent,
-		uris.NullIsland,
-		uris.Placetype,
-		"/concordances/{concordance}",
+// deriveAltchaURI returns 'altcha_uri' with a "secret" parameter of "{secret}" replaced by the value of the
+// runtimevar 'secret_uri', and a "session-secret" parameter of "{session-secret}" replaced by the value of
+// 'session_secret_uri'. Leading and trailing whitespace is removed from those values. URIs which do not use
+// the "altcha" scheme, or either placeholder, are returned unchanged.
+func deriveAltchaURI(ctx context.Context, altcha_uri string, secret_uri string, session_secret_uri string) (string, error) {
 
-		uris.DescendantsFaceted,
-		uris.SearchFaceted,
-		uris.RecentFaceted,
-		uris.NullIslandFaceted,
-		uris.PlacetypeFaceted,
-		"/concordances/{concordance}/facets",
+	u, err := url.Parse(altcha_uri)
+
+	if err != nil {
+		// Do not include the error since it contains the URI and therefore the secrets.
+		return "", fmt.Errorf("Failed to parse ALTCHA URI")
 	}
 
-	gated_paths = append(gated_paths, uris.IdAlt...)
-	gated_paths = append(gated_paths, uris.DescendantsAlt...)
-	gated_paths = append(gated_paths, uris.RecentAlt...)
+	if u.Scheme != "altcha" {
+		return altcha_uri, nil
+	}
 
-	for _, path := range gated_paths {
+	q, err := url.ParseQuery(u.RawQuery)
 
-		next, exists := handlers[path]
+	if err != nil {
+		return "", fmt.Errorf("Failed to parse ALTCHA URI query")
+	}
 
-		if exists {
-			handlers[path] = gatedHandlerFunc(gate, next)
+	params := []struct {
+		name string
+		uri  string
+	}{
+		{"secret", secret_uri},
+		{"session-secret", session_secret_uri},
+	}
+
+	changed := false
+
+	for _, p := range params {
+
+		if q.Get(p.name) != "{"+p.name+"}" {
+			continue
 		}
+
+		if p.uri == "" {
+			return "", fmt.Errorf("?%s={%s} requires the -altcha-%s-uri flag", p.name, p.name, p.name)
+		}
+
+		var_ctx, cancel := context.WithTimeout(ctx, altcha_secret_timeout)
+		defer cancel()
+
+		value, err := runtimevar.StringVar(var_ctx, p.uri)
+
+		if err != nil {
+			return "", fmt.Errorf("Failed to derive ?%s= from -altcha-%s-uri, %w", p.name, p.name, err)
+		}
+
+		q.Set(p.name, strings.TrimSpace(value))
+		changed = true
 	}
+
+	if !changed {
+		return altcha_uri, nil
+	}
+
+	u.RawQuery = q.Encode()
+	return u.String(), nil
 }
 
 // gatedHandlerFunc returns a route.RouteHandlerFunc whose handler requires a session from 'gate'. The handler

@@ -64,6 +64,29 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		return fmt.Errorf("Failed to construct path for whosonfirst.spelunker.uris.js, %w", err)
 	}
 
+	altcha_uri := run_options.AltchaURI
+
+	if altcha_uri == "" {
+		altcha_uri = "null://"
+	}
+
+	altcha_uri, err = deriveAltchaURI(ctx, altcha_uri, run_options.AltchaSecretURI, run_options.AltchaSessionSecretURI)
+
+	if err != nil {
+		return fmt.Errorf("Failed to derive ALTCHA URI, %w", err)
+	}
+
+	gate, err := altcha.NewGate(ctx, altcha_uri)
+
+	if err != nil {
+		return fmt.Errorf("Failed to create ALTCHA gate, %w", err)
+	}
+
+	// Handlers wrapped in gated() require a session from the gate.
+	gated := func(next route.RouteHandlerFunc) route.RouteHandlerFunc {
+		return gatedHandlerFunc(gate, next)
+	}
+
 	mux_handlers := map[string]route.RouteHandlerFunc{
 
 		// Common handler things
@@ -72,18 +95,18 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		// Map tile handler/config stuff is dealth with below
 
 		// WWW/human-readable
-		run_options.URIs.Placetypes:   placetypesHandlerFunc,
-		run_options.URIs.Placetype:    hasPlacetypeHandlerFunc,
-		run_options.URIs.Concordances: concordancesHandlerFunc,
+		run_options.URIs.Placetypes:   gated(placetypesHandlerFunc),
+		run_options.URIs.Placetype:    gated(hasPlacetypeHandlerFunc),
+		run_options.URIs.Concordances: gated(concordancesHandlerFunc),
 		// Single whole-segment wildcard handles Flickr-style ns, ns:pred, and ns:pred=value under net/http.ServeMux.
-		"/concordances/{concordance}": hasConcordanceHandlerFunc,
-		run_options.URIs.Recent:       recentHandlerFunc,
-		run_options.URIs.NullIsland:   nullIslandHandlerFunc,
-		run_options.URIs.Descendants:  descendantsHandlerFunc,
-		run_options.URIs.Id:           idHandlerFunc,
-		run_options.URIs.Search:       searchHandlerFunc,
-		run_options.URIs.About:        aboutHandlerFunc,
-		run_options.URIs.Index:        indexHandlerFunc,
+		"/concordances/{concordance}": gated(hasConcordanceHandlerFunc),
+		run_options.URIs.Recent:       gated(recentHandlerFunc),
+		run_options.URIs.NullIsland:   gated(nullIslandHandlerFunc),
+		run_options.URIs.Descendants:  gated(descendantsHandlerFunc),
+		run_options.URIs.Id:           gated(idHandlerFunc),
+		run_options.URIs.Search:       gated(searchHandlerFunc),
+		run_options.URIs.About:        gated(aboutHandlerFunc),
+		run_options.URIs.Index:        gated(indexHandlerFunc),
 		run_options.URIs.OpenSearch:   openSearchHandlerFunc,
 
 		// Static assets
@@ -92,16 +115,16 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		path_urisjs: urisJSHandlerFunc,
 
 		// API/machine-readable
-		"/concordances/{concordance}/facets": hasConcordanceFacetedHandlerFunc,
-		run_options.URIs.DescendantsFaceted:  descendantsFacetedHandlerFunc,
+		"/concordances/{concordance}/facets": gated(hasConcordanceFacetedHandlerFunc),
+		run_options.URIs.DescendantsFaceted:  gated(descendantsFacetedHandlerFunc),
 		run_options.URIs.FindingAid:          findingAidHandlerFunc,
 		run_options.URIs.GeoJSON:             geoJSONHandlerFunc,
 		run_options.URIs.GeoJSONLD:           geoJSONLDHandlerFunc,
 		run_options.URIs.NavPlace:            navPlaceHandlerFunc,
-		run_options.URIs.NullIslandFaceted:   nullIslandFacetedHandlerFunc,
-		run_options.URIs.PlacetypeFaceted:    placetypeFacetedHandlerFunc,
-		run_options.URIs.RecentFaceted:       recentFacetedHandlerFunc,
-		run_options.URIs.SearchFaceted:       searchFacetedHandlerFunc,
+		run_options.URIs.NullIslandFaceted:   gated(nullIslandFacetedHandlerFunc),
+		run_options.URIs.PlacetypeFaceted:    gated(placetypeFacetedHandlerFunc),
+		run_options.URIs.RecentFaceted:       gated(recentFacetedHandlerFunc),
+		run_options.URIs.SearchFaceted:       gated(searchFacetedHandlerFunc),
 		run_options.URIs.Select:              selectHandlerFunc,
 		run_options.URIs.SPR:                 sprHandlerFunc,
 		run_options.URIs.SVG:                 svgHandlerFunc,
@@ -131,32 +154,18 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		}
 	}
 
-	assign_handlers(mux_handlers, run_options.URIs.IdAlt, idHandlerFunc)
-	assign_handlers(mux_handlers, run_options.URIs.DescendantsAlt, descendantsHandlerFunc)
+	assign_handlers(mux_handlers, run_options.URIs.IdAlt, gated(idHandlerFunc))
+	assign_handlers(mux_handlers, run_options.URIs.DescendantsAlt, gated(descendantsHandlerFunc))
 
 	// API/machine-readable
 	assign_handlers(mux_handlers, run_options.URIs.GeoJSONAlt, geoJSONHandlerFunc)
 	assign_handlers(mux_handlers, run_options.URIs.GeoJSONLDAlt, geoJSONLDHandlerFunc)
 	assign_handlers(mux_handlers, run_options.URIs.NavPlaceAlt, navPlaceHandlerFunc)
 	assign_handlers(mux_handlers, run_options.URIs.SelectAlt, selectHandlerFunc)
-	assign_handlers(mux_handlers, run_options.URIs.RecentAlt, recentHandlerFunc)
+	assign_handlers(mux_handlers, run_options.URIs.RecentAlt, gated(recentHandlerFunc))
 	assign_handlers(mux_handlers, run_options.URIs.SPRAlt, sprHandlerFunc)
 	assign_handlers(mux_handlers, run_options.URIs.SVGAlt, svgHandlerFunc)
 	assign_handlers(mux_handlers, run_options.URIs.WKTAlt, wktHandlerFunc)
-
-	altcha_uri := run_options.AltchaURI
-
-	if altcha_uri == "" {
-		altcha_uri = "null://"
-	}
-
-	gate, err := altcha.NewGate(ctx, altcha_uri)
-
-	if err != nil {
-		return fmt.Errorf("Failed to create ALTCHA gate, %w", err)
-	}
-
-	gateHandlers(gate, run_options.URIs, mux_handlers)
 
 	route_handler_opts := &route.RouteHandlerOptions{
 		Handlers: mux_handlers,

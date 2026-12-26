@@ -6,7 +6,7 @@ require (
 	github.com/NYTimes/gziphandler v1.1.1
 	github.com/aaronland/go-aws/v3 v3.7.4
 	github.com/aaronland/go-brooklynintegers-api/v2 v2.0.0
-	github.com/aaronland/go-http/v5 v5.0.0
+	github.com/aaronland/go-http/v5 v5.1.0
 	github.com/aaronland/go-json-query v0.3.1
 	github.com/aaronland/go-pagination v0.4.0
 	github.com/aaronland/go-pagination-sql v0.2.0
@@ -105,6 +105,7 @@ require (
 	github.com/aaronland/go-roster v1.0.0 // indirect
 	github.com/aaronland/go-string v1.1.0 // indirect
 	github.com/akrylysov/algnhsa v1.1.0 // indirect
+	github.com/altcha-org/altcha-lib-go/v2 v2.5.0 // indirect
 	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/apache/arrow-go/v18 v18.8.0 // indirect
 	github.com/awnumar/memcall v0.4.0 // indirect

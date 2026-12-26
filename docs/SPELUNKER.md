@@ -51,8 +51,12 @@ Start the Spelunker web application.
 Usage:
 	./bin/wof-spelunker-httpd [options]
 Valid options are:
+  -altcha-secret-uri string
+    	A valid gocloud.dev/runtimevar URI. It is used to derive the ?secret= parameter of -altcha-uri if its value is {secret}.
+  -altcha-session-secret-uri string
+    	A valid gocloud.dev/runtimevar URI. It is used to derive the ?session-secret= parameter of -altcha-uri if its value is {session-secret}.
   -altcha-uri string
-    	A valid aaronland/go-http/v5/altcha.Gate URI. Use altcha:// to require a proof-of-work session for record, search and listing pages. It contains secrets so prefer the SPELUNKER_ALTCHA_URI environment variable. (default "null://")
+    	A valid aaronland/go-http/v5/altcha.Gate URI. Use altcha:// to require a proof-of-work session for record, search and listing pages, or debug:// to do so with random secrets for local development. It may contain secrets so prefer the SPELUNKER_ALTCHA_URI environment variable. (default "null://")
   -authenticator-uri string
     	A valid aaronland/go-http/v5/auth.Authenticator URI. This is future-facing work and can be ignored for now. (default "null://")
   -map-provider string
@@ -94,6 +98,18 @@ $> ./bin/wof-spelunker-httpd -spelunker-uri {SPELUNKER_URI}
 ```
 
 The two secrets must be different and at least 32 characters long. Add `&secure=false` when serving over plain HTTP. All the parameters are described in the documentation for the `altcha` package in [aaronland/go-http](https://github.com/aaronland/go-http).
+
+To keep the secrets out of the URI, use the literal values `{secret}` and `{session-secret}` and provide [gocloud.dev/runtimevar](https://gocloud.dev/howto/runtimevar/) URIs to read them from. Leading and trailing whitespace is removed from the values.
+
+```
+$> ./bin/wof-spelunker-httpd \
+	-altcha-uri 'altcha://?audience=spelunker&secret={secret}&session-secret={session-secret}' \
+	-altcha-secret-uri file:///path/to/secret \
+	-altcha-session-secret-uri file:///path/to/session-secret \
+	-spelunker-uri {SPELUNKER_URI}
+```
+
+For local development, `-altcha-uri debug://` generates random secrets and allows plain HTTP.
 
 A session is required for:
 

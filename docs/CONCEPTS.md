@@ -28,7 +28,7 @@ Most programs in this module move Who's On First (WOF) records from one place to
 
 ## The common currency
 
-The unit passed between all of these is a WOF record: a GeoJSON `Feature` with `wof:` properties, handled as raw bytes or a stream. There is no shared record object with every property parsed. Code reads the properties it needs, for example with the [`properties`](../properties/) package. Query results are the exception: they are returned as [standard places results](#standard-places-results), a parsed summary of a record.
+The unit passed between all of these is a WOF record: a GeoJSON `Feature` with `wof:` properties, handled as raw bytes or a stream. There is no shared record object with every property parsed. Code reads the properties it needs, for example with the [`properties`](../properties/) package. Query results are the exception: they are returned as [standard places results](#standard-places-results), a parsed summary of a record. These are described further, below.
 
 A record's location is normally derived from its `wof:id`. The [`uri`](../uri/) package turns an ID in to a relative path, and parses filenames back in to IDs:
 

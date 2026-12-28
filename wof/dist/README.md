@@ -12,6 +12,8 @@ The only type at the moment is `parquet`.
 
 Create one Parquet file for each source, named `{source}.parquet`, and one for each placetype, named `whosonfirst-data-{placetype}.parquet`, in the `-bucket-uri` bucket. All the files are written in a single pass over the sources. Once they are all complete, `index.json` and `index.html` files describing them are written to the same bucket.
 
+By default the index files only describe the files created by that run, so files from earlier runs drop out of them. Use `-indices-from-bucket` to describe every Parquet file of Who's On First records at the top level of the bucket, where new files are created. Other Parquet files are left out with a warning. A `.parquet` file that can't be read is an error and the index files are not updated. The `created` value of a file from an earlier run is its modification time.
+
 The required `-bucket-uri` flag is one of:
 
 | Value | Files are created in |
@@ -53,6 +55,8 @@ Usage:
     	Zero or more repositories in -git-org to clone. If empty then repositories are selected using the -git-prefix and -git-exclude flags.
   -include-alt-geoms
     	Write alternate geometry records. (default true)
+  -indices-from-bucket
+    	Derive indices (HTML/JSON) from all Parquet files in target bucket, not just those newly created.
   -iterator-uri string
     	A valid whosonfirst/go-whosonfirst/v5/iterate.Iterator URI. Available options are: cwd://, directory://, featurecollection://, file://, filelist://, geojsonl://, git://, githubapi://, githuborg://, null://, parquet://, reader://, repo:// (default "repo://")
   -query value

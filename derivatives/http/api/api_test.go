@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -27,6 +28,30 @@ func (testBody) Close() error {
 
 func (p *testProvider) GetFeature(ctx context.Context, id int64, args *uri.URIArgs) (io.ReadSeekCloser, error) {
 	return testBody{strings.NewReader(p.body)}, nil
+}
+
+func TestDefaultSelectPattern(t *testing.T) {
+
+	pat := regexp.MustCompile(DefaultSelectPattern)
+
+	tests := map[string]bool{
+		"properties.wof:name":                      true,
+		"properties.wof:hierarchy.#.country_id":    true,
+		"properties.name:fra_x_preferred.0":        true,
+		"properties":                               false,
+		"geometry.properties.x":                    false,
+		"[properties.wof:id,properties.wof:id]":    false,
+		"properties.wof:id|@this":                  false,
+		"properties.wof:id,geometry":               false,
+		`properties.wof:hierarchy.#(country_id>0)`: false,
+	}
+
+	for path, expected := range tests {
+
+		if pat.MatchString(path) != expected {
+			t.Errorf("Expected match for '%s' to be %t", path, expected)
+		}
+	}
 }
 
 func TestHandlersWithBadInput(t *testing.T) {

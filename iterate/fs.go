@@ -139,6 +139,7 @@ func (it *FSIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*Re
 
 			if err != nil {
 				logger.Error("Failed to walk filesystem", "error", err)
+				yield(nil, fmt.Errorf("Failed to walk '%s', %w", uri, err))
 				return
 			}
 

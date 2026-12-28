@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	pq "github.com/parquet-go/parquet-go"
 	sfom_parquet "github.com/sfomuseum/go-parquet"
 	"github.com/whosonfirst/go-whosonfirst/v5/distribution"
 	"github.com/whosonfirst/go-whosonfirst/v5/parquet"
@@ -47,6 +48,80 @@ func writeSource(t *testing.T, name string, features ...string) string {
 
 func feature(props string) string {
 	return `{"type":"Feature","properties":{` + props + `},"geometry":{"type":"Point","coordinates":[0,0]}}`
+}
+
+func TestDistParquetIndicesFromBucket(t *testing.T) {
+
+	ctx := context.Background()
+	cmd := &DistCommand{}
+
+	first := writeSource(t, "first", feature(`"wof:id":1,"wof:placetype":"region"`), feature(`"wof:id":2,"wof:placetype":"region"`))
+	second := writeSource(t, "second", feature(`"wof:id":3,"wof:placetype":"county"`))
+
+	output := t.TempDir()
+
+	// A Parquet file which doesn't contain records, and one in a subfolder
+	type other struct {
+		Name string `parquet:"name"`
+	}
+
+	err := pq.WriteFile(filepath.Join(output, "other.parquet"), []other{{"x"}})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = os.Mkdir(filepath.Join(output, "sub"), 0755)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = pq.WriteFile(filepath.Join(output, "sub", "nested.parquet"), []parquet.Record{{Id: 4}})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, source := range []string{first, second} {
+
+		err := cmd.Run(ctx, []string{"parquet", "-iterator-uri", "geojsonl://", "-bucket-uri", output, "-indices-from-bucket", source})
+
+		if err != nil {
+			t.Fatalf("Failed to create distribution, %v", err)
+		}
+	}
+
+	body, err := os.ReadFile(filepath.Join(output, "index.json"))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var list distribution.InfoList
+
+	err = json.Unmarshal(body, &list)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	records := make(map[string]int64)
+
+	for _, info := range list {
+		records[info.Name] = info.Records
+	}
+
+	expected := map[string]int64{
+		"first.parquet":                   2,
+		"second.parquet":                  1,
+		"whosonfirst-data-county.parquet": 1,
+		"whosonfirst-data-region.parquet": 2,
+	}
+
+	if !maps.Equal(records, expected) {
+		t.Fatalf("Unexpected index %v, expected %v", records, expected)
+	}
 }
 
 func TestDistParquet(t *testing.T) {

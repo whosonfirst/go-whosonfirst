@@ -12,12 +12,13 @@ import (
 
 	"github.com/aaronland/gocloud/blob/bucket"
 	_ "github.com/aaronland/gocloud/blob/s3"
+	_ "gocloud.dev/blob/fileblob"
+	_ "modernc.org/sqlite"
+
 	"github.com/sfomuseum/go-flags/flagset"
 	iterwriter_app "github.com/whosonfirst/go-whosonfirst/v5/app/iterate/writer"
 	"github.com/whosonfirst/go-whosonfirst/v5/distribution"
 	"github.com/whosonfirst/go-whosonfirst/v5/parquet"
-	_ "gocloud.dev/blob/fileblob"
-	_ "modernc.org/sqlite"
 )
 
 // runParquet writes one Parquet file for each source, and one for each placetype, to the -bucket-uri bucket,
@@ -26,10 +27,12 @@ func runParquet(ctx context.Context, args []string) error {
 
 	source_opts := &iterwriter_app.SourceOptions{}
 	var bucket_uri string
+	var indices_from_bucket bool
 
 	fs := flagset.NewFlagSet("dist parquet")
 	source_opts.AppendFlags(fs)
 	fs.StringVar(&bucket_uri, "bucket-uri", "", "Where files are created: a bucket URI (file://, s3://, s3blob://), the path of a local folder or cwd:// for the current directory (required).")
+	fs.BoolVar(&indices_from_bucket, "indices-from-bucket", false, "Derive indices (HTML/JSON) from all Parquet files in target bucket, not just those newly created.")
 
 	fs.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Create a Parquet file for each source, and for each placetype, of Who's On First records.\n")
@@ -144,6 +147,15 @@ func runParquet(ctx context.Context, args []string) error {
 
 	if err != nil {
 		return err
+	}
+
+	if indices_from_bucket {
+
+		list, err = listFromBucket(ctx, b, list)
+
+		if err != nil {
+			return fmt.Errorf("Failed to derive indices from bucket, %w", err)
+		}
 	}
 
 	return writeIndices(ctx, b, list, parquet.Record{})

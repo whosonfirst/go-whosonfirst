@@ -372,7 +372,7 @@ The record as IIIF "navPlace" data, for example `http://localhost:8080/id/101736
 
 ![](../spelunker/docs/images/wof-spelunker-select.png)
 
-Selected properties of a record. `{PATH}` is a [GJSON path](https://github.com/tidwall/gjson/blob/master/SYNTAX.md) starting with `properties.`, for example `http://localhost:8080/id/101736545/select?select=properties.name:eng_x_colloquial`.
+Selected properties of a record. `{PATH}` is a [GJSON path](https://github.com/tidwall/gjson/blob/master/SYNTAX.md) starting with `properties.`. Only dot-separated keys, array indexes and `#` are allowed (no modifiers, multipaths, wildcards or queries), for example `http://localhost:8080/id/101736545/select?select=properties.name:eng_x_colloquial`.
 
 #### /id/{id}/spr
 

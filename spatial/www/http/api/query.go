@@ -4,6 +4,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
@@ -24,19 +25,9 @@ func SpatialQueryFromRequest(req *http.Request) (*query.SpatialQuery, error) {
 // be decoded, is JSON null or the query has no geometry.
 func SpatialQueryFromRequestWithLimit(rsp http.ResponseWriter, req *http.Request, max_bytes int64) (*query.SpatialQuery, error) {
 
-	if max_bytes == 0 {
-		max_bytes = DefaultMaxRequestBodyBytes
-	}
-
-	body := req.Body
-
-	if max_bytes > 0 {
-		body = http.MaxBytesReader(rsp, req.Body, max_bytes)
-	}
-
 	var q *query.SpatialQuery
 
-	err := json.UnmarshalRead(body, &q)
+	err := json.UnmarshalRead(limitRequestBody(rsp, req, max_bytes), &q)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to decode query, %w", err)
@@ -47,6 +38,21 @@ func SpatialQueryFromRequestWithLimit(rsp http.ResponseWriter, req *http.Request
 	}
 
 	return q, nil
+}
+
+// limitRequestBody returns the body of "req" limited to "max_bytes" bytes. A value of 0 uses
+// DefaultMaxRequestBodyBytes and a negative value disables the limit.
+func limitRequestBody(rsp http.ResponseWriter, req *http.Request, max_bytes int64) io.ReadCloser {
+
+	if max_bytes == 0 {
+		max_bytes = DefaultMaxRequestBodyBytes
+	}
+
+	if max_bytes < 0 {
+		return req.Body
+	}
+
+	return http.MaxBytesReader(rsp, req.Body, max_bytes)
 }
 
 // StatusCodeForQueryError returns http.StatusRequestEntityTooLarge if "err" was caused by a request body exceeding

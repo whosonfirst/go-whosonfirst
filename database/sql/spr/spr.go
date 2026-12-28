@@ -374,7 +374,18 @@ func retrieveSPRWithScanner(ctx context.Context, scanner any) (wof_spr.StandardP
 		return nil, err
 	}
 
-	path, err := uri.Id2RelPath(id)
+	uri_args := uri.NewDefaultURIArgs()
+
+	if alt_label != "" {
+
+		uri_args, err = uri.NewAlternateURIArgsFromAltLabel(alt_label)
+
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	path, err := uri.Id2RelPath(id, uri_args)
 
 	if err != nil {
 		return nil, err

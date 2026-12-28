@@ -130,6 +130,10 @@ func TestRetrieveSPRRoundTrip(t *testing.T) {
 		t.Errorf("Unexpected alt SPR '%s' (%f, %f)", alt.Name(), alt.Longitude(), alt.Latitude())
 	}
 
+	if alt.Path() != "101/101-alt-quattroshapes.geojson" {
+		t.Errorf("Unexpected alt path '%s'", alt.Path())
+	}
+
 	if len(alt.Supersedes()) != 0 || len(alt.SupersededBy()) != 0 || len(alt.BelongsTo()) != 0 {
 		t.Errorf("Expected empty lists for alt SPR, %v %v %v", alt.Supersedes(), alt.SupersededBy(), alt.BelongsTo())
 	}

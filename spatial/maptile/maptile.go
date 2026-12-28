@@ -72,17 +72,26 @@ func PointInPolygonCandidateFeaturesFromTile(ctx context.Context, db database.Sp
 		fc.Append(f)
 	}
 
-	col := make([]orb.Geometry, len(fc.Features))
-
-	for idx, f := range fc.Features {
-		col[idx] = f.Geometry
-	}
-
-	col = clip.Collection(tile_bounds, col)
-
-	for idx, clipped_geom := range col {
-		fc.Features[idx].Geometry = clipped_geom
-	}
-
+	fc.Features = clipFeatures(tile_bounds, fc.Features)
 	return fc, nil
+}
+
+// clipFeatures trims the geometry of each feature to 'bounds', dropping features with nothing inside them.
+func clipFeatures(bounds orb.Bound, features []*geojson.Feature) []*geojson.Feature {
+
+	clipped := make([]*geojson.Feature, 0, len(features))
+
+	for _, f := range features {
+
+		geom := clip.Geometry(bounds, f.Geometry)
+
+		if geom == nil {
+			continue
+		}
+
+		f.Geometry = geom
+		clipped = append(clipped, f)
+	}
+
+	return clipped
 }

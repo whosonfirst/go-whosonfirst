@@ -21,6 +21,10 @@ type SelectHandlerOptions struct {
 	Provider derivatives.Provider
 }
 
+// DefaultSelectPattern matches a single dot-separated GJSON path in to "properties". It does not allow
+// modifiers, multipaths, wildcards or queries, which can produce a response much larger than the record.
+const DefaultSelectPattern = `^properties(?:\.(?:#|[\p{L}\p{N}_:-]+))+$`
+
 // SelectHandler returns an http.Handler that evaluates the "select" query parameter as a gjson path against the
 // requested record and serves the JSON-encoded result. A missing "select" parameter, or one that does not match
 // Pattern, yields a 400 response; a path with no match in the record yields an empty body.

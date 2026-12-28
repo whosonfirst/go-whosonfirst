@@ -270,6 +270,13 @@ func (db *PMTilesSpatialDatabase) pruneSpatialDatabases(ctx context.Context) {
 
 		if db_exists {
 
+			// It has been reused since it was scheduled. It will be scheduled again when released.
+			// The count can't go up while the cache is locked.
+			if db.spatial_databases_counter.Count(db_name) > 0 {
+				delete(db.spatial_databases_releaser, db_name)
+				continue
+			}
+
 			if now.Before(t_remove) {
 				continue
 			}

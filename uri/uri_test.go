@@ -120,6 +120,24 @@ func TestURIArgsJSON(t *testing.T) {
 
 }
 
+func TestId2FnameAltPathSeparators(t *testing.T) {
+
+	for _, label := range []string{"a-../../../etc", `a-..\..\etc`, "a-b\x00"} {
+
+		uri_args, err := NewAlternateURIArgsFromAltLabel(label)
+
+		if err != nil {
+			t.Fatalf("Failed to derive URI args from '%s', %v", label, err)
+		}
+
+		_, err = Id2RelPath(1527911959, uri_args)
+
+		if err == nil {
+			t.Errorf("Expected an error for alt label %q", label)
+		}
+	}
+}
+
 func TestNewAlternateURIArgsFromAltLabel(t *testing.T) {
 
 	tests := []string{

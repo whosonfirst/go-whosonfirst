@@ -115,7 +115,7 @@ func selectHandlerFunc(ctx context.Context) (http.Handler, error) {
 	}
 
 	// Make this a config/flag
-	select_pattern := `properties(?:.[a-zA-Z0-9-_]+){1,}`
+	select_pattern := derivatives_api.DefaultSelectPattern
 
 	pat, err := regexp.Compile(select_pattern)
 

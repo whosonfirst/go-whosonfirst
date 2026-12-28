@@ -32,7 +32,8 @@ type AltGeom struct {
 }
 
 // String returns the label for an alternate geometry: its source, function and extras joined by "-". An empty source
-// becomes "unknown". If Strict is true it returns an error if the source is empty or unknown.
+// becomes "unknown". It returns an error if the label contains a path separator or NUL byte, since labels are used
+// in filenames. If Strict is true it also returns an error if the source is empty or unknown.
 func (a *AltGeom) String() (string, error) {
 
 	source := a.Source
@@ -63,6 +64,10 @@ func (a *AltGeom) String() (string, error) {
 	}
 
 	alt_str := strings.Join(parts, "-")
+
+	if strings.ContainsAny(alt_str, "/\\\x00") {
+		return "", fmt.Errorf("Invalid characters in alternate geometry label %q", alt_str)
+	}
 
 	return alt_str, nil
 }

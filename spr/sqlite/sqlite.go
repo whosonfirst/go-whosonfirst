@@ -302,7 +302,8 @@ func retrieveSPRWithScanner(ctx context.Context, scanner any) (wof_spr.StandardP
 	var str_superseded_by string
 	var str_belongs_to string
 
-	var is_alt int64
+	// Postgres stores this as a boolean, SQLite and MySQL as 0 or 1
+	var is_alt bool
 	var alt_label string
 
 	var lastmodified int64
@@ -349,7 +350,18 @@ func retrieveSPRWithScanner(ctx context.Context, scanner any) (wof_spr.StandardP
 		return nil, err
 	}
 
-	path, err := uri.Id2RelPath(id)
+	uri_args := uri.NewDefaultURIArgs()
+
+	if alt_label != "" {
+
+		uri_args, err = uri.NewAlternateURIArgsFromAltLabel(alt_label)
+
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	path, err := uri.Id2RelPath(id, uri_args)
 
 	if err != nil {
 		return nil, err

@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/paulmach/orb"
 	"github.com/paulmach/orb/encoding/mvt"
@@ -85,6 +87,40 @@ func writeTestArchive(t *testing.T, path string, tile maptile.Tile) {
 
 	if err != nil {
 		t.Fatalf("Failed to write archive, %v", err)
+	}
+}
+
+func TestPruneSpatialDatabasesInUse(t *testing.T) {
+
+	ctx := context.Background()
+
+	spatial_db, err := database.NewSpatialDatabase(ctx, "rtree://")
+
+	if err != nil {
+		t.Fatalf("Failed to create database, %v", err)
+	}
+
+	db := &PMTilesSpatialDatabase{
+		spatial_databases_counter:        NewCounter(),
+		spatial_databases_releaser:       map[string]time.Time{"tile": time.Now().Add(-time.Minute)},
+		spatial_databases_releaser_mutex: new(sync.RWMutex),
+		spatial_databases_cache:          map[string]database.SpatialDatabase{"tile": spatial_db},
+		spatial_databases_cache_mutex:    new(sync.RWMutex),
+	}
+
+	db.spatial_databases_counter.Increment("tile", 1)
+	db.pruneSpatialDatabases(ctx)
+
+	if _, ok := db.spatial_databases_cache["tile"]; !ok {
+		t.Fatalf("Database was pruned while in use")
+	}
+
+	db.spatial_databases_counter.Increment("tile", -1)
+	db.spatial_databases_releaser["tile"] = time.Now().Add(-time.Minute)
+	db.pruneSpatialDatabases(ctx)
+
+	if _, ok := db.spatial_databases_cache["tile"]; ok {
+		t.Fatalf("Unused database was not pruned")
 	}
 }
 

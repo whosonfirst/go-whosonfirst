@@ -5,9 +5,27 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	spatial_app "github.com/whosonfirst/go-whosonfirst/v5/spatial/application"
 )
 
 const testQuery = `{"geometry":{"type":"Point","coordinates":[-122.4,37.6]}}`
+
+func TestPointInPolygonTileHandlerBodyLimit(t *testing.T) {
+
+	handler, err := PointInPolygonTileHandler(&spatial_app.SpatialApplication{}, &PointInPolygonTileHandlerOptions{MaxRequestBodyBytes: 10})
+
+	if err != nil {
+		t.Fatalf("Failed to create handler, %v", err)
+	}
+
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest("POST", "/", strings.NewReader(testQuery)))
+
+	if rec.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("Expected status %d, got %d", http.StatusRequestEntityTooLarge, rec.Code)
+	}
+}
 
 func TestSpatialQueryFromRequestWithLimit(t *testing.T) {
 

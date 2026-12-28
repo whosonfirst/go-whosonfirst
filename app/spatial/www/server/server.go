@@ -152,7 +152,9 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	// point-in-polygon (maptile) handlers
 
-	api_piptile_opts := &api.PointInPolygonTileHandlerOptions{}
+	api_piptile_opts := &api.PointInPolygonTileHandlerOptions{
+		MaxRequestBodyBytes: opts.MaxRequestBodyBytes,
+	}
 
 	api_piptile_handler, err := api.PointInPolygonTileHandler(spatial_app, api_piptile_opts)
 

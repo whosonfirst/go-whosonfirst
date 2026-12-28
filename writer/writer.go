@@ -75,16 +75,16 @@ func WriteBytesWithExporter(ctx context.Context, wr go_writer.Writer, ex export.
 
 	if alt.IsAlt(body) {
 
-		alt_label, err := properties.AltLabel(body)
+		alt_label, label_err := properties.AltLabel(body)
 
-		if err != nil {
-			return -1, fmt.Errorf("Failed to derive alt label, %w", err)
+		if label_err != nil {
+			return -1, fmt.Errorf("Failed to derive alt label, %w", label_err)
 		}
 
-		uri_args, err := uri.NewAlternateURIArgsFromAltLabel(alt_label)
+		uri_args, args_err := uri.NewAlternateURIArgsFromAltLabel(alt_label)
 
-		if err != nil {
-			return -1, fmt.Errorf("Failed to derive URI args from label '%s', %w", alt_label, err)
+		if args_err != nil {
+			return -1, fmt.Errorf("Failed to derive URI args from label '%s', %w", alt_label, args_err)
 		}
 
 		rel_path, err = uri.Id2RelPath(id, uri_args)

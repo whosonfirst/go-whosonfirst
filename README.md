@@ -31,7 +31,7 @@ The WebAssembly packages now live under [wasm](wasm), and their package names ha
 | `placetypes/wasm` | `wasm/placetypes` |
 | `validate/wasm` | `wasm/validate` |
 
-See [UPGRADING_V5.md](docs/UPGRADING_V5.md#webassembly-packages) for how to update your code.
+See [UPGRADING_V5.md](docs/UPGRADING_V5.md#webassembly-packages) for how to update your code. The last `v4.14.0` release is available in the [v4 branch](https://github.com/whosonfirst/go-whosonfirst/tree/v4).
 
 _A note about this release: The `v5` release was produced with the use and aid of machines. Not for everything, but for `godoc` strings, READMEs, tests and the refactoring of the [spatial/hierarchy](spatial/hierarchy) package and the [cmd/wof](cmd/wof) tool. All of this work has been reviewed by humans. The decision (to use machines to produce this release) involved [a dubious moral calculus](https://www.tbray.org/ongoing/When/202x/2026/11/24/Can-AI-Be-Ethical) but it was the decision that was taken, in the effort to complete a major backwards-incompatible release. There is no intention of replacing humans as the principal actors involved in writing or maintaining this codebase._
 

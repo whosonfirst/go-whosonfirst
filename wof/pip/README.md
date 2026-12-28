@@ -12,11 +12,11 @@ Usage:
   -is-ceased value
     	One or more existential flags (-1, 0, 1) to filter results by.
   -is-current value
-    	One or more existential flags (-1, 0, 1) to filter results by.
+    	One or more existential flags (-1, 0, 1) to filter results by. If not set, records which are not current are excluded.
   -is-deprecated value
-    	One or more existential flags (-1, 0, 1) to filter results by.
+    	One or more existential flags (-1, 0, 1) to filter results by. If not set, deprecated records are excluded.
   -is-superseded value
-    	One or more existential flags (-1, 0, 1) to filter results by.
+    	One or more existential flags (-1, 0, 1) to filter results by. If not set, superseded records are excluded.
   -is-superseding value
     	One or more existential flags (-1, 0, 1) to filter results by.
   -latitude float

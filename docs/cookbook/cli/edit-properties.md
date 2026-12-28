@@ -54,7 +54,7 @@ No checkout is needed. Records are named by ID, read from GitHub and saved as a 
 
 ### Set up
 
-Create a [GitHub access token](https://github.com/settings/tokens) and store it in a file which only you can read. The examples use `/usr/local/data/gh_token`. A classic token needs the `public_repo` scope. A fine-grained token needs write access to "Contents" and "Pull requests", and can only be used with repositories belonging to you or your organization.
+Create a [GitHub access token](https://github.com/settings/tokens) and store it in a file which only you can read. The examples use `/usr/local/data/gh_token`. A classic token needs the `public_repo` scope. A fine-grained token needs write access to "Contents" and "Pull requests", and can only be used with repositories belonging to you or your organization. See [GitHub tokens and forks](../README.md#github-tokens-and-forks) before choosing.
 
 Pull request commands use these flags:
 

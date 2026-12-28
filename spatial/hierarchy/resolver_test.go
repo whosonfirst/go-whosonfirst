@@ -24,9 +24,11 @@ import (
 // testSPR implements only the methods used by the resolver and `filter.FilterSPR`.
 type testSPR struct {
 	spr.StandardPlacesResult
-	id        string
-	placetype string
-	current   int64
+	id         string
+	placetype  string
+	notCurrent bool
+	deprecated int64
+	superseded int64
 }
 
 func testFlag(i int64) flags.ExistentialFlag {
@@ -44,11 +46,19 @@ func (s *testSPR) Placetype() string                    { return s.placetype }
 func (s *testSPR) Path() string                         { return s.id + ".geojson" }
 func (s *testSPR) Inception() *edtf.EDTFDate            { return testDate() }
 func (s *testSPR) Cessation() *edtf.EDTFDate            { return testDate() }
-func (s *testSPR) IsCurrent() flags.ExistentialFlag     { return testFlag(s.current) }
-func (s *testSPR) IsDeprecated() flags.ExistentialFlag  { return testFlag(0) }
+func (s *testSPR) IsDeprecated() flags.ExistentialFlag  { return testFlag(s.deprecated) }
 func (s *testSPR) IsCeased() flags.ExistentialFlag      { return testFlag(0) }
-func (s *testSPR) IsSuperseded() flags.ExistentialFlag  { return testFlag(0) }
+func (s *testSPR) IsSuperseded() flags.ExistentialFlag  { return testFlag(s.superseded) }
 func (s *testSPR) IsSuperseding() flags.ExistentialFlag { return testFlag(0) }
+
+func (s *testSPR) IsCurrent() flags.ExistentialFlag {
+
+	if s.notCurrent {
+		return testFlag(0)
+	}
+
+	return testFlag(1)
+}
 
 type testResults []spr.StandardPlacesResult
 
@@ -277,6 +287,131 @@ func TestPointInPolygonContext(t *testing.T) {
 	}
 }
 
+func TestDeprecatedCandidates(t *testing.T) {
+
+	ctx := context.Background()
+
+	db := &testDatabase{records: []*testSPR{
+		{id: "deprecated", placetype: "neighbourhood", deprecated: 1},
+		{id: "locality", placetype: "locality"},
+		{id: "unknown", placetype: "locality", deprecated: -1},
+	}}
+
+	r := newTestResolver(t, db, false)
+
+	// The deprecated neighbourhood must not stop the search before the locality
+	c, err := r.PointInPolygonContext(ctx, nil, testRecord("campus"))
+
+	if err != nil {
+		t.Fatalf("Unexpected error, %v", err)
+	}
+
+	if !slices.Equal(resultIds(c.Candidates), []string{"locality", "unknown"}) {
+		t.Fatalf("Unexpected candidates %v", resultIds(c.Candidates))
+	}
+
+	rsp, err := c.PIP(ctx, testRecord("campus"), "neighbourhood")
+
+	if err != nil {
+		t.Fatalf("Unexpected error, %v", err)
+	}
+
+	if len(rsp) != 0 {
+		t.Fatalf("Unexpected results %v", resultIds(rsp))
+	}
+
+	// Callers can still ask for deprecated records
+	c, err = r.PointInPolygonContext(ctx, &filter.SPRInputs{IsDeprecated: []int64{1}}, testRecord("campus"))
+
+	if err != nil {
+		t.Fatalf("Unexpected error, %v", err)
+	}
+
+	if !slices.Equal(resultIds(c.Candidates), []string{"deprecated"}) {
+		t.Fatalf("Unexpected candidates %v", resultIds(c.Candidates))
+	}
+}
+
+func TestStrategyCandidateOptions(t *testing.T) {
+
+	ctx := context.Background()
+
+	db := &testDatabase{records: []*testSPR{
+		{id: "superseded", placetype: "locality", superseded: 1, notCurrent: true},
+		{id: "not-current", placetype: "locality", notCurrent: true},
+		{id: "deprecated", placetype: "locality", deprecated: 1, notCurrent: true},
+		{id: "current", placetype: "locality"},
+	}}
+
+	r := newTestResolver(t, db, false)
+
+	tests := map[string][]string{
+		"":                          {"current"},
+		"?include-superseded=true":  {"superseded", "current"},
+		"?include-not-current=true": {"not-current", "current"},
+		"?include-superseded=true&include-not-current=true": {"superseded", "not-current", "current"},
+	}
+
+	for _, scheme := range []string{"whosonfirst://", "first://", "forgiving://", "single://"} {
+
+		for query, expected := range tests {
+
+			s, err := strategy.NewStrategy(ctx, scheme+query)
+
+			if err != nil {
+				t.Fatalf("Failed to create strategy, %v", err)
+			}
+
+			inputs := s.(strategy.InputsFilter).FilterInputs(nil)
+			c, err := r.PointInPolygonContext(ctx, inputs, testRecord("neighbourhood"))
+
+			if err != nil {
+				t.Fatalf("Unexpected error, %v", err)
+			}
+
+			if !slices.Equal(resultIds(c.Candidates), expected) {
+				t.Fatalf("Expected %v for %s%s but got %v", expected, scheme, query, resultIds(c.Candidates))
+			}
+		}
+
+		_, err := strategy.NewStrategy(ctx, scheme+"?include-superseded=maybe")
+
+		if err == nil {
+			t.Fatalf("Expected an error for %s", scheme)
+		}
+	}
+
+	// The resolver applies the options of the strategy it is given
+	s, err := strategy.NewStrategy(ctx, "first://?include-not-current=true")
+
+	if err != nil {
+		t.Fatalf("Failed to create strategy, %v", err)
+	}
+
+	var candidates []string
+
+	spy := struct {
+		strategy.InputsFilter
+		strategy.Strategy
+	}{
+		s.(strategy.InputsFilter),
+		strategy.StrategyFunc(func(ctx context.Context, c *strategy.Context) (*strategy.Resolution, error) {
+			candidates = resultIds(c.Candidates)
+			return nil, nil
+		}),
+	}
+
+	_, err = r.ResolveHierarchy(ctx, nil, spy, testRecord("neighbourhood"))
+
+	if err != nil {
+		t.Fatalf("Unexpected error, %v", err)
+	}
+
+	if !slices.Equal(candidates, []string{"not-current", "current"}) {
+		t.Fatalf("Unexpected candidates %v", candidates)
+	}
+}
+
 func TestSharedInputsNotMutated(t *testing.T) {
 
 	ctx := context.Background()
@@ -286,8 +421,8 @@ func TestSharedInputsNotMutated(t *testing.T) {
 		t.Run(fmt.Sprintf("skip placetype filter %t", skip), func(t *testing.T) {
 
 			db := &testDatabase{records: []*testSPR{
-				{id: "old", placetype: "region", current: 0},
-				{id: "current", placetype: "region", current: 1},
+				{id: "old", placetype: "region", notCurrent: true},
+				{id: "current", placetype: "region"},
 			}}
 
 			r := newTestResolver(t, db, skip)

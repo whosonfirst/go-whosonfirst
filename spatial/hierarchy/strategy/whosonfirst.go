@@ -145,6 +145,7 @@ type candidateCacheEntry struct {
 // WhosOnFirstStrategy is the `Strategy` that applies the Who's On First hierarchy rules. Create one with
 // `NewWhosOnFirstStrategy`, or as a literal (the zero value trims no counties).
 type WhosOnFirstStrategy struct {
+	CandidateOptions
 	// TrimCounties enables `trimCounties`, which costs one extra point-in-polygon query for some records.
 	TrimCounties bool
 	// cache_mu guards cache.
@@ -208,7 +209,8 @@ func (s *WhosOnFirstStrategy) loadCandidateMeta(ctx context.Context, r reader.Re
 }
 
 // NewWhosOnFirstStrategy creates a `WhosOnFirstStrategy` from a URI of the form "whosonfirst://?trim-counties=true".
-// The only option is `trim-counties` (default true).
+// The options are `trim-counties` (default true), `include-superseded` and `include-not-current` (both default false;
+// see `CandidateOptions`).
 func NewWhosOnFirstStrategy(ctx context.Context, uri string) (Strategy, error) {
 
 	u, err := url.Parse(uri)
@@ -217,8 +219,15 @@ func NewWhosOnFirstStrategy(ctx context.Context, uri string) (Strategy, error) {
 		return nil, fmt.Errorf("Failed to parse URI, %w", err)
 	}
 
+	opts, err := newCandidateOptions(uri)
+
+	if err != nil {
+		return nil, err
+	}
+
 	s := &WhosOnFirstStrategy{
-		TrimCounties: true,
+		CandidateOptions: opts,
+		TrimCounties:     true,
 	}
 
 	q := u.Query()

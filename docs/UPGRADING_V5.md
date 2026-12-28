@@ -217,6 +217,8 @@ Note that `first://`, `forgiving://`, and `single://` only inspect `Context.Cand
 
 > **Behaviour change.** If you called `DefaultPointInPolygonHierarchyResolverUpdateCallback` with `FirstSPRResultsFunc` in v4, the equivalent in v5 is `first://`, not the default. The default `whosonfirst://` strategy can produce different (generally better) results for records with several candidate parents, such as `-3`/`-4` parent IDs and merged hierarchies. Pick the strategy that matches the behaviour you need.
 
+> **Behaviour change.** The resolver no longer considers deprecated, superseded or non-current records as candidates by default. See [hierarchy resolvers](SPATIAL.md#hierarchy-resolvers) for how to include them.
+
 ### Example: basic usage
 
 Both examples assume an existing, populated spatial database. The URI scheme selects the spatial backend; the host selects the SQL driver.

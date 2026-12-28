@@ -40,6 +40,7 @@ func init() {
 
 // simpleStrategy is the Strategy behind "first://", "forgiving://" and "single://".
 type simpleStrategy struct {
+	CandidateOptions
 	// choose returns the chosen candidate, nil for "none" or an error to abort.
 	choose func(candidates []spr.StandardPlacesResult) (spr.StandardPlacesResult, error)
 }
@@ -47,45 +48,54 @@ type simpleStrategy struct {
 // NewFirstStrategy returns a Strategy that uses the first candidate and fails if there are none.
 func NewFirstStrategy(ctx context.Context, uri string) (Strategy, error) {
 
-	return &simpleStrategy{
-		choose: func(candidates []spr.StandardPlacesResult) (spr.StandardPlacesResult, error) {
+	return newSimpleStrategy(uri, func(candidates []spr.StandardPlacesResult) (spr.StandardPlacesResult, error) {
 
-			if len(candidates) == 0 {
-				return nil, fmt.Errorf("No results")
-			}
+		if len(candidates) == 0 {
+			return nil, fmt.Errorf("No results")
+		}
 
-			return candidates[0], nil
-		},
-	}, nil
+		return candidates[0], nil
+	})
 }
 
 // NewForgivingStrategy returns a Strategy that uses the first candidate or, if there are none, sets `wof:parent_id` to -1.
 func NewForgivingStrategy(ctx context.Context, uri string) (Strategy, error) {
 
-	return &simpleStrategy{
-		choose: func(candidates []spr.StandardPlacesResult) (spr.StandardPlacesResult, error) {
+	return newSimpleStrategy(uri, func(candidates []spr.StandardPlacesResult) (spr.StandardPlacesResult, error) {
 
-			if len(candidates) == 0 {
-				return nil, nil
-			}
+		if len(candidates) == 0 {
+			return nil, nil
+		}
 
-			return candidates[0], nil
-		},
-	}, nil
+		return candidates[0], nil
+	})
 }
 
 // NewSingleStrategy returns a Strategy that uses the candidate if there is exactly one and fails otherwise.
 func NewSingleStrategy(ctx context.Context, uri string) (Strategy, error) {
 
+	return newSimpleStrategy(uri, func(candidates []spr.StandardPlacesResult) (spr.StandardPlacesResult, error) {
+
+		if len(candidates) != 1 {
+			return nil, fmt.Errorf("Number of results != 1")
+		}
+
+		return candidates[0], nil
+	})
+}
+
+// newSimpleStrategy returns a simpleStrategy using 'choose' and the candidate options in 'uri'.
+func newSimpleStrategy(uri string, choose func([]spr.StandardPlacesResult) (spr.StandardPlacesResult, error)) (Strategy, error) {
+
+	opts, err := newCandidateOptions(uri)
+
+	if err != nil {
+		return nil, err
+	}
+
 	return &simpleStrategy{
-		choose: func(candidates []spr.StandardPlacesResult) (spr.StandardPlacesResult, error) {
-
-			if len(candidates) != 1 {
-				return nil, fmt.Errorf("Number of results != 1")
-			}
-
-			return candidates[0], nil
-		},
+		CandidateOptions: opts,
+		choose:           choose,
 	}, nil
 }
 

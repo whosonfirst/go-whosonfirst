@@ -254,6 +254,17 @@ body ──► resolver ──► PIP ──► strategy.Context ──► Strat
           updated body  ◄── export.AssignPropertiesIfChanged ◄─────────────────┘
 ```
 
+By default deprecated, superseded and non-current (`mz:is_current` of 0) records are not candidates, so the search continues to the next placetype. Records whose status is unknown (`-1`) are candidates.
+
+Every built-in strategy accepts these query parameters:
+
+| Parameter | Effect |
+| --- | --- |
+| `include-superseded=true` | Superseded records are candidates, whether or not they are current. |
+| `include-not-current=true` | Non-current records are candidates. Deprecated and superseded records are still excluded. |
+
+For example `wof repip -strategy 'whosonfirst://?include-not-current=true'`. In code, setting `IsCurrent`, `IsDeprecated` or `IsSuperseded` in the `filter.SPRInputs` passed to the resolver overrides both the defaults and these parameters. A custom strategy can embed `strategy.CandidateOptions`, or implement `strategy.InputsFilter`, to change the filters.
+
 The resolver does not read or write Who's On First documents or populate the spatial database. Those jobs belong to other code.
 
 ### Strategies

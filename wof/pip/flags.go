@@ -63,10 +63,10 @@ func DefaultFlagSet() *flag.FlagSet {
 	fs.Float64Var(&longitude, "longitude", 0.0, "A valid longitude.")
 	fs.StringVar(&placetype, "placetype", "venue", "The \"wof:placetype\" to assume for the query point when resolving its parent and hierarchy.")
 
-	fs.Var(&is_current, "is-current", "One or more existential flags (-1, 0, 1) to filter results by.")
+	fs.Var(&is_current, "is-current", "One or more existential flags (-1, 0, 1) to filter results by. If not set, records which are not current are excluded.")
 	fs.Var(&is_ceased, "is-ceased", "One or more existential flags (-1, 0, 1) to filter results by.")
-	fs.Var(&is_deprecated, "is-deprecated", "One or more existential flags (-1, 0, 1) to filter results by.")
-	fs.Var(&is_superseded, "is-superseded", "One or more existential flags (-1, 0, 1) to filter results by.")
+	fs.Var(&is_deprecated, "is-deprecated", "One or more existential flags (-1, 0, 1) to filter results by. If not set, deprecated records are excluded.")
+	fs.Var(&is_superseded, "is-superseded", "One or more existential flags (-1, 0, 1) to filter results by. If not set, superseded records are excluded.")
 	fs.Var(&is_superseding, "is-superseding", "One or more existential flags (-1, 0, 1) to filter results by.")
 	fs.BoolVar(&verbose, "verbose", false, "Enable verbose (debug) logging.")
 

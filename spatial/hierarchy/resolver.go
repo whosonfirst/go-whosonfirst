@@ -122,6 +122,12 @@ func (t *PointInPolygonHierarchyResolver) ResolveHierarchy(ctx context.Context, 
 		return nil, nil
 	}
 
+	inputs_filter, ok := s.(strategy.InputsFilter)
+
+	if ok {
+		inputs = inputs_filter.FilterInputs(inputs)
+	}
+
 	c, err := t.PointInPolygonContext(ctx, inputs, body)
 
 	if err != nil {
@@ -235,11 +241,7 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonWithPoint(ctx context.Co
 
 	if t.skip_placetype_filter {
 
-		if inputs == nil {
-			inputs = &filter.SPRInputs{}
-		}
-
-		spr_filter, err := filter.NewSPRFilterFromInputs(inputs)
+		spr_filter, err := filter.NewSPRFilterFromInputs(queryInputs(inputs))
 
 		if err != nil {
 			return nil, fmt.Errorf("Failed to create SPR filter from input, %v", err)
@@ -260,7 +262,7 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonWithPoint(ctx context.Co
 			return nil, fmt.Errorf("Failed to point in polygon for %v, null response", coord)
 		}
 
-		possible := rsp.Results()
+		possible := currentResults(inputs, rsp.Results())
 
 		logger.Debug("Return unfiltered-by-placetype results", "count", len(possible))
 		return possible, nil
@@ -311,13 +313,7 @@ func (t *PointInPolygonHierarchyResolver) pointInPolygonFirstHit(ctx context.Con
 		pt_names = append(pt_names, pt_name)
 	}
 
-	pt_inputs := &filter.SPRInputs{}
-
-	if inputs != nil {
-		c := *inputs
-		pt_inputs = &c
-	}
-
+	pt_inputs := queryInputs(inputs)
 	pt_inputs.Placetypes = pt_names
 
 	spr_filter, err := filter.NewSPRFilterFromInputs(pt_inputs)
@@ -340,7 +336,7 @@ func (t *PointInPolygonHierarchyResolver) pointInPolygonFirstHit(ctx context.Con
 		return nil, fmt.Errorf("Failed to point in polygon for %v, null response", coord)
 	}
 
-	results := rsp.Results()
+	results := currentResults(inputs, rsp.Results())
 	logger.Debug("Single-pass point in polygon results", "count", len(results), "elapsed", time.Since(t2))
 
 	if len(results) == 0 {
@@ -363,6 +359,51 @@ func (t *PointInPolygonHierarchyResolver) pointInPolygonFirstHit(ctx context.Con
 	}
 
 	return nil, nil
+}
+
+// queryInputs returns the filter inputs for a point-in-polygon query: a shallow copy of 'inputs' (which may be nil, and
+// is often shared across records) that excludes deprecated and superseded records unless the caller set `IsDeprecated`
+// or `IsSuperseded`. This has to happen in the resolver, not in a strategy, so that such a record can't stop the search
+// before a valid ancestor. Records which are not current are removed afterwards by `currentResults`.
+func queryInputs(inputs *filter.SPRInputs) *filter.SPRInputs {
+
+	q := filter.SPRInputs{}
+
+	if inputs != nil {
+		q = *inputs
+	}
+
+	if len(q.IsDeprecated) == 0 {
+		q.IsDeprecated = []int64{0, -1}
+	}
+
+	if len(q.IsSuperseded) == 0 {
+		q.IsSuperseded = []int64{0, -1}
+	}
+
+	return &q
+}
+
+// currentResults removes records which are not current from 'results', unless the caller set `IsCurrent`. Deprecated and
+// superseded records are kept since they only get this far if the caller asked for them, and they are rarely current.
+func currentResults(inputs *filter.SPRInputs, results []spr.StandardPlacesResult) []spr.StandardPlacesResult {
+
+	if inputs != nil && len(inputs.IsCurrent) > 0 {
+		return results
+	}
+
+	current := make([]spr.StandardPlacesResult, 0, len(results))
+
+	for _, r := range results {
+
+		if r.IsCurrent().Flag() == 0 && !r.IsDeprecated().IsTrue() && !r.IsSuperseded().IsTrue() {
+			continue
+		}
+
+		current = append(current, r)
+	}
+
+	return current
 }
 
 // PointInPolygonContext builds the `strategy.Context` for 'body': the record's identity plus the point-in-polygon results
@@ -501,14 +542,7 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonForPlacetype(ctx context
 		return nil, fmt.Errorf("Failed to create new coordinate, %w", err)
 	}
 
-	// Shallow-copy 'inputs' because we overwrite Placetypes below and callers may share one SPRInputs across many records.
-	pt_inputs := &filter.SPRInputs{}
-
-	if inputs != nil {
-		c := *inputs
-		pt_inputs = &c
-	}
-
+	pt_inputs := queryInputs(inputs)
 	pt_inputs.Placetypes = []string{fmt.Sprintf("%s#%s", placetype, t.PlacetypesDefinition.URI())}
 
 	spr_filter, err := filter.NewSPRFilterFromInputs(pt_inputs)
@@ -527,7 +561,7 @@ func (t *PointInPolygonHierarchyResolver) PointInPolygonForPlacetype(ctx context
 		return nil, fmt.Errorf("Failed to point in polygon for %v, null response", coord)
 	}
 
-	return rsp.Results(), nil
+	return currentResults(inputs, rsp.Results()), nil
 }
 
 // PointInPolygonFunc returns a `strategy.PointInPolygonFunc` that uses 'inputs' as query filters. It is a thin adapter over

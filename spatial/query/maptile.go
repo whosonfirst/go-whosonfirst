@@ -36,7 +36,7 @@ type MapTileSpatialQuery struct {
 	IsDeprecated []int64 `json:"is_deprecated,omitempty"`
 	// IsSuperseded are the accepted "is superseded" existential flag values.
 	IsSuperseded []int64 `json:"is_superseded,omitempty"`
-	// IsSuperseding are the accepted "is superseding" existential flag values. They are not copied by SpatialQuery.
+	// IsSuperseding are the accepted "is superseding" existential flag values.
 	IsSuperseding []int64 `json:"is_superseding,omitempty"`
 	// InceptionDate is an EDTF date string to match inception dates against.
 	InceptionDate string `json:"inception_date,omitempty"`
@@ -48,22 +48,28 @@ type MapTileSpatialQuery struct {
 	Sort []string `json:"sort,omitempty"`
 }
 
-// MapTile returns the maptile.Tile for the query. It returns an error if the tile is missing or its zoom, X or Y value is 0.
+// maxTileZoom is the highest zoom level whose tile coordinates fit in a uint32.
+const maxTileZoom uint32 = 31
+
+// MapTile returns the maptile.Tile for the query. It returns an error if the tile is missing, its zoom level is greater
+// than 31 or its X or Y value is out of range for its zoom level.
 func (q *MapTileSpatialQuery) MapTile() (*maptile.Tile, error) {
 
 	if q.Tile == nil {
 		return nil, fmt.Errorf("Missing tile")
 	}
 
-	if q.Tile.Zoom == 0 {
+	if q.Tile.Zoom > maxTileZoom {
 		return nil, fmt.Errorf("Invalid tile zoom value")
 	}
 
-	if q.Tile.X == 0 {
+	count := uint32(1) << q.Tile.Zoom
+
+	if q.Tile.X >= count {
 		return nil, fmt.Errorf("Invalid tile x value")
 	}
 
-	if q.Tile.Y == 0 {
+	if q.Tile.Y >= count {
 		return nil, fmt.Errorf("Invalid tile y value")
 	}
 
@@ -74,7 +80,7 @@ func (q *MapTileSpatialQuery) MapTile() (*maptile.Tile, error) {
 }
 
 // SpatialQuery returns a SpatialQuery with the filter, properties and sort values of the query. The Geometry of the
-// new query is not set and the IsSuperseding value is not copied.
+// new query is not set.
 func (q *MapTileSpatialQuery) SpatialQuery() *SpatialQuery {
 
 	sp_q := &SpatialQuery{
@@ -85,6 +91,7 @@ func (q *MapTileSpatialQuery) SpatialQuery() *SpatialQuery {
 		IsCeased:            q.IsCeased,
 		IsDeprecated:        q.IsDeprecated,
 		IsSuperseded:        q.IsSuperseded,
+		IsSuperseding:       q.IsSuperseding,
 		InceptionDate:       q.InceptionDate,
 		CessationDate:       q.CessationDate,
 		Properties:          q.Properties,

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -141,6 +143,39 @@ func TestIndexRelationsFunc(t *testing.T) {
 
 	if ids := indexedIds(t, db); !slices.Equal(ids, []int{1, 2, 3, 4}) {
 		t.Fatalf("Unexpected IDs, %v", ids)
+	}
+}
+
+func TestIndexURIsCancelled(t *testing.T) {
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	path := filepath.Join(t.TempDir(), "100.geojson")
+
+	if err := os.WriteFile(path, []byte(testFeature(100, "")), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	db, tables := newRelationsDatabase(t)
+
+	idx, err := NewIndexer(&IndexerOptions{
+		DB:     db,
+		Tables: tables,
+		LoadRecordFunc: func(context.Context, string, io.ReadSeeker, ...any) (any, error) {
+			cancel()
+			return nil, nil
+		},
+	})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = idx.IndexURIs(ctx, "file://", path)
+
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("Expected a cancelled run to fail, %v", err)
 	}
 }
 

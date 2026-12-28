@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -28,6 +29,36 @@ func (testBody) Close() error {
 
 func (p *testProvider) GetFeature(ctx context.Context, id int64, args *uri.URIArgs) (io.ReadSeekCloser, error) {
 	return testBody{strings.NewReader(p.body)}, nil
+}
+
+type missingProvider struct {
+	derivatives.Provider
+}
+
+// GetFeature returns a record for ID 1 and fails for every other ID.
+func (missingProvider) GetFeature(ctx context.Context, id int64, args *uri.URIArgs) (io.ReadSeekCloser, error) {
+
+	if id != 1 {
+		return nil, fmt.Errorf("Not found")
+	}
+
+	return testBody{strings.NewReader(`{}`)}, nil
+}
+
+func TestNavPlaceHandlerLateFailure(t *testing.T) {
+
+	handler, err := NavPlaceHandler(&NavPlaceHandlerOptions{Provider: missingProvider{}, MaxFeatures: 5})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/?id=1,2", nil))
+
+	if rec.Code != http.StatusInternalServerError || strings.Contains(rec.Body.String(), "FeatureCollection") {
+		t.Fatalf("Unexpected response, %d %s", rec.Code, rec.Body.String())
+	}
 }
 
 func TestDefaultSelectPattern(t *testing.T) {

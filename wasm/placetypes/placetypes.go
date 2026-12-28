@@ -37,8 +37,8 @@ func Children(name string) ([]byte, error) {
 	return encodeRelatives(wof_placetypes.Children(pt))
 }
 
-// Descendants returns the JSON-encoded descendants of the placetype named 'name'. 'roles' are only applied when more
-// than one is given.
+// Descendants returns the JSON-encoded descendants of the placetype named 'name', limited to 'roles' if any are
+// given.
 func Descendants(name string, roles []string) ([]byte, error) {
 
 	pt, err := placetypeByName(name)
@@ -49,7 +49,7 @@ func Descendants(name string, roles []string) ([]byte, error) {
 
 	var d []*wof_placetypes.WOFPlacetype
 
-	if len(roles) > 1 {
+	if len(roles) > 0 {
 		d = wof_placetypes.DescendantsForRoles(pt, roles)
 	} else {
 		d = wof_placetypes.Descendants(pt)
@@ -58,8 +58,7 @@ func Descendants(name string, roles []string) ([]byte, error) {
 	return encodeRelatives(d)
 }
 
-// Ancestors returns the JSON-encoded ancestors of the placetype named 'name'. 'roles' are only applied when more than
-// one is given.
+// Ancestors returns the JSON-encoded ancestors of the placetype named 'name', limited to 'roles' if any are given.
 func Ancestors(name string, roles []string) ([]byte, error) {
 
 	pt, err := placetypeByName(name)
@@ -70,7 +69,7 @@ func Ancestors(name string, roles []string) ([]byte, error) {
 
 	var a []*wof_placetypes.WOFPlacetype
 
-	if len(roles) > 1 {
+	if len(roles) > 0 {
 		a = wof_placetypes.AncestorsForRoles(pt, roles)
 	} else {
 		a = wof_placetypes.Ancestors(pt)

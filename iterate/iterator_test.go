@@ -36,6 +36,16 @@ func (it *stopIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*
 	}
 }
 
+func TestConcurrentIteratorRejectsNonPositiveParameters(t *testing.T) {
+
+	for _, uri := range []string{"file://?_stats_interval=0", "file://?_retry=true&_max_retries=0"} {
+
+		if _, err := NewConcurrentIterator(t.Context(), uri, &stopIterator{}); err == nil {
+			t.Errorf("Expected %s to fail", uri)
+		}
+	}
+}
+
 func TestConcurrentIteratorStopsProducer(t *testing.T) {
 	ctx := t.Context()
 	source := &stopIterator{stopped: make(chan struct{})}

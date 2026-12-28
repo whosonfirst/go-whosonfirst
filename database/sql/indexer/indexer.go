@@ -213,7 +213,8 @@ func (idx *Indexer) IndexURIs(ctx context.Context, iterator_uri string, uris ...
 		return iter_err
 	}
 
-	return nil
+	// A cancelled run stops early and drops unflushed records, so it must not report success
+	return ctx.Err()
 }
 
 // indexBatch indexes 'records' in every table within a single transaction and then, once committed,

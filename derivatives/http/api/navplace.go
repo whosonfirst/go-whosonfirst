@@ -3,6 +3,7 @@ package api
 // https://preview.iiif.io/api/navplace_extension/api/extension/navplace/
 
 import (
+	"bytes"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -83,9 +84,8 @@ func NavPlaceHandler(opts *NavPlaceHandlerOptions) (http.Handler, error) {
 			return
 		}
 
-		rsp.Header().Set("Content-Type", "application/geo+json")
-
-		rsp.Write([]byte(`{"type":"FeatureCollection", "features":[`))
+		// Retrieve every record before writing anything, so that a failure can still set the response status
+		features := make([][]byte, count)
 
 		for i, req_uri := range uris {
 
@@ -97,13 +97,13 @@ func NavPlaceHandler(opts *NavPlaceHandlerOptions) (http.Handler, error) {
 				return
 			}
 
-			rsp.Write(r)
-
-			if i+1 < count {
-				rsp.Write([]byte(`,`))
-			}
+			features[i] = r
 		}
 
+		rsp.Header().Set("Content-Type", "application/geo+json")
+
+		rsp.Write([]byte(`{"type":"FeatureCollection", "features":[`))
+		rsp.Write(bytes.Join(features, []byte(`,`)))
 		rsp.Write([]byte(`]}`))
 	}
 

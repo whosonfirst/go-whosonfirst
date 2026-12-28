@@ -15,6 +15,55 @@ import (
 
 const test_record = `{"type":"Feature","properties":{"wof:id":1,"wof:name":"Test","wof:placetype":"locality","wof:country":"CA","wof:repo":"test","wof:parent_id":-1,"src:geom":"test"},"geometry":{"type":"Point","coordinates":[1,2]}}`
 
+func TestSaveHandlerAlternateGeometry(t *testing.T) {
+
+	// No wof:name or wof:placetype, as is typical of alternate geometry files
+	body := `{"type":"Feature","properties":{"wof:id":1,"wof:repo":"test","src:alt_label":"test","src:geom":"test"},"geometry":{"type":"Point","coordinates":[1,2]}}`
+
+	data_dir := t.TempDir()
+	target_dir := t.TempDir()
+
+	fname := "1-alt-test.geojson"
+
+	if err := os.WriteFile(filepath.Join(data_dir, fname), []byte(body), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	data_root, err := os.OpenRoot(data_dir)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer data_root.Close()
+
+	uri_map := new(sync.Map)
+	uri_map.Store(fname, fname)
+
+	handler := SaveHandler(data_root, uri_map, "fs://"+target_dir)
+
+	updated := strings.Replace(body, "[1,2]", "[3,4]", 1)
+
+	req := httptest.NewRequest("POST", "/api/save/"+fname, strings.NewReader(updated))
+	rsp := httptest.NewRecorder()
+
+	handler.ServeHTTP(rsp, req)
+
+	if rsp.Code != http.StatusOK {
+		t.Fatalf("status = %d", rsp.Code)
+	}
+
+	saved, err := os.ReadFile(filepath.Join(target_dir, fname))
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := gjson.GetBytes(saved, "geometry.coordinates.0").Int(); got != 3 {
+		t.Errorf("written longitude = %d", got)
+	}
+}
+
 func TestSaveHandler(t *testing.T) {
 
 	ex, err := export.NewExporter(t.Context(), "whosonfirst://")

@@ -96,6 +96,10 @@ func (c *SupersedeCommand) Run(ctx context.Context, args []string) error {
 		parent_reader = r
 	}
 
+	// superseding_body is loaded once and then updated in memory. The reader may not see what is written, which would
+	// otherwise lose the wof:supersedes values added for earlier records.
+	var superseding_body []byte
+
 	cb := func(ctx context.Context, cb_uri string) error {
 
 		body, err := cli_reader.BytesFromURI(ctx, cb_uri)
@@ -113,6 +117,11 @@ func (c *SupersedeCommand) Run(ctx context.Context, args []string) error {
 		cb_superseding_id := superseding_id
 
 		now := time.Now()
+
+		// Both records are prepared before either is written, so that a record which fails to export
+		// doesn't leave the pair half linked. superseding_update is nil if nothing needs to be written.
+
+		var superseding_update []byte
 
 		// If -1 then clone record and use the new ID as the superseding_id
 
@@ -166,20 +175,20 @@ func (c *SupersedeCommand) Run(ctx context.Context, args []string) error {
 				return fmt.Errorf("Failed to export new record derived from %s, %w", cb_uri, err)
 			}
 
-			_, err = wof_writer.WriteBytes(ctx, superseding_writer, new_body)
-
-			if err != nil {
-				return fmt.Errorf("Failed to write new record (%d) derived from %s, %w", new_id, cb_uri, err)
-			}
-
+			superseding_update = new_body
 			cb_superseding_id = new_id
 
 		} else {
 
-			superseding_body, err := wof_reader.LoadBytes(ctx, superseding_reader, cb_superseding_id)
+			if superseding_body == nil {
 
-			if err != nil {
-				return fmt.Errorf("Failed to load record for superseding ID, %w", err)
+				b, err := wof_reader.LoadBytes(ctx, superseding_reader, cb_superseding_id)
+
+				if err != nil {
+					return fmt.Errorf("Failed to load record for superseding ID, %w", err)
+				}
+
+				superseding_body = b
 			}
 
 			supersedes := properties.Supersedes(superseding_body)
@@ -206,11 +215,7 @@ func (c *SupersedeCommand) Run(ctx context.Context, args []string) error {
 					return fmt.Errorf("Failed to export superseding ID for %s, %w", cb_uri, err)
 				}
 
-				_, err := wof_writer.WriteBytes(ctx, superseding_writer, new_body)
-
-				if err != nil {
-					return fmt.Errorf("Failed to write changes to superseding ID for %s, %w", cb_uri, err)
-				}
+				superseding_update = new_body
 			}
 		}
 
@@ -243,11 +248,27 @@ func (c *SupersedeCommand) Run(ctx context.Context, args []string) error {
 			if err != nil {
 				return fmt.Errorf("Failed to export %s, %w", cb_uri, err)
 			}
+		}
+
+		if superseding_update != nil {
+
+			_, err := wof_writer.WriteBytes(ctx, superseding_writer, superseding_update)
+
+			if err != nil {
+				return fmt.Errorf("Failed to write superseding record (%d) for %s, %w", cb_superseding_id, cb_uri, err)
+			}
+
+			if superseding_id != -1 {
+				superseding_body = superseding_update
+			}
+		}
+
+		if has_changes {
 
 			err := cli_writer.Write(ctx, cb_uri, new_body)
 
 			if err != nil {
-				return fmt.Errorf("Failed to write new properties to %s, %w", cb_uri, err)
+				return fmt.Errorf("Failed to write new properties to %s (superseding record %d has been written, retry with -superseding-id %d), %w", cb_uri, cb_superseding_id, cb_superseding_id, err)
 			}
 		}
 

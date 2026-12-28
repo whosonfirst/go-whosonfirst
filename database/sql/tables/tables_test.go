@@ -209,6 +209,33 @@ func TestNamesScriptAndRegion(t *testing.T) {
 	}
 }
 
+func TestConcordanceValuesAreText(t *testing.T) {
+	ctx := t.Context()
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	table, err := NewConcordancesTableWithDatabase(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := `{"properties":{"wof:id":123,"wof:concordances":{"a:zeros":"0012","b:number":12345,"c:large":1234567890123}},"geometry":{"type":"Point","coordinates":[0,0]}}`
+	if err := database_sql.IndexRecord(ctx, db, []byte(f), table); err != nil {
+		t.Fatal(err)
+	}
+	for source, expected := range map[string]string{"a:zeros": "0012", "b:number": "12345", "c:large": "1234567890123"} {
+		var got string
+		if err := db.QueryRow("SELECT other_id FROM concordances WHERE other_source = ?", source).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got != expected {
+			t.Errorf("%s: other_id = %q, want %q", source, got, expected)
+		}
+	}
+}
+
 func TestSupersedesMultipleRelations(t *testing.T) {
 	ctx := t.Context()
 	db, err := sql.Open("sqlite", ":memory:")

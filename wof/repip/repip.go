@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 	"github.com/whosonfirst/go-whosonfirst/v5/export"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
@@ -153,6 +154,7 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		}
 
 		original_body := body
+		placetype_changed := opts.Placetype != "" && gjson.GetBytes(body, "properties.wof:placetype").String() != opts.Placetype
 
 		if opts.Placetype != "" {
 
@@ -167,6 +169,12 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 		if err != nil {
 			return fmt.Errorf("Failed to perform point in polygon operation, %w", err)
+		}
+
+		// The resolver compares against the overridden body so it doesn't see the placetype change
+		if !has_changed && placetype_changed {
+			has_changed = true
+			new_body = body
 		}
 
 		if has_changed {

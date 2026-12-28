@@ -62,7 +62,7 @@ func TestRunWithOptions(t *testing.T) {
 		{"in place", 2, "", false, 2, false},
 		{"stdout leaves file alone", 2, "", true, -1, true},
 		{"no change writes nothing", -1, "", true, -1, false},
-		// The placetype override is only saved if the resolver changes something else
+		// The placetype override is saved even if the resolver changes nothing else
 		{"placetype override without change", -1, "region", false, -1, false},
 	}
 
@@ -121,8 +121,19 @@ func TestRunWithOptions(t *testing.T) {
 				t.Errorf("parent ID in file = %d, want %d", got, tt.in_file)
 			}
 
-			if got := gjson.GetBytes(body, "properties.wof:placetype").String(); got != "locality" {
-				t.Errorf("placetype in file = %s", got)
+			want_placetype := "locality"
+
+			if tt.placetype != "" {
+				want_placetype = tt.placetype
+			}
+
+			// With -stdout the file is left alone
+			if tt.stdout {
+				want_placetype = "locality"
+			}
+
+			if got := gjson.GetBytes(body, "properties.wof:placetype").String(); got != want_placetype {
+				t.Errorf("placetype in file = %s, want %s", got, want_placetype)
 			}
 
 			if (len(output) > 0) != tt.in_stdout {

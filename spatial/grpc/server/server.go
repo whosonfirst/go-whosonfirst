@@ -70,8 +70,12 @@ func (s *SpatialServer) PointInPolygon(ctx context.Context, req *spatial.PointIn
 }
 
 // PointInPolygonStream performs a point-in-polygon query and sends each result on the stream as it is found.
-// It returns the first error encountered.
+// It returns an error if the application is still indexing, otherwise the first error encountered.
 func (s *SpatialServer) PointInPolygonStream(req *spatial.PointInPolygonRequest, stream spatial.Spatial_PointInPolygonStreamServer) error {
+
+	if s.app.IsIndexing() {
+		return fmt.Errorf("Indexing")
+	}
 
 	coord, err := request.CoordsFromPointInPolygonRequest(req)
 
@@ -85,7 +89,7 @@ func (s *SpatialServer) PointInPolygonStream(req *spatial.PointInPolygonRequest,
 		return fmt.Errorf("Failed to derive filter from request, %w", err)
 	}
 
-	ctx := context.Background()
+	ctx := stream.Context()
 
 	spatial_db := s.app.SpatialDatabase
 

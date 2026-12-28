@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strconv"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
@@ -125,6 +126,11 @@ func (t *ConcordancesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sq
 	lastmod := properties.LastModified(f)
 
 	for other_source, other_id := range concordances {
+
+		// other_id is stored as text. Format numbers so they aren't written as "12345.0" or in scientific notation.
+		if n, ok := other_id.(float64); ok {
+			other_id = strconv.FormatFloat(n, 'f', -1, 64)
+		}
 
 		var insert_q string
 

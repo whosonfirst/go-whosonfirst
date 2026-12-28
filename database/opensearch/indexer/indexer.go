@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json/v2"
+	"fmt"
 	"io"
 	"log/slog"
 	"time"
@@ -72,7 +73,7 @@ func NewBulkIndexerWithOptions(ctx context.Context, opensearch_client *opensearc
 		Client:        opensearch_client,
 		NumWorkers:    opts.Workers,
 		FlushInterval: opts.FlushInterval,
-		OnError: func(context.Context, error) {
+		OnError: func(_ context.Context, err error) {
 			if err != nil {
 				slog.Error("Bulk indexer reported an error", "error", err)
 			}
@@ -159,12 +160,25 @@ func (idx *Indexer) IndexDocumentWithReader(ctx context.Context, doc_id string, 
 	return idx.bulk_indexer.Add(ctx, bulk_item)
 }
 
-// Close flushes and closes the underlying bulk indexer, if any. It is a no-op for a non-bulk Indexer.
+// Close flushes and closes the underlying bulk indexer, if any. It returns an error if any queued document failed
+// to be indexed. It is a no-op for a non-bulk Indexer.
 func (idx *Indexer) Close(ctx context.Context) error {
 
 	if idx.bulk_indexer == nil {
 		return nil
 	}
 
-	return idx.bulk_indexer.Close(ctx)
+	err := idx.bulk_indexer.Close(ctx)
+
+	if err != nil {
+		return err
+	}
+
+	failed := idx.bulk_indexer.Stats().NumFailed
+
+	if failed > 0 {
+		return fmt.Errorf("Failed to index %d document(s)", failed)
+	}
+
+	return nil
 }

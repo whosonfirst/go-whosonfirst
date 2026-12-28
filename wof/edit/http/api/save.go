@@ -13,6 +13,7 @@ import (
 
 	"github.com/aaronland/go-http/v5/slog"
 	"github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	"github.com/whosonfirst/go-whosonfirst/v5/validate"
 	gh_writer "github.com/whosonfirst/go-writer-github/v3"
@@ -68,7 +69,11 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 			return
 		}
 
-		err = validate.Validate(body)
+		if alt.IsAlt(body) {
+			err = validate.ValidateAlt(body)
+		} else {
+			err = validate.Validate(body)
+		}
 
 		if err != nil {
 			logger.Error("Failed to validate body", "error", err)
@@ -123,20 +128,28 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 				return
 			}
 
-			name, err := properties.Name(new_body)
+			// Alternate geometry records needn't have a name or placetype
+			pr_title := fmt.Sprintf("Update %s", fname)
 
-			if err != nil {
-				logger.Error("Failed to derive wof:name from update", "error", err)
-				http.Error(rsp, "Internal server error", http.StatusInternalServerError)
-				return
-			}
+			if !alt.IsAlt(new_body) {
 
-			pt, err := properties.Placetype(new_body)
+				name, err := properties.Name(new_body)
 
-			if err != nil {
-				logger.Error("Failed to derive wof:placetype from update", "error", err)
-				http.Error(rsp, "Internal server error", http.StatusInternalServerError)
-				return
+				if err != nil {
+					logger.Error("Failed to derive wof:name from update", "error", err)
+					http.Error(rsp, "Internal server error", http.StatusInternalServerError)
+					return
+				}
+
+				pt, err := properties.Placetype(new_body)
+
+				if err != nil {
+					logger.Error("Failed to derive wof:placetype from update", "error", err)
+					http.Error(rsp, "Internal server error", http.StatusInternalServerError)
+					return
+				}
+
+				pr_title = fmt.Sprintf("Update %s %s", pt, name)
 			}
 
 			repo, err := properties.Repo(new_body)
@@ -169,7 +182,7 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 				q.Del("pr-title")
 			}
 
-			q.Set("pr-title", fmt.Sprintf("Update %s %s", pt, name))
+			q.Set("pr-title", pr_title)
 
 			if q.Has("pr-description") {
 				q.Del("pr-description")

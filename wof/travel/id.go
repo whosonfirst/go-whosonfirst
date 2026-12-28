@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/sfomuseum/go-flags/multi"
 	"github.com/whosonfirst/go-reader/v2"
@@ -134,7 +135,13 @@ func runID(ctx context.Context, args []string) error {
 
 		wr := csv.NewWriter(os.Stdout)
 
+		// The traveler invokes the callback from multiple Go routines
+		var mu sync.Mutex
+
 		opts.Callback = func(ctx context.Context, f []byte, step int64) error {
+
+			mu.Lock()
+			defer mu.Unlock()
 
 			if step == 1 {
 

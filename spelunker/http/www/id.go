@@ -54,6 +54,11 @@ type idHandlerVars struct {
 	OpenGraph *OpenGraph
 }
 
+// URIForRequest returns 'uri' with "{id}" replaced by RequestId, so that it refers to an alternate geometry.
+func (v idHandlerVars) URIForRequest(uri string) string {
+	return strings.ReplaceAll(uri, "{id}", v.RequestId)
+}
+
 // IdHandlerOptions  defines configuration options for the `IdHandler` method.
 type IdHandlerOptions struct {
 	// Spelunker is an instance implementing the `spelunker.Spelunker` interface.

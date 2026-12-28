@@ -65,10 +65,10 @@ type concurrentIterator struct {
 //   - `?_include=` A valid regular expression used to test and include (if matching) the paths of documents as they are iterated through.
 //   - `?_dedupe=` A boolean value to track and skip records (specifically their relative URI) that have already been processed. (Default is false.)
 //   - `?_retry=` A boolean value indicating whether failed iterators should be retried. (Default is false.)
-//   - `?_max_retries=` The maximum number of attempts to iterate a URI, including the first. Only read if `_retry` is true. (Default is 1.)
+//   - `?_max_retries=` The maximum number of attempts to iterate a URI, including the first. Must be positive. Only read if `_retry` is true. (Default is 1.)
 //   - `?_retry_after=` The number of seconds, multiplied by the number of attempts made, to wait before retrying. Zero disables retries. Only read if `_retry` is true. (Default is 10.)
 //   - `?_with_stats=` Boolean flag indicating whether stats should be logged. Default is true.
-//   - `?_stats_interval=` The number of seconds between stats logging events. Default is 60.
+//   - `?_stats_interval=` The number of seconds between stats logging events. Must be positive. Default is 60.
 //   - `?_stats_level=` The (log/slog) level at which stats are logged: DEBUG, INFO, WARN or ERROR. Default is INFO.
 //
 // These parameters will be used to wrap and perform additional checks when iterating through documents using 'it'.
@@ -128,6 +128,9 @@ func NewConcurrentIterator(ctx context.Context, iterator_uri string, it Iterator
 			}
 
 			max_attempts = v
+			if max_attempts <= 0 {
+				return nil, fmt.Errorf("_max_retries must be positive")
+			}
 		}
 
 		if q.Has("_retry_after") {
@@ -218,6 +221,10 @@ func NewConcurrentIterator(ctx context.Context, iterator_uri string, it Iterator
 
 		if err != nil {
 			return nil, fmt.Errorf("Failed to parse '_stats_interval' parameter, %w", err)
+		}
+
+		if v <= 0 {
+			return nil, fmt.Errorf("_stats_interval must be positive")
 		}
 
 		i.stats_interval = time.Duration(v) * time.Second

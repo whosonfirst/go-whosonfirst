@@ -7,7 +7,7 @@
 </h2>
 
 <div id="map-wrapper">
-    <img src="{{ .URIs.SVG }}/{{ .RequestId }}" id="map-svg" loading="lazy" />
+    <img src="{{ .URIForRequest .URIs.SVG }}" id="map-svg" loading="lazy" />
     <div id="map" data-wof-id="{{ .Id }}" data-wof-alt-source="{{ .URIArgs.AltGeom.Source }}" data-wof-alt-function="{{ .URIArgs.AltGeom.Function }}" {{if (IsAvailable "Extra" .URIArgs.AltGeom) }}data-wof-alt-extra="{{ .URIArgs.AltGeom.Extra }}"{{ end }}></div>
 </div>
 
@@ -31,7 +31,7 @@
     <div id="whosonfirst-record-other">
 	<h3>Other</h3>
 	<ul>
-	    <li><a href="{{ .URIs.GeoJSON }}{{ .RequestId }}">Raw data (GeoJSON)</a></li>
+	    <li><a href="{{ .URIForRequest .URIs.GeoJSON }}">Raw data (GeoJSON)</a></li>
 	    <li><a href="{{ .GitHubURL }}" target="github">View on GitHub</a></li>
 	</ul>
 	

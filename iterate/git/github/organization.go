@@ -227,7 +227,7 @@ func (it *OrganizationIterator) Iterate(ctx context.Context, uris ...string) ite
 			for k, v_list := range it.query {
 
 				for _, v := range v_list {
-					iter_q.Set(k, v)
+					iter_q.Add(k, v)
 				}
 			}
 

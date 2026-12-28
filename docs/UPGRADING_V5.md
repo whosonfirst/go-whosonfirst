@@ -1,5 +1,7 @@
 # Upgrading from v4 to v5
 
+_Note: This document was originally written by machines. It has been reviewed and approved by humans._
+
 This document describes how to move code from `github.com/whosonfirst/go-whosonfirst/v4` to `github.com/whosonfirst/go-whosonfirst/v5`.
 
 The principal API changes in v5 are:

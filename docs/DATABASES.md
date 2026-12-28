@@ -1,5 +1,7 @@
 # database
 
+_Note: This document was originally written by machines. It has been reviewed and approved by humans._
+
 Packages and tools for indexing Who's On First records in SQL and OpenSearch databases.
 
 | Package | Description |
@@ -71,7 +73,7 @@ SQLite is the most used and tested engine. Support for MySQL and PostgreSQL shou
 | MySQL | There is no `rtree` table, so `-rtree`, `-spatial-tables` and `-all` are not supported. |
 | PostgreSQL | There are no `rtree` or `search` tables, so `-rtree`, `-search`, `-spelunker-tables` and `-all` are not supported. `-spatial-tables` uses the `geometries` table, which requires PostGIS, instead of `rtree`. |
 
-MySQL `geojson` tables created by earlier releases have an `alt` column and lack the `source`, `is_alt` and `alt_label` columns, so records can not be indexed in to them. Existing tables are not migrated: drop them and index your data again.
+MySQL `geojson` tables created by earlier releases (prior to `v5`) have an `alt` column and lack the `source`, `is_alt` and `alt_label` columns, so records can not be indexed in to them. Existing tables are not migrated: drop them and index your data again.
 
 ### Creating and pruning tables
 
@@ -157,17 +159,6 @@ These tools are configured with flags rather than a client URI: `-opensearch-end
 | --- | --- |
 | [`spatial/database`](../spatial/database/), [`spatial/sqlite`](../spatial/sqlite/), [`spatial/pmtiles`](../spatial/pmtiles/) | Spatial databases for point-in-polygon and intersects queries: an in-memory R-tree, SQLite, or PMTiles on demand. |
 | [`wof iter-writer`](../wof/iterwriter/) with a `parquet://` writer | Export records to Parquet files. |
-
-## History
-
-These packages merge code from, and supersede, the following:
-
-* [whosonfirst/go-whosonfirst-database](https://github.com/whosonfirst/go-whosonfirst-database)
-* [whosonfirst/go-whosonfirst-database-sql](https://github.com/whosonfirst/go-whosonfirst-database-sql)
-* [whosonfirst/go-whosonfirst-database-sqlite](https://github.com/whosonfirst/go-whosonfirst-database-sqlite)
-* [whosonfirst/go-whosonfirst-mysql](https://github.com/whosonfirst/go-whosonfirst-mysql)
-* [whosonfirst/go-whosonfirst-opensearch](https://github.com/whosonfirst/go-whosonfirst-opensearch)
-* [whosonfirst/go-whosonfirst-elasticsearch](https://github.com/whosonfirst/go-whosonfirst-elasticsearch)
 
 ## See also
 

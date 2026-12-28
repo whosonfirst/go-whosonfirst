@@ -1,5 +1,7 @@
 # Spelunker
 
+_Note: This document was originally written by machines. It has been reviewed and approved by humans._
+
 The Spelunker is a web application, and a common Go interface, for querying (or "spelunking") an index of Who's On First data.
 
 ![](../spelunker/docs/images/wof-spelunker-montreal.png)
@@ -477,8 +479,3 @@ func main() {
 }
 ```
 
-## Motivation
-
-This is a refactoring of the [whosonfirst-www-spelunker](https://github.com/whosonfirst/whosonfirst-www-spelunker), [go-whosonfirst-browser](https://github.com/whosonfirst/go-whosonfirst-browser) and [go-whosonfirst-spelunker](https://github.com/whosonfirst?q=go-whosonfirst-spelunker&type=all&language=&sort=) packages.
-
-Specifically, the first (`whosonfirst-www-spelunker`) is written in Python and has a sufficiently complex set of requirements that spinning up a new instance was difficult. By rewriting it in Go the hope is to eliminate, or at least minimize, these external requirements and to make it easier to deploy the Spelunker to "serverless" environments like AWS Lambda or Function URLs. The second (`go-whosonfirst-browser`) developed a sufficiently large and complex code base that starting from scratch, and copying and adapting existing functionality, seemed easier than trying to refactor everything.

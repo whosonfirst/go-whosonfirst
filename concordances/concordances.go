@@ -3,7 +3,6 @@ package concordances
 import (
 	"context"
 	"fmt"
-	"io"
 	"sort"
 	"sync"
 
@@ -30,9 +29,7 @@ func ListKeys(ctx context.Context, iterator_uri string, iterator_sources ...stri
 			return nil, err
 		}
 
-		defer rec.Body.Close()
-
-		body, err := io.ReadAll(rec.Body)
+		body, err := rec.ReadAllAndClose()
 
 		if err != nil {
 			return nil, fmt.Errorf("Failed to read %s, %w", rec.Path, err)

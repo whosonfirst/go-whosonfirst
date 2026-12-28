@@ -1,5 +1,7 @@
 # Iterating
 
+_Note: This document was originally written by machines. It has been reviewed and approved by humans._
+
 The [iterate](../iterate) package reads collections of Who's On First records from directories, files, Git repositories, databases and other sources. You choose a source with a URI and read its records with a Go [iterator](https://pkg.go.dev/iter).
 
 * [Example](#example)

@@ -1,5 +1,7 @@
 # Concepts
 
+_Note: This document was originally written by machines. It has been reviewed and approved by humans._
+
 Most programs in this module move Who's On First (WOF) records from one place to another. Four abstractions do that work:
 
 | Concept | Question it answers | Interface | Defined in |

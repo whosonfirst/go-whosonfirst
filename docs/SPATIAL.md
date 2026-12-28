@@ -1,5 +1,7 @@
 # Spatial
 
+_Note: This document was originally written by machines. It has been reviewed and approved by humans._
+
 Packages and tools for spatial queries over Who's On First data: point-in-polygon, intersects and hierarchy resolution. Indexing, storage, querying and serving are separate, so the same code works with different databases.
 
 For the concepts shared with the rest of this module, including [standard places results](CONCEPTS.md#standard-places-results) (SPR), see [CONCEPTS.md](CONCEPTS.md).

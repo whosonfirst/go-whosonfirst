@@ -2,7 +2,13 @@
 
 ## wof rebuild-hierarchy
 
-Rebuild the wof:hierarchy property one or more Who's On First records.
+Rebuild the `wof:hierarchy` property of one or more records from the hierarchies of their parents, read using `-parent-reader-uri`.
+
+**Nothing is saved by default**: set `-writer-uri` to keep the changes. Alternate geometries are skipped, as are records with a negative `wof:parent_id` unless `-parent-id` is set.
+
+With `-assign-parent` and a single `-parent-id`, `wof:parent_id` (and `wof:country`, if the parent has one) are updated too.
+
+If `-reader-uri` is set the arguments are IDs or URIs of records, read with that reader instead of the iterator. See [Change a record's parent and hierarchy](../../../docs/cookbook/cli/reparent-record.md), including how to open a pull request with `-writer-uri wof-pr://`.
 
 ```
 $> ./bin/wof rebuild-hierarchy -h
@@ -10,18 +16,28 @@ Rebuild the wof:hierarchy property one or more Who's On First records.
 Usage:
 	./bin/wof [options] path(N) path(N)
 Valid options are:
+  -assign-parent
+    	Also set wof:parent_id, and wof:country if the parent has one, from the single -parent-id flag.
   -exporter-uri string
     	A valid whosonfirst/go-whosonfirst-export/v3.Exporter URI. (default "whosonfirst://")
+  -gh-access-token-uri string
+    	A gocloud.dev/runtimevar URI (or the path to a file) containing a GitHub API access token. Required if a writer URI is "wof-pr://".
+  -gh-fork
+    	Create any fork needed by "wof-pr://" without asking. Otherwise you are asked first.
+  -gh-pr-owner string
+    	A GitHub organization whose fork "wof-pr://" pull requests are made from. If empty, branches are created in the target repository, or in your own fork if you don't have push access.
   -iterator-uri string
     	A valid whosonfirst/go-whosonfirst-iterate/v3.Iterator URI. (default "repo://")
   -parent-id value
     	One or more explicit parent IDs to use for deriving hierarchies. The default is to use each record's wof:parent_id value.
   -parent-reader-uri string
     	A valid whosonfirst/go-reader/v2.Reader URI. (default "https://data.whosonfirst.org")
+  -reader-uri string
+    	An optional whosonfirst/go-reader URI. If set, records are named by ID or URI and read with this instead of -iterator-uri. "wof-findingaid://" reads from whosonfirst-data.
   -verbose
     	Enable verbose (debug) logging
   -writer-uri string
-    	A valid whosonfirst/go-writer/v3.Writer URI. (default "null://")
+    	A valid whosonfirst/go-writer/v3.Writer URI. "wof-pr://" opens a pull request. (default "null://")
 ```	
 
 ### Examples
@@ -29,9 +45,9 @@ Valid options are:
 For example:
 
 ```
-$> /bin/wof rebuild-hierarchy \
+$> ./bin/wof rebuild-hierarchy \
 	-verbose \
-	-iterator-uri file:/// \	
+	-iterator-uri file:// \
 	-parent-reader-uri https://static.sfomuseum.org \
 	-parent-id 102527513 \
 	-writer-uri repo:///usr/local/data/sfomuseum-data-publicart \

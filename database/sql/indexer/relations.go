@@ -11,28 +11,29 @@ import (
 	database_sql "github.com/sfomuseum/go-database/sql"
 	"github.com/tidwall/gjson"
 	"github.com/whosonfirst/go-reader/v2"
-	wof_tables "github.com/whosonfirst/go-whosonfirst/v4/database/sql/tables"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/geometry"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	wof_tables "github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/geometry"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // LoadRecordFuncOptions is a struct to define options when loading Who's On First feature records.
 type LoadRecordFuncOptions struct {
 	// StrictAltFiles is a boolean flag indicating whether the failure to load or parse an alternate geometry file should trigger a critical error.
+	// It is not currently used by LoadRecordFunc, which treats every failure as an error.
 	StrictAltFiles bool
 }
 
-// IndexRelationsFuncOptions
+// IndexRelationsFuncOptions defines options for [IndexRelationsFuncWithOptions].
 type IndexRelationsFuncOptions struct {
 	// Reader is a valid `whosonfirst/go-reader` instance used to load Who's On First feature data
 	Reader reader.Reader
-	// Strict is a boolean flag indicating whether the failure to load or parse feature record should trigger a critical error.
+	// Strict is a boolean flag indicating whether the failure to open a related feature record should trigger an error.
 	Strict bool
 }
 
-// LoadRecordFunc returns a `go-whosonfirst-sql/indexer/IndexerLoadRecordFunc` callback
-// function that will ensure the the record being processed is a valid Who's On First GeoJSON Feature record.
+// LoadRecordFunc returns an [IndexerLoadRecordFunc] callback function that reads the record and ensures that it
+// has a `wof:id` and a geometry. It returns the record body as a []byte, or nil if the context is done.
 func LoadRecordFunc(opts *LoadRecordFuncOptions) IndexerLoadRecordFunc {
 
 	cb := func(ctx context.Context, path string, r io.ReadSeeker, args ...any) (any, error) {
@@ -69,8 +70,9 @@ func LoadRecordFunc(opts *LoadRecordFuncOptions) IndexerLoadRecordFunc {
 	return cb
 }
 
-// IndexRelationsFunc returns a `go-whosonfirst-sql/indexer/IndexerPostIndexFunc` callback
-// function used to index relations for a WOF record after that record has been successfully indexed.
+// IndexRelationsFunc returns an [IndexerPostIndexFunc] callback function used to index relations for a WOF
+// record after that record has been successfully indexed. Related records are read using 'r' and failures to
+// open them are ignored.
 func IndexRelationsFunc(r reader.Reader) IndexerPostIndexFunc {
 
 	opts := &IndexRelationsFuncOptions{}
@@ -79,9 +81,10 @@ func IndexRelationsFunc(r reader.Reader) IndexerPostIndexFunc {
 	return IndexRelationsFuncWithOptions(opts)
 }
 
-// IndexRelationsFuncWithOptions returns a `go-whosonfirst-sql/indexer/IndexerPostIndexFunc` callback
-// function used to index relations for a WOF record after that record has been successfully indexed, but with custom
-// `IndexRelationsFuncOptions` options defined in 'opts'.
+// IndexRelationsFuncWithOptions returns an [IndexerPostIndexFunc] callback function used to index relations for a
+// WOF record after that record has been successfully indexed, configured by 'opts'. The relations are the IDs in
+// `wof:belongsto`, `wof:involves` and `wof:depicts`; any not already in the geojson table (which is created if
+// necessary) are read and indexed in the supplied tables. Each ID is only considered once per callback.
 func IndexRelationsFuncWithOptions(opts *IndexRelationsFuncOptions) IndexerPostIndexFunc {
 
 	seen := new(sync.Map)
@@ -140,7 +143,13 @@ func IndexRelationsFuncWithOptions(opts *IndexRelationsFuncOptions) IndexerPostI
 
 			seen.Store(id, true)
 
-			sql := fmt.Sprintf("SELECT COUNT(id) FROM %s WHERE id=?", geojson_t.Name())
+			placeholder := "?"
+
+			if database_sql.Driver(db) == database_sql.POSTGRES_DRIVER {
+				placeholder = "$1"
+			}
+
+			sql := fmt.Sprintf("SELECT COUNT(id) FROM %s WHERE id=%s", geojson_t.Name(), placeholder)
 			row := db.QueryRow(sql, id)
 
 			var count int

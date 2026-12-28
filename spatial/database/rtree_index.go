@@ -1,27 +1,33 @@
 package database
 
-// Implement the whosonfirst/go-whosonfirst/v4/spatial.SpatialIndex interface.
+// Implement the whosonfirst/go-whosonfirst/v5/spatial.SpatialIndex interface.
 
 import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/dhconnelly/rtreego"
 	"github.com/paulmach/orb"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/geometry"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/geometry"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
+// Disconnect does nothing and returns nil.
 func (r *RTreeSpatialDatabase) Disconnect(ctx context.Context) error {
 	return nil
 }
 
+// IndexFeature caches the SPR and geometry of a Who's On First feature and adds the bounding box of each polygon ring
+// (or of the geometry, for other types) to the R-tree. Alternate geometries are skipped, returning nil, unless
+// "index_alt_files" is enabled, in which case an alt label is required. Bounding box errors are returned only in strict mode;
+// otherwise they are logged, the remaining bounding boxes are skipped and nil is returned.
 func (r *RTreeSpatialDatabase) IndexFeature(ctx context.Context, body []byte) error {
 
 	is_alt := alt.IsAlt(body)
@@ -34,6 +40,10 @@ func (r *RTreeSpatialDatabase) IndexFeature(ctx context.Context, body []byte) er
 	if is_alt && alt_label == "" {
 		return fmt.Errorf("Invalid alt label")
 	}
+
+	// Held for the whole feature so that RemoveFeature never sees it partially indexed
+	r.mu.Lock()
+	defer r.mu.Unlock()
 
 	err := r.setCache(ctx, body)
 
@@ -124,65 +134,77 @@ func (r *RTreeSpatialDatabase) IndexFeature(ctx context.Context, body []byte) er
 			AltLabel:  alt_label,
 		}
 
-		r.mu.Lock()
 		r.rtree.Insert(sp)
-
-		r.mu.Unlock()
+		r.entries[str_id] = append(r.entries[str_id], sp)
 	}
 
 	return nil
 }
 
-/*
-
-TO DO: figure out suitable comparitor
-
-/ DeleteWithComparator removes an object from the tree using a custom
-// comparator for evaluating equalness. This is useful when you want to remove
-// an object from a tree but don't have a pointer to the original object
-// anymore.
-func (tree *Rtree) DeleteWithComparator(obj Spatial, cmp Comparator) bool {
-	n := tree.findLeaf(tree.root, obj, cmp)
-
-// Comparator compares two spatials and returns whether they are equal.
-type Comparator func(obj1, obj2 Spatial) (equal bool)
-
-func defaultComparator(obj1, obj2 Spatial) bool {
-	return obj1 == obj2
-}
-
-*/
-
+// RemoveFeature removes R-tree entries, and their cached data, for id. A feature ID ("101") removes every entry for that
+// feature, including alternate geometries; a spatial ID ("101#alt-label" or "101#alt-label:0") removes only the matching
+// entries. It returns an error if none were removed.
 func (r *RTreeSpatialDatabase) RemoveFeature(ctx context.Context, id string) error {
 
-	obj := &RTreeSpatialIndex{
-		Rect: nil,
-		Id:   id,
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	feature_id, _, _ := strings.Cut(id, "#")
+
+	keep := make([]*RTreeSpatialIndex, 0)
+	removed := make([]*RTreeSpatialIndex, 0)
+
+	for _, sp := range r.entries[feature_id] {
+
+		if id != feature_id && sp.Id != id && !strings.HasPrefix(sp.Id, id+":") {
+			keep = append(keep, sp)
+			continue
+		}
+
+		// Delete needs the original entry: it uses its bounds to find the leaf
+		if !r.rtree.Delete(sp) {
+			return fmt.Errorf("Failed to remove %s from rtree", sp.Id)
+		}
+
+		removed = append(removed, sp)
 	}
 
-	comparator := func(obj1, obj2 rtreego.Spatial) bool {
-
-		// 2021/10/12 11:17:11 COMPARE 1: '101737491#:0' 2: '101737491'
-		// log.Printf("COMPARE 1: '%v' 2: '%v'\n", obj1.(*RTreeSpatialIndex).Id, obj2.(*RTreeSpatialIndex).Id)
-
-		obj1_id := obj1.(*RTreeSpatialIndex).Id
-		obj2_id := obj2.(*RTreeSpatialIndex).Id
-
-		return strings.HasPrefix(obj1_id, obj2_id)
-	}
-
-	ok := r.rtree.DeleteWithComparator(obj, comparator)
-
-	if !ok {
+	if len(removed) == 0 {
 		return fmt.Errorf("Failed to remove %s from rtree", id)
 	}
 
+	// Cache items are shared by all the entries with the same alt label
+	for _, sp := range removed {
+
+		in_use := slices.ContainsFunc(keep, func(k *RTreeSpatialIndex) bool {
+			return k.AltLabel == sp.AltLabel
+		})
+
+		if !in_use {
+			r.gocache.Delete(fmt.Sprintf("%s:%s", sp.FeatureId, sp.AltLabel))
+		}
+	}
+
+	if len(keep) == 0 {
+		delete(r.entries, feature_id)
+	} else {
+		r.entries[feature_id] = keep
+	}
+
 	return nil
 }
 
+// setCache derives the SPR and geometry of the feature in body and caches them, without expiration.
 func (r *RTreeSpatialDatabase) setCache(ctx context.Context, body []byte) error {
 
-	s, err := spr.WhosOnFirstSPR(body)
+	var err error
+	var s spr.StandardPlacesResult
+
+	if alt.IsAlt(body) {
+		s, err = spr.WhosOnFirstAltSPR(body)
+	} else {
+		s, err = spr.WhosOnFirstSPR(body)
+	}
 
 	if err != nil {
 		return err
@@ -217,6 +239,7 @@ func (r *RTreeSpatialDatabase) setCache(ctx context.Context, body []byte) error 
 	return nil
 }
 
+// retrieveCache returns the cache item for the feature ID and alt label of sp, or an error if there is none.
 func (r *RTreeSpatialDatabase) retrieveCache(ctx context.Context, sp *RTreeSpatialIndex) (*RTreeCache, error) {
 
 	cache_key := fmt.Sprintf("%s:%s", sp.FeatureId, sp.AltLabel)

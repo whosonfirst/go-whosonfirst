@@ -1,11 +1,13 @@
 package request
 
 import (
-	wof_spatial "github.com/whosonfirst/go-whosonfirst/v4/spatial"
-	wof_filter "github.com/whosonfirst/go-whosonfirst/v4/spatial/filter"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/grpc/spatial"
+	wof_spatial "github.com/whosonfirst/go-whosonfirst/v5/spatial"
+	wof_filter "github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc/spatial"
 )
 
+// SPRFilterFromPointInPolygonRequest creates a spatial.Filter from the placetype, existential flag, geometry and date
+// properties of the request. It returns an error if any of them cannot be parsed in to a flag.
 func SPRFilterFromPointInPolygonRequest(req *spatial.PointInPolygonRequest) (wof_spatial.Filter, error) {
 
 	is_current := protobufExistentalFlagsToExistentialIntFlags(req.IsCurrent)
@@ -14,6 +16,13 @@ func SPRFilterFromPointInPolygonRequest(req *spatial.PointInPolygonRequest) (wof
 	is_superseded := protobufExistentalFlagsToExistentialIntFlags(req.IsSuperseded)
 	is_superseding := protobufExistentalFlagsToExistentialIntFlags(req.IsSuperseding)
 
+	var geometries []string
+
+	// An unset string field must not become a (non-empty) list containing ""
+	if req.Geometries != "" {
+		geometries = []string{req.Geometries}
+	}
+
 	inputs := &wof_filter.SPRInputs{
 		Placetypes:          req.Placetypes,
 		IsCurrent:           is_current,
@@ -21,7 +30,7 @@ func SPRFilterFromPointInPolygonRequest(req *spatial.PointInPolygonRequest) (wof
 		IsDeprecated:        is_deprecated,
 		IsSuperseded:        is_superseded,
 		IsSuperseding:       is_superseding,
-		Geometries:          []string{req.Geometries},
+		Geometries:          geometries,
 		AlternateGeometries: req.AlternateGeometries,
 		InceptionDate:       req.InceptionDate,
 		CessationDate:       req.CessationDate,

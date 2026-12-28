@@ -5,16 +5,16 @@ import (
 	"fmt"
 	"time"
 
-	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
-// CessateRecord will assign the relevant properties to make 'old_body' as cessated (ceased) using the current time.
+// CessateRecord will assign the relevant properties to mark 'old_body' as cessated (ceased) using the current time.
 func CessateRecord(ctx context.Context, ex Exporter, old_body []byte) ([]byte, error) {
 	t := time.Now()
 	return CessateRecordWithTime(ctx, ex, t, old_body)
 }
 
-// CessateRecordWithTime will assign the relevant properties to make 'old_body' as cessated (ceased) using the time defined by 't'.
+// CessateRecordWithTime will assign the relevant properties to mark 'old_body' as cessated (ceased) using the time defined by 't'.
 func CessateRecordWithTime(ctx context.Context, ex Exporter, t time.Time, old_body []byte) ([]byte, error) {
 
 	to_update := map[string]any{
@@ -28,7 +28,7 @@ func CessateRecordWithTime(ctx context.Context, ex Exporter, t time.Time, old_bo
 		return nil, fmt.Errorf("Failed to assign properties, %w", err)
 	}
 
-	_, new_body, err = ex.Export(ctx, new_body)
+	_, new_body, err = ExportEdited(ctx, ex, old_body, new_body)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to export body, %w", err)

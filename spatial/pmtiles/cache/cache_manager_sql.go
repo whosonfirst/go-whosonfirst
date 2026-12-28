@@ -13,23 +13,21 @@ import (
 )
 
 func init() {
-
-	ctx := context.Background()
-	err := RegisterCacheManager(ctx, "sql", NewSQLCacheManager)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterCacheManager(context.Background(), "sql", NewSQLCacheManager)
 }
 
+// SQLFeaturesTable is the database_sql.Table used to store cached features.
 type SQLFeaturesTable struct {
+	// Table is embedded to satisfy the interface; it is never set.
 	database_sql.Table
 }
 
+// Name returns the name of the table ("features").
 func (t *SQLFeaturesTable) Name() string {
 	return "features"
 }
 
+// Schema returns the CREATE TABLE statement for SQLite databases and an error for any other driver.
 func (t *SQLFeaturesTable) Schema(db *sql.DB) (string, error) {
 	switch database_sql.Driver(db) {
 	case database_sql.SQLITE_DRIVER:
@@ -39,24 +37,34 @@ func (t *SQLFeaturesTable) Schema(db *sql.DB) (string, error) {
 	}
 }
 
+// InitializeTable creates the table in db if it does not already exist.
 func (t *SQLFeaturesTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord does nothing and returns nil.
 func (t *SQLFeaturesTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return nil
 }
 
+// SQLCacheManager is a CacheManager that stores features in a SQL database.
 type SQLCacheManager struct {
+	// feature_collection is the database connection holding the "features" table.
 	feature_collection *sql.DB
-	is_tmp             bool
-	tmp_path           string
+	// is_tmp is true if the database is a temporary file.
+	is_tmp bool
+	// tmp_path is the path of the temporary database file, if any.
+	tmp_path string
 }
 
+// SQLCacheManagerOptions defines options for a SQLCacheManager. It is not currently used.
 type SQLCacheManagerOptions struct {
+	// FeatureCollection is the database connection used to store features.
 	FeatureCollection *sql.DB
 }
 
+// NewSQLCacheManager returns a new SQLCacheManager for a URI of the form "sql://{driver}?dsn={dsn}". If the DSN
+// contains "{tmp}" it is replaced with a temporary file which is removed when the manager is closed.
 func NewSQLCacheManager(ctx context.Context, uri string) (CacheManager, error) {
 
 	u, err := url.Parse(uri)
@@ -128,6 +136,7 @@ func NewSQLCacheManager(ctx context.Context, uri string) (CacheManager, error) {
 	return m, nil
 }
 
+// CacheFeature stores (inserting or replacing) the feature in the "features" table and returns the resulting FeatureCache.
 func (m *SQLCacheManager) CacheFeature(ctx context.Context, body []byte) (*FeatureCache, error) {
 
 	if m.feature_collection == nil {
@@ -152,6 +161,8 @@ func (m *SQLCacheManager) CacheFeature(ctx context.Context, body []byte) (*Featu
 	return fc, nil
 }
 
+// GetFeatureCache retrieves the feature with the given ID from the "features" table, returning an error if it is not found.
+// The Created property of the returned FeatureCache is not set.
 func (m *SQLCacheManager) GetFeatureCache(ctx context.Context, id string) (*FeatureCache, error) {
 
 	status := "MISS"
@@ -191,6 +202,7 @@ func (m *SQLCacheManager) GetFeatureCache(ctx context.Context, id string) (*Feat
 	return &fc, nil
 }
 
+// Close closes the database connection and removes the temporary database file, if one was created. It always returns nil.
 func (m *SQLCacheManager) Close() error {
 
 	if m.feature_collection != nil {

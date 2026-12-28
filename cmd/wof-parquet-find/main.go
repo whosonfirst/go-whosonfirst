@@ -4,13 +4,13 @@ package main
 // "Appalachian National Scenic Trail"
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"flag"
 	"fmt"
 	"log"
 	"os"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/parquet"
+	"github.com/whosonfirst/go-whosonfirst/v5/parquet"
 )
 
 func main() {
@@ -42,11 +42,11 @@ func main() {
 		log.Fatalf("Failed to cast record as GeoJSON, %v", err)
 	}
 
-	enc := json.NewEncoder(os.Stdout)
-	err = enc.Encode(f)
+	err = json.MarshalWrite(os.Stdout, f, json.Deterministic(true))
+	os.Stdout.WriteString("\n")
 
 	if err != nil {
-		log.Fatalf("Failed to JSON-encode record, %w", err)
+		log.Fatalf("Failed to JSON-encode record, %v", err)
 	}
 
 }

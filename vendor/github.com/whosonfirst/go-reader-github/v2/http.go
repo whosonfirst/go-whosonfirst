@@ -25,13 +25,7 @@ type GitHubReader struct {
 }
 
 func init() {
-
-	ctx := context.Background()
-	err := wof_reader.RegisterReader(ctx, "github", NewGitHubReader)
-
-	if err != nil {
-		panic(err)
-	}
+	wof_reader.MustRegisterReader(context.Background(), "github", NewGitHubReader)
 }
 
 func NewGitHubReader(ctx context.Context, uri string) (wof_reader.Reader, error) {

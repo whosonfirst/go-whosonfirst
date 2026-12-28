@@ -1,10 +1,10 @@
-//go:build !no_iterateor_org
+//go:build !no_iterator_org
 
 package emit
 
-// Experimental: Moving specific imports in to build tags so people to build trimmed-down
+// Experimental: Moving specific imports in to build tags so people can build trimmed-down
 // binaries if they want to
 
 import (
-	_ "github.com/whosonfirst/go-whosonfirst/v4/iterate/git/github"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/git/github"
 )

@@ -8,13 +8,15 @@ import (
 	"strconv"
 
 	"github.com/sfomuseum/go-csvdict/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
 )
 
+// CentroidCommand is the wof.Command that emits the centroid of records as CSV.
 type CentroidCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by CentroidCommand.
 	wof.Command
 }
 
@@ -23,11 +25,13 @@ func init() {
 	wof.RegisterCommand(ctx, "centroid", NewCentroidCommand)
 }
 
+// NewCentroidCommand returns a new CentroidCommand; 'cmd' is ignored.
 func NewCentroidCommand(ctx context.Context, cmd string) (wof.Command, error) {
 	c := &CentroidCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and writes a CSV row (uri, source, latitude, longitude) to STDOUT for each record named by the remaining arguments.
 func (c *CentroidCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

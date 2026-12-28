@@ -7,17 +7,21 @@ import (
 
 	"github.com/paulmach/orb/encoding/wkt"
 	database_sql "github.com/sfomuseum/go-database/sql"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/geometry"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/geometry"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
+// GEOMETRIES_TABLE_NAME is the name of the geometries table.
 const GEOMETRIES_TABLE_NAME string = "geometries"
 
+// GeometriesTableOptions configures a GeometriesTable.
 type GeometriesTableOptions struct {
+	// IndexAltFiles enables indexing of alt geometry files.
 	IndexAltFiles bool
 }
 
+// DefaultGeometriesTableOptions returns options that do not index alt files.
 func DefaultGeometriesTableOptions() (*GeometriesTableOptions, error) {
 
 	opts := GeometriesTableOptions{
@@ -27,19 +31,29 @@ func DefaultGeometriesTableOptions() (*GeometriesTableOptions, error) {
 	return &opts, nil
 }
 
+// GeometriesTable stores the geometries of Who's On First records as spatial (SpatiaLite or PostGIS) geometry columns.
 type GeometriesTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
-	name    string
+	// name is the table name.
+	name string
+	// options controls which records are indexed.
 	options *GeometriesTableOptions
 }
 
+// GeometriesRow describes a row in the geometries table.
 type GeometriesRow struct {
-	Id           int64
-	Body         string
+	// Id is the Who's On First ID of the record.
+	Id int64
+	// Body is the geometry of the record.
+	Body string
+	// LastModified is the Unix timestamp when the record was last modified.
 	LastModified int64
 }
 
+// NewGeometriesTable returns a new geometries table with default options without touching any database.
 func NewGeometriesTable(ctx context.Context) (database_sql.Table, error) {
 
 	opts, err := DefaultGeometriesTableOptions()
@@ -51,6 +65,7 @@ func NewGeometriesTable(ctx context.Context) (database_sql.Table, error) {
 	return NewGeometriesTableWithOptions(ctx, opts)
 }
 
+// NewGeometriesTableWithOptions returns a new geometries table configured by opts without touching any database.
 func NewGeometriesTableWithOptions(ctx context.Context, opts *GeometriesTableOptions) (database_sql.Table, error) {
 
 	t := GeometriesTable{
@@ -61,6 +76,7 @@ func NewGeometriesTableWithOptions(ctx context.Context, opts *GeometriesTableOpt
 	return &t, nil
 }
 
+// NewGeometriesTableWithDatabase returns a new geometries table with default options and creates it in db if necessary.
 func NewGeometriesTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	opts, err := DefaultGeometriesTableOptions()
@@ -72,6 +88,7 @@ func NewGeometriesTableWithDatabase(ctx context.Context, db *sql.DB) (database_s
 	return NewGeometriesTableWithDatabaseAndOptions(ctx, db, opts)
 }
 
+// NewGeometriesTableWithDatabaseAndOptions returns a new geometries table configured by opts and creates it in db if necessary.
 func NewGeometriesTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, opts *GeometriesTableOptions) (database_sql.Table, error) {
 
 	t, err := NewGeometriesTableWithOptions(ctx, opts)
@@ -89,10 +106,12 @@ func NewGeometriesTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, o
 	return t, nil
 }
 
+// Name returns the name of the geometries table.
 func (t *GeometriesTable) Name() string {
 	return t.name
 }
 
+// Schema returns the geometries table schema for the driver of db.
 func (t *GeometriesTable) Schema(db *sql.DB) (string, error) {
 
 	// really this should probably be the SPR table + geom but
@@ -108,15 +127,18 @@ func (t *GeometriesTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, GEOMETRIES_TABLE_NAME)
 }
 
+// InitializeTable creates the geometries table in db if it does not already exist.
 func (t *GeometriesTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *GeometriesTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature inserts or replaces the row for the geometry of record f, keyed by ID and alt label. Alt files are skipped unless IndexAltFiles is set.
 func (t *GeometriesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	is_alt := alt.IsAlt(f)
@@ -165,6 +187,14 @@ func (t *GeometriesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.
 			type = EXCLUDED.type,
 			geometry = EXCLUDED.geometry,
 			lastmodified = EXCLUDED.lastmodified`, t.Name(), str_wkt)
+
+	case database_sql.MYSQL_DRIVER:
+
+		insert_q = fmt.Sprintf(`REPLACE INTO %s (
+			id, is_alt, alt_label, type, geometry, lastmodified
+		) VALUES (
+			?, ?, ?, ?, ST_GeomFromText('%s', 4326), ?
+		)`, t.Name(), str_wkt)
 
 	default:
 

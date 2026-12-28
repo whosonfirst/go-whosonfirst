@@ -3,16 +3,19 @@ package api
 import (
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/slog"
 	"github.com/sfomuseum/go-geojsonld"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
-	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
+	wof_http "github.com/whosonfirst/go-whosonfirst/v5/http"
 )
 
+// GeoJSONLDHandlerOptions defines configuration options for GeoJSONLDHandler.
 type GeoJSONLDHandlerOptions struct {
+	// Provider is used to retrieve Who's On First records.
 	Provider derivatives.Provider
 }
 
+// GeoJSONLDHandler returns an http.Handler that serves the requested Who's On First record as GeoJSON-LD.
 func GeoJSONLDHandler(opts *GeoJSONLDHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

@@ -2,8 +2,9 @@ package application
 
 import (
 	"bufio"
+	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log/slog"
@@ -13,43 +14,51 @@ import (
 
 	"github.com/sfomuseum/go-timings"
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 )
 
-// SpatialApplication a bunch of different operations related to indexing and querying spatial
-// data in to a single "container" struct with pointers to underlying instances (like a SpatialDatabase)
-// as well as a handful of methods for automating common operations (like indexing records). To be
+// SpatialApplication bundles a SpatialDatabase, a properties reader and timing monitor in to a single
+// "container" struct, along with methods for automating common operations (like indexing records). To be
 // honest, I am kind of ambivalent about this but it is handy for creating spatial "applications"
 // (like point-in-polygon operations) when the underlying spatial database is an in-memory RTree and
 // everything needs to be indexed before the operation in question can occur. When you create a new
 // SpatialApplication instance (by calling `NewSpatialApplication`) here's what happens:
 //   - A new `database.SpatialDatabase` instance is created and made available as a public 'SpatialDatabase' property .
-//   - A new `reader.Reader` instance is created and made available a public 'PropertiesReader' property. This reader
+//   - A new `reader.Reader` instance is created and made available as a public 'PropertiesReader' property. This reader
 //     is intended for use by methods like `PropertiesResponseResultsWithStandardPlacesResults` which is what appends
-//     custom  properties to SPR responses (for example, in a point-in-polygon result set).
-//   - If custom placetypes are defined these will be loaded an appended to the default `whosonfirst/go-whosonfirst-placetype`
+//     custom  properties to SPR responses (for example, in a point-in-polygon result set). If no properties reader
+//     URI is defined the SpatialDatabase is used as the reader.
+//   - If custom placetypes are defined these will be loaded and appended to the default `whosonfirst/go-whosonfirst-placetype`
 //     specification. This can be useful if you are working with non-standard Who's On First style records that define
 //     their own placetypes.
 type SpatialApplication struct {
-	SpatialDatabase  database.SpatialDatabase
+	// SpatialDatabase is the database used to index and query records.
+	SpatialDatabase database.SpatialDatabase
+	// PropertiesReader is the reader used to retrieve record properties.
 	PropertiesReader reader.Reader
-	Timings          []*timings.SinceResponse
-	Monitor          timings.Monitor
-	mu               *sync.RWMutex
-	indexing         int64
-	indexed          int64
+	// Timings are the timing results received from Monitor.
+	Timings []*timings.SinceResponse
+	// Monitor records the duration of signalled operations.
+	Monitor timings.Monitor
+	// mu guards appends to Timings.
+	mu *sync.RWMutex
+	// indexing is the number of IndexDatabaseWithIterators calls in progress.
+	indexing atomic.Int64
+	// indexed is the count returned by Indexed. Nothing currently increments it.
+	indexed atomic.Int64
 }
 
 // SpatialApplicationOptions defines properties used to instantiate a new `SpatialApplication` instance.
 type SpatialApplicationOptions struct {
-	// A valid `whosonfirst/go-whosonfirst-spatial/database` URI.
+	// SpatialDatabaseURI is a valid `whosonfirst/go-whosonfirst-spatial/database` URI.
 	SpatialDatabaseURI string
-	// A valid `whosonfirst/go-reader` URI.
+	// PropertiesReaderURI is an optional `whosonfirst/go-reader` URI. If empty the spatial database is used; the
+	// value "{spatial-database-uri}" is replaced with SpatialDatabaseURI.
 	PropertiesReaderURI string
 	// EnableCustomPlacetypes signals that custom placetypes should be appended to the default placetype specification.
 	EnableCustomPlacetypes bool
-	// A JSON-encoded `whosonfirst/go-whosonfirst-placetypes.WOFPlacetypeSpecification` definition with custom placetypes.
+	// CustomPlacetypes is a JSON-encoded `whosonfirst/go-whosonfirst-placetypes.WOFPlacetypeSpecification` definition with custom placetypes.
 	CustomPlacetypes string
 }
 
@@ -156,6 +165,9 @@ func NewSpatialApplication(ctx context.Context, opts *SpatialApplicationOptions)
 
 		for scanner.Scan() {
 
+			// The scanner reuses its buffer so each goroutine needs its own copy
+			line := bytes.Clone(scanner.Bytes())
+
 			go func(body []byte) {
 
 				var tr *timings.SinceResponse
@@ -170,33 +182,40 @@ func NewSpatialApplication(ctx context.Context, opts *SpatialApplicationOptions)
 				sp.Timings = append(sp.Timings, tr)
 				sp.mu.Unlock()
 
-			}(scanner.Bytes())
+			}(line)
 		}
 	}()
 
 	return &sp, nil
 }
 
-// Close() will terminate an spatial database connections and stop any internal timing monitors.
+// Close disconnects the spatial database and stops the timing monitor. It always returns nil.
 func (p *SpatialApplication) Close(ctx context.Context) error {
 	p.SpatialDatabase.Disconnect(ctx)
 	p.Monitor.Stop(ctx)
 	return nil
 }
 
+// IndexDatabaseWithIterators indexes the application's spatial database using the iterator URIs and sources in "sources".
 func (p *SpatialApplication) IndexDatabaseWithIterators(ctx context.Context, sources map[string][]string) error {
+
+	p.indexing.Add(1)
+	defer p.indexing.Add(-1)
+
 	return database.IndexDatabaseWithIterators(ctx, p.SpatialDatabase, sources)
 }
 
+// IsIndexing returns true if the application's internal indexing counter is greater than zero.
 func (p *SpatialApplication) IsIndexing() bool {
 
-	if atomic.LoadInt64(&p.indexing) > 0 {
+	if p.indexing.Load() > 0 {
 		return true
 	}
 
 	return false
 }
 
+// Indexed returns the application's internal count of indexed records.
 func (p *SpatialApplication) Indexed() int64 {
-	return atomic.LoadInt64(&p.indexed)
+	return p.indexed.Load()
 }

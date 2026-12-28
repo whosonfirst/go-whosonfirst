@@ -3,76 +3,89 @@ package id
 import (
 	"context"
 	"fmt"
+	"sync"
 
-	_ "github.com/aaronland/go-uid-proxy"
-	_ "github.com/aaronland/go-uid-whosonfirst"
+	_ "github.com/aaronland/go-brooklynintegers-api/v2"
 
-	"github.com/aaronland/go-uid"
+	"github.com/sfomuseum/id"
 )
 
-func NewID() (int64, error) {
+// ID_PROVIDER is the context key used to supply a custom id.Provider[int64].
+const ID_PROVIDER string = "org.whosonfirst.id.provider"
 
-	ctx := context.Background()
+// default_provider creates, on first use, the shared "brooklynintegers://" provider.
+var default_provider = sync.OnceValues(func() (id.Provider[int64], error) {
+	return id.NewInt64Provider(context.Background(), "brooklynintegers://")
+})
+
+// NewId returns a new unique identifier from the `Provider` returned by NewProvider for 'ctx'.
+// It returns an error if no provider is available or the provider fails.
+func NewId(ctx context.Context) (int64, error) {
+
 	pr, err := NewProvider(ctx)
 
 	if err != nil {
-		return -1, err
+		return 0, err
 	}
 
-	return pr.NewID(ctx)
+	return pr.NewId(ctx)
 }
 
-// Provider generates unique identifiers.
-type Provider interface {
-	// NewID returns a new unique 64-bit integers.
-	NewID(context.Context) (int64, error)
+// ContextWithProvider returns a copy of ctx that carries pr, to be picked up by NewProvider.
+func ContextWithProvider(ctx context.Context, pr id.Provider[int64]) context.Context {
+	return context.WithValue(ctx, ID_PROVIDER, pr)
 }
 
-// WOFProvider implements the Provider interface for generating unique Who's On First identifiers.
-type WOFProvider struct {
-	Provider
-	uid_provider uid.Provider
-}
+// ContextWithProxyProvider wraps pr in a proxy provider backed by an in-memory pool of pre-fetched IDs
+// and returns a copy of ctx that carries it. If pr is nil the default provider is used as the source.
+// The pool is filled before returning. Callers should Close the provider (retrievable with NewProvider) when done.
+func ContextWithProxyProvider(ctx context.Context, pr id.Provider[int64]) (context.Context, error) {
 
-// NewProvider returns a new `WOFProvider` instance configured with default
-// settings.
-func NewProvider(ctx context.Context) (Provider, error) {
-	uri := "proxy://?provider=whosonfirst://"
-	// uri := "proxy:///?provider=whosonfirst://&minimum=5&pool=memory%3A%2F%2F"
-	return NewProviderWithURI(ctx, uri)
-}
+	if pr == nil {
 
-// NewProviderWithURI returns a new `WOFProvider` instance configured by
-// 'uri' which is expected to be a valid `aaronland/go-uid-proxy` URI.
-func NewProviderWithURI(ctx context.Context, uri string) (Provider, error) {
+		default_pr, err := default_provider()
 
-	uid_pr, err := uid.NewProvider(ctx, uri)
+		if err != nil {
+			return nil, fmt.Errorf("Failed to create default provider, %w", err)
+		}
+
+		pr = default_pr
+	}
+
+	pool, err := id.NewMemoryPool[int64](ctx, "memory://")
 
 	if err != nil {
-		return nil, fmt.Errorf("Failed to create new provider, %w", err)
+		return nil, fmt.Errorf("Failed to create memory pool, %w", err)
 	}
 
-	wof_pr := &WOFProvider{
-		uid_provider: uid_pr,
-	}
-
-	return wof_pr, nil
-}
-
-// NewID returns a new Who's On First identifier.
-func (wof_pr *WOFProvider) NewID(ctx context.Context) (int64, error) {
-
-	v, err := wof_pr.uid_provider.UID(ctx)
+	proxy_pr, err := id.NewPooledProviderWithOptions(ctx, &id.PooledProviderOptions[int64]{
+		Provider:    pr,
+		Pool:        pool,
+		PoolSize:    id.DefaultPoolSize,
+		MinPoolSize: id.DefaultPoolSize / 2,
+	})
 
 	if err != nil {
-		return -1, fmt.Errorf("Failed to generate ID, %w", err)
+		return nil, fmt.Errorf("Failed to create proxy provider, %w", err)
 	}
 
-	id, ok := uid.AsInt64(v)
+	return ContextWithProvider(ctx, proxy_pr), nil
+}
 
-	if !ok {
-		return -1, fmt.Errorf("Provider return invalid value")
+// NewProvider returns the id.Provider stored in ctx under ID_PROVIDER, if any.
+// Otherwise it returns a shared default "brooklynintegers://" provider.
+func NewProvider(ctx context.Context) (id.Provider[int64], error) {
+
+	if v := ctx.Value(ID_PROVIDER); v != nil {
+
+		pr, ok := v.(id.Provider[int64])
+
+		if !ok {
+			return nil, fmt.Errorf("Invalid ID provider %T", v)
+		}
+
+		return pr, nil
 	}
 
-	return id, nil
+	return default_provider()
 }

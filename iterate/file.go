@@ -6,20 +6,16 @@ import (
 	"iter"
 	"sync/atomic"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate/filters"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
 )
 
 func init() {
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "file", NewFileIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "file", NewFileIterator)
 }
 
 // FileIterator implements the `Iterator` interface for crawling individual file records.
 type FileIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by FileIterator.
 	Iterator
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
@@ -29,7 +25,7 @@ type FileIterator struct {
 	seen int64
 }
 
-// NewFileIterator() returns a new `FileIterator` instance configured by 'uri' in the form of:
+// NewFileIterator returns a new `FileIterator` instance configured by 'uri' in the form of:
 //
 //	file://?{PARAMETERS}
 //
@@ -109,12 +105,12 @@ func (it *FileIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*
 
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *FileIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *FileIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

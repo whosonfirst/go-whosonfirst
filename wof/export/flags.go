@@ -8,8 +8,10 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// stdout is the value of the -stdout flag.
 var stdout bool
 
+// DefaultFlagSet returns the flag.FlagSet for the "export" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("export")

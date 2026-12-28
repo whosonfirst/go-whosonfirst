@@ -3,10 +3,10 @@ package export
 import (
 	"context"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/export/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/export/properties"
 )
 
-// PrepareTimestamps ensure that 'feature' has all the necessary timestamp-related properties
+// PrepareTimestamps ensures that 'feature' has all the necessary timestamp-related properties
 // assigning default values where necessary.
 func PrepareTimestamps(ctx context.Context, feature []byte) ([]byte, error) {
 	return properties.EnsureTimestamps(ctx, feature)

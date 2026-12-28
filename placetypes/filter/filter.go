@@ -2,15 +2,20 @@ package filter
 
 import (
 	"fmt"
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 	"github.com/whosonfirst/warning"
 )
 
+// PlacetypesFilter filters placetypes using required (include) and forbidden (exclude) sets.
 type PlacetypesFilter struct {
-	required  map[string]*placetypes.WOFPlacetype
+	// required is the set of placetypes to include, keyed by name. If empty, any placetype not forbidden is allowed.
+	required map[string]*placetypes.WOFPlacetype
+	// forbidden is the set of placetypes to exclude, keyed by name.
 	forbidden map[string]*placetypes.WOFPlacetype
 }
 
+// NewPlacetypesFilter returns a new filter for the placetype names in 'include' and 'exclude'. It returns an error
+// if any name is unknown or if 'include_roles' is non-empty (roles are not supported yet).
 func NewPlacetypesFilter(include []string, include_roles []string, exclude []string) (*PlacetypesFilter, error) {
 
 	required := make(map[string]*placetypes.WOFPlacetype)
@@ -62,6 +67,8 @@ func NewPlacetypesFilter(include []string, include_roles []string, exclude []str
 	return &f, nil
 }
 
+// AllowFromString looks up the placetype named 'pt_str' and returns the result of Allow. If the name is unknown
+// it returns true along with a warning (not a fatal error).
 func (f *PlacetypesFilter) AllowFromString(pt_str string) (bool, error) {
 
 	pt, err := placetypes.GetPlacetypeByName(pt_str)
@@ -74,6 +81,7 @@ func (f *PlacetypesFilter) AllowFromString(pt_str string) (bool, error) {
 	return f.Allow(pt)
 }
 
+// Allow returns true if 'pt' is not in the excluded set and, when an included set is defined, is in that set.
 func (f *PlacetypesFilter) Allow(pt *placetypes.WOFPlacetype) (bool, error) {
 
 	if len(f.forbidden) > 0 {

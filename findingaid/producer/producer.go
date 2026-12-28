@@ -2,65 +2,45 @@ package producer
 
 import (
 	"context"
-	"net/url"
 
-	"github.com/aaronland/go-roster"
+	"github.com/aaronland/go-roster/v2"
 )
 
-// Producer provides an interfaces used to populate a finding aid where "populate" means updating a data store with information mapping a Who's On First ID to its corresponding repository name.
+// Producer provides an interface used to populate a finding aid where "populate" means updating a data store with information mapping a Who's On First ID to its corresponding repository name.
 type Producer interface {
-	// PopulateWithIterator will crawl one or more paths with a `whosonfirst/go-whosonfirst-iterate/v2` iterator instance and populate a finding aid with each record encountered.
+	// PopulateWithIterator will crawl one or more paths with a `whosonfirst/go-whosonfirst/v5/iterate.Iterator` instance and populate a finding aid with each record encountered.
 	PopulateWithIterator(context.Context, string, ...string) error
+	// Close releases any resources held by the producer and finalizes the finding aid where applicable.
 	Close(context.Context) error
 }
 
-var producer_roster roster.Roster
+// registry maps URI schemes to Producer initialization functions.
+var registry = roster.NewRegistry[Producer]()
 
-type ProducerInitializationFunc func(ctx context.Context, uri string) (Producer, error)
+// ProducerInitializationFunc is a function used to create a Producer from a URI.
+type ProducerInitializationFunc = roster.Factory[Producer]
 
-func RegisterProducer(ctx context.Context, scheme string, init_func ProducerInitializationFunc) error {
+// MustRegisterProducer is like RegisterProducer but panics if registration fails.
+func MustRegisterProducer(ctx context.Context, scheme string, fn ProducerInitializationFunc) {
 
-	err := ensureProducerRoster()
+	err := RegisterProducer(ctx, scheme, fn)
 
 	if err != nil {
-		return err
+		panic(err)
 	}
-
-	return producer_roster.Register(ctx, scheme, init_func)
 }
 
-func ensureProducerRoster() error {
-
-	if producer_roster == nil {
-
-		r, err := roster.NewDefaultRoster()
-
-		if err != nil {
-			return err
-		}
-
-		producer_roster = r
-	}
-
-	return nil
+// RegisterProducer registers 'fn' as the function used to create Producer instances for 'scheme'.
+func RegisterProducer(ctx context.Context, scheme string, fn ProducerInitializationFunc) error {
+	return registry.Register(ctx, scheme, fn)
 }
 
+// NewProducer returns a new Producer for 'uri', using the initialization function registered for its scheme.
 func NewProducer(ctx context.Context, uri string) (Producer, error) {
+	return registry.New(ctx, uri)
+}
 
-	u, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, err
-	}
-
-	scheme := u.Scheme
-
-	i, err := producer_roster.Driver(ctx, scheme)
-
-	if err != nil {
-		return nil, err
-	}
-
-	init_func := i.(ProducerInitializationFunc)
-	return init_func(ctx, uri)
+// Schemes returns the list of registered producer schemes.
+func Schemes() []string {
+	return registry.Schemes(context.Background())
 }

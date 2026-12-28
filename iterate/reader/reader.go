@@ -9,20 +9,20 @@ import (
 	"sync/atomic"
 
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate/filters"
-	wof_uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
+	wof_uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 func init() {
-	ctx := context.Background()
-	iterate.RegisterIterator(ctx, "reader", NewReaderIterator)
+	iterate.MustRegisterIterator(context.Background(), "reader", NewReaderIterator)
 }
 
 // ReaderIterator implements [iterate.Iterator] by reading records through a reader.Reader.
 type ReaderIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by ReaderIterator.
 	iterate.Iterator
-	// reader is the `whosonfirst/go-reader.Reader` instance used to reade documents
+	// reader is the `whosonfirst/go-reader.Reader` instance used to read documents.
 	reader reader.Reader
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
@@ -32,11 +32,11 @@ type ReaderIterator struct {
 	iterating *atomic.Bool
 }
 
-// NewReaderIterator() returns a new `GitIterator` instance configured by 'uri' in the form of:
+// NewReaderIterator returns a new `ReaderIterator` instance configured by 'uri' in the form of:
 //
 //	reader://?{PARAMETERS}
 //
-// Where {PATH} is an optional path on disk where a repository will be clone to (default is to clone repository in memory) and {PARAMETERS} may be:
+// Where {PARAMETERS} may be:
 //
 //   - `?include=` Zero or more `aaronland/go-json-query` query strings containing rules that must match for a document to be considered for further processing.
 //   - `?exclude=` Zero or more `aaronland/go-json-query`	query strings containing rules that if matched will prevent a document from being considered for further processing.
@@ -77,7 +77,8 @@ func NewReaderIterator(ctx context.Context, uri string) (iterate.Iterator, error
 	return idx, nil
 }
 
-// Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in 'uris'.
+// Iterate will return an `iter.Seq2[*Record, error]` for each record identified in 'uris'. Each URI is parsed
+// as a Who's On First ID or URI and its derived relative path is read using the underlying reader.
 func (it *ReaderIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*iterate.Record, error] {
 
 	return func(yield func(rec *iterate.Record, err error) bool) {
@@ -148,17 +149,19 @@ func (it *ReaderIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2
 			}
 
 			rec := iterate.NewRecord(rel_path, r)
-			yield(rec, nil)
+			if !yield(rec, nil) {
+				return
+			}
 		}
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *ReaderIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *ReaderIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

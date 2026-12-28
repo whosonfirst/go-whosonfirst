@@ -2,14 +2,14 @@ package main
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"log"
 	"os"
 
 	"github.com/opensearch-project/opensearch-go/v4/opensearchapi"
 	"github.com/sfomuseum/go-flags/flagset"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/opensearch/client"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/client"
 )
 
 func main() {
@@ -66,8 +66,8 @@ func main() {
 		log.Fatalf("Failed to create index '%s', %v", os_index, err)
 	}
 
-	enc := json.NewEncoder(os.Stdout)
-	err = enc.Encode(rsp)
+	err = json.MarshalWrite(os.Stdout, rsp, json.Deterministic(true))
+	os.Stdout.WriteString("\n")
 
 	if err != nil {
 		log.Fatalf("Failed to copy response, %v", err)

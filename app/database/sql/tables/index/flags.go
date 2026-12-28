@@ -9,56 +9,91 @@ import (
 
 	"github.com/sfomuseum/go-flags/flagset"
 	"github.com/sfomuseum/go-flags/multi"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
+// iterator_uri is the value of the -iterator-uri flag.
 var iterator_uri string
 
+// db_uri is the value of the -database-uri flag.
 var db_uri string
 
+// all is the value of the -all flag: index all tables.
 var all bool
+
+// ancestors is the value of the -ancestors flag: index the ancestors table.
 var ancestors bool
+
+// concordances is the value of the -concordances flag: index the concordances table.
 var concordances bool
+
+// geojson is the value of the -geojson flag: index the geojson table.
 var geojson bool
-var spelunker bool
+
+// geometries is the value of the -geometries flag: index the geometries table.
 var geometries bool
+
+// names is the value of the -names flag: index the names table.
 var names bool
+
+// rtree is the value of the -rtree flag: index the rtree table.
 var rtree bool
+
+// properties is the value of the -properties flag: index the properties table.
 var properties bool
+
+// search is the value of the -search flag: index the search table.
 var search bool
+
+// spr is the value of the -spr flag: index the spr table.
 var spr bool
+
+// supersedes is the value of the -supersedes flag: index the supersedes table.
 var supersedes bool
 
+// spatial_tables is the value of the -spatial-tables flag: index the tables needed for spatial queries.
 var spatial_tables bool
+
+// spelunker_tables is the value of the -spelunker-tables flag: index the tables needed by the Spelunker.
 var spelunker_tables bool
 
+// optimize is the value of the -optimize flag.
 var optimize bool
 
+// strict_alt_files is the value of the -strict-alt-files flag.
 var strict_alt_files bool
+
+// index_alt holds the values of the -index-alt flag: tables in which alt geometry files are indexed.
 var index_alt multi.MultiString
 
+// index_relations is the value of the -index-relations flag.
 var index_relations bool
+
+// relations_uri is the value of the -index-relations-reader-uri flag.
 var relations_uri string
 
+// procs is the value of the -processes flag.
 var procs int
+
+// verbose is the value of the -verbose flag.
 var verbose bool
 
+// DefaultFlagSet returns a new flag set defining the flags used by the "index" application.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("index")
 
 	valid_schemes := strings.Join(iterate.IteratorSchemes(), ",")
-	iterator_desc := fmt.Sprintf("A valid whosonfirst/go-whosonfirst-iterate/v3.Iterator URI. Supported iterator URI schemes are: %s", valid_schemes)
+	iterator_desc := fmt.Sprintf("A valid whosonfirst/go-whosonfirst/v5/iterate.Iterator URI. Supported iterator URI schemes are: %s", valid_schemes)
 
 	fs.StringVar(&iterator_uri, "iterator-uri", "repo://", iterator_desc)
 
-	fs.StringVar(&db_uri, "database-uri", "", "A URI in the form of 'sql://{DATABASE_SQL_ENGINE}?dsn={DATABASE_SQL_DSN}'. For example: sql://sqlite3?dsn=test.db")
+	fs.StringVar(&db_uri, "database-uri", "", "A URI in the form of 'sql://{DATABASE_SQL_ENGINE}?dsn={DATABASE_SQL_DSN}'. For example: sql://sqlite?dsn=test.db")
 
 	fs.BoolVar(&all, "all", false, "Index all tables (except the 'search' and 'geometries' tables which you need to specify explicitly)")
 	fs.BoolVar(&ancestors, "ancestors", false, "Index the 'ancestors' tables")
 	fs.BoolVar(&concordances, "concordances", false, "Index the 'concordances' tables")
 	fs.BoolVar(&geojson, "geojson", false, "Index the 'geojson' table")
-	fs.BoolVar(&spelunker, "spelunker", false, "Index the 'spelunker' table")
 	fs.BoolVar(&geometries, "geometries", false, "Index the 'geometries' table (requires that libspatialite already be installed if using SQLite)")
 	fs.BoolVar(&names, "names", false, "Index the 'names' table")
 	fs.BoolVar(&rtree, "rtree", false, "Index the 'rtree' table")

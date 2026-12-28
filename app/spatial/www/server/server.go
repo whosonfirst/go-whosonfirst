@@ -9,17 +9,18 @@ import (
 	"path/filepath"
 
 	"github.com/NYTimes/gziphandler"
-	"github.com/aaronland/go-http-maps/v2"
-	"github.com/aaronland/go-http/v4/response"
-	"github.com/aaronland/go-http/v4/auth"
-	"github.com/aaronland/go-http/v4/server"
+	"github.com/aaronland/go-http/v5/auth"
+	"github.com/aaronland/go-http/v5/maps"
+	"github.com/aaronland/go-http/v5/response"
+	"github.com/aaronland/go-http/v5/server"
 	"github.com/rs/cors"
-	app "github.com/whosonfirst/go-whosonfirst/v4/spatial/application"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/www/http"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/www/http/api"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/www/static/www"
+	app "github.com/whosonfirst/go-whosonfirst/v5/spatial/application"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/www/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/www/http/api"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/www/static/www"
 )
 
+// Run starts the spatial HTTP server using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 
 	fs, err := DefaultFlagSet()
@@ -31,6 +32,7 @@ func Run(ctx context.Context) error {
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives a RunOptions from fs and calls RunWithOptions.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(ctx, fs)
@@ -42,6 +44,9 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions creates a spatial application, indexes its database from opts.IteratorSources in the background
+// and serves its ping, data, point-in-polygon, intersects and (optionally) web handlers using the server URI in opts.
+// It blocks until the server stops.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	logger := slog.Default()
@@ -121,6 +126,8 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	api_pip_opts := &api.PointInPolygonHandlerOptions{
 		EnableGeoJSON: opts.EnableGeoJSON,
 		LogTimings:    opts.LogTimings,
+
+		MaxRequestBodyBytes: opts.MaxRequestBodyBytes,
 	}
 
 	api_pip_handler, err := api.PointInPolygonHandler(spatial_app, api_pip_opts)
@@ -145,7 +152,9 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	// point-in-polygon (maptile) handlers
 
-	api_piptile_opts := &api.PointInPolygonTileHandlerOptions{}
+	api_piptile_opts := &api.PointInPolygonTileHandlerOptions{
+		MaxRequestBodyBytes: opts.MaxRequestBodyBytes,
+	}
 
 	api_piptile_handler, err := api.PointInPolygonTileHandler(spatial_app, api_piptile_opts)
 
@@ -153,7 +162,7 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		return fmt.Errorf("failed to create point-in-polygon maptile handler because %s", err)
 	}
 
-	api_pip_handler = authenticator.WrapHandler(api_pip_handler)
+	api_piptile_handler = authenticator.WrapHandler(api_piptile_handler)
 
 	if opts.EnableCORS {
 		api_piptile_handler = cors_wrapper.Handler(api_piptile_handler)
@@ -172,6 +181,8 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	api_intersects_opts := &api.IntersectsHandlerOptions{
 		EnableGeoJSON: opts.EnableGeoJSON,
 		LogTimings:    opts.LogTimings,
+
+		MaxRequestBodyBytes: opts.MaxRequestBodyBytes,
 	}
 
 	api_intersects_handler, err := api.IntersectsHandler(spatial_app, api_intersects_opts)

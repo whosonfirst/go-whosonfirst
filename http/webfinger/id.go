@@ -6,11 +6,12 @@ import (
 	"strings"
 )
 
-// AccountScheme is URI scheme for WebFinger `acct://` URIs.
+// AccountScheme is the URI scheme prefix of WebFinger "acct:" URIs.
 const AccountScheme string = "acct:"
 
-// DeriveWhosOnFirstURIFromResource derives a valid Who's On First URI string (something that can be parsed by
-// the `whosonfirst/go-whosonfirst-uri` package from 'resource'.
+// DeriveWhosOnFirstURIFromResource derives a Who's On First URI string (to be parsed by the
+// `whosonfirst/go-whosonfirst/v5/uri` package) from 'resource', which must be an "acct:" URI containing an email-style
+// address. It returns the local part of the address, without checking that it is a valid Who's On First URI.
 func DeriveWhosOnFirstURIFromResource(resource string) (string, error) {
 
 	if !strings.HasPrefix(resource, AccountScheme) {

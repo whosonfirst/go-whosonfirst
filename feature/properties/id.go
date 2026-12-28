@@ -5,12 +5,15 @@ import (
 	"regexp"
 
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/constants"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/constants"
 )
 
+// re_wofid matches the raw JSON of an integer wof:id value.
 var re_wofid = regexp.MustCompile(`^\-?\d+$`)
 
+// Id returns the "properties.wof:id" value in 'body'. It returns an error if the property is missing, is not an integer,
+// or is a negative value other than one of the recognized constants in the feature/constants package.
 func Id(body []byte) (int64, error) {
 
 	rsp := gjson.GetBytes(body, "properties.wof:id")

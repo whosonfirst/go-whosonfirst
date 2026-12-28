@@ -7,12 +7,12 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
-	wof_placetypes "github.com/whosonfirst/go-whosonfirst/v4/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
+	wof_placetypes "github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 )
 
-// placetype_definitions is a local cache of go-whosonfirst-placetypes.Definition instances.
-// It is used in by the NewPlacetypeFlag so we don't have to incur the overhead of populating
+// placetype_definitions is a local cache of placetypes.Definition instances, keyed by definition URI.
+// It is used by NewPlacetypeFlag so we don't have to incur the overhead of populating
 // placetype relationships multiple times.
 var placetype_definitions *sync.Map
 
@@ -29,19 +29,27 @@ func init() {
 		def, err := wof_placetypes.NewDefinition(ctx, def_uri)
 
 		if err != nil {
-			panic(err)
+			// NewPlacetypeFlag will try again and return the error to its caller
+			slog.Error("Failed to load placetype definition", "uri", def_uri, "error", err)
+			return
 		}
 
 		placetype_definitions.Store(def_uri, def)
 	}()
 }
 
+// PlacetypeFlag is a PlacetypeFlag for a placetype defined in a placetype definition (by default "whosonfirst://").
 type PlacetypeFlag struct {
+	// PlacetypeFlag is the embedded interface; it is left nil and its methods are implemented by the
+	// enclosing struct.
 	flags.PlacetypeFlag
-	pt             *wof_placetypes.WOFPlacetype
+	// pt is the placetype the flag is for.
+	pt *wof_placetypes.WOFPlacetype
+	// definition_uri is the URI of the placetype definition that pt was retrieved from.
 	definition_uri string
 }
 
+// NewPlacetypeFlagsArray returns a flag for each placetype in 'names' (see NewPlacetypeFlag), or the first error encountered.
 func NewPlacetypeFlagsArray(names ...string) ([]flags.PlacetypeFlag, error) {
 
 	pt_flags := make([]flags.PlacetypeFlag, 0)
@@ -60,6 +68,9 @@ func NewPlacetypeFlagsArray(names ...string) ([]flags.PlacetypeFlag, error) {
 	return pt_flags, nil
 }
 
+// NewPlacetypeFlag returns a flag for the placetype named 'placetype_fl'. The value may be suffixed with "#" and a
+// placetype definition URI (for example "country#whosonfirst://"); otherwise "whosonfirst://" is used.
+// It returns an error if the definition can't be loaded or the placetype is not defined.
 func NewPlacetypeFlag(placetype_fl string) (flags.PlacetypeFlag, error) {
 
 	logger := slog.Default()
@@ -114,6 +125,7 @@ func NewPlacetypeFlag(placetype_fl string) (flags.PlacetypeFlag, error) {
 	return &f, nil
 }
 
+// MatchesAny returns true if any of 'others' has the same placetype name.
 func (f *PlacetypeFlag) MatchesAny(others ...flags.PlacetypeFlag) bool {
 
 	logger := slog.Default()
@@ -134,6 +146,7 @@ func (f *PlacetypeFlag) MatchesAny(others ...flags.PlacetypeFlag) bool {
 	return false
 }
 
+// MatchesAll returns true if all of 'others' have the same placetype name (or there are none).
 func (f *PlacetypeFlag) MatchesAll(others ...flags.PlacetypeFlag) bool {
 
 	logger := slog.Default()
@@ -163,10 +176,12 @@ func (f *PlacetypeFlag) MatchesAll(others ...flags.PlacetypeFlag) bool {
 	return false
 }
 
+// Placetype returns the placetype name.
 func (f *PlacetypeFlag) Placetype() string {
 	return f.pt.Name
 }
 
+// String returns the placetype name.
 func (f *PlacetypeFlag) String() string {
 	return f.Placetype()
 }

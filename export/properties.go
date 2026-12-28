@@ -3,14 +3,15 @@ package export
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/export/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/export/properties"
+	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
-// EnsureProperties ensure that all the properties in 'to_ensure' are present in 'body', assigning them
+// EnsureProperties ensures that all the properties in 'to_ensure' are present in 'body', assigning them
 // if necessary.
 func EnsureProperties(ctx context.Context, body []byte, to_ensure map[string]any) ([]byte, error) {
 
@@ -48,6 +49,7 @@ func AssignProperties(ctx context.Context, body []byte, to_assign map[string]any
 }
 
 // AssignPropertiesIfChanged writes all the properties in 'to_assign' to 'body' if they are absent or contain a new value.
+// Changes to properties.wof:lastmodified are ignored.
 func AssignPropertiesIfChanged(ctx context.Context, body []byte, to_assign map[string]any) (bool, []byte, error) {
 
 	var err error
@@ -55,24 +57,28 @@ func AssignPropertiesIfChanged(ctx context.Context, body []byte, to_assign map[s
 
 	for path, v := range to_assign {
 
+		if path == wof_properties.PATH_WOF_LASTMODIFIED {
+			continue
+		}
+
 		rsp := gjson.GetBytes(body, path)
 
 		if rsp.Exists() {
 
-			old, err := json.Marshal(rsp.Value())
+			old, err := json.Marshal(rsp.Value(), json.Deterministic(true))
 
 			if err != nil {
 				return changed, nil, err
 			}
 
-			new, err := json.Marshal(v)
+			newVal, err := json.Marshal(v, json.Deterministic(true))
 
-			if bytes.Equal(old, new) {
+			if err != nil {
+				return changed, nil, err
+			}
+
+			if bytes.Equal(old, newVal) {
 				continue
-			}
-
-			if err != nil {
-				return changed, nil, err
 			}
 		}
 

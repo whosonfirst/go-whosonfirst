@@ -9,10 +9,16 @@ import (
 	"github.com/sfomuseum/go-flags/multi"
 )
 
+// paths holds the values of the -path flags.
 var paths multi.MultiString
+
+// format is the value of the -format flag.
 var format string
+
+// prefix is the value of the -prefix flag.
 var prefix string
 
+// DefaultFlagSet returns the flag.FlagSet for the "property" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("properties")

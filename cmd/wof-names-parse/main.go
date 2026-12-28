@@ -6,8 +6,8 @@ import (
 	"log"
 	"os"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/names/tags"
-	"github.com/whosonfirst/go-whosonfirst/v4/names/utils"
+	"github.com/whosonfirst/go-whosonfirst/v5/names/tags"
+	"github.com/whosonfirst/go-whosonfirst/v5/names/utils"
 )
 
 func main() {

@@ -8,19 +8,16 @@ import (
 	"path/filepath"
 	"sync/atomic"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate/filters"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
 )
 
 func init() {
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "filelist", NewFileListIterator)
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "filelist", NewFileListIterator)
 }
 
-// FileListIterator implements the `Iterator` interface for crawling records listed in a "file list" (a plain text newline-delimted list of files).
+// FileListIterator implements the `Iterator` interface for crawling records listed in a "file list" (a plain text newline-delimited list of files).
 type FileListIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by FileListIterator.
 	Iterator
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
@@ -30,9 +27,9 @@ type FileListIterator struct {
 	iterating *atomic.Bool
 }
 
-// NewFileListIterator() returns a new `FileListIterator` instance configured by 'uri' in the form of:
+// NewFileListIterator returns a new `FileListIterator` instance configured by 'uri' in the form of:
 //
-//	file://?{PARAMETERS}
+//	filelist://?{PARAMETERS}
 //
 // Where {PARAMETERS} may be:
 //
@@ -95,7 +92,7 @@ func (it *FileListIterator) Iterate(ctx context.Context, uris ...string) iter.Se
 
 				select {
 				case <-ctx.Done():
-					break
+					return
 				default:
 					// pass
 				}
@@ -138,25 +135,27 @@ func (it *FileListIterator) Iterate(ctx context.Context, uris ...string) iter.Se
 				rec := NewRecord(path, r2)
 
 				if !yield(rec, nil) {
-					break
+					return
 				}
 			}
 
 			err = scanner.Err()
 
 			if err != nil {
-				yield(nil, err)
+				if !yield(nil, err) {
+					return
+				}
 			}
 		}
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *FileListIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *FileListIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

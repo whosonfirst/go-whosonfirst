@@ -4,16 +4,17 @@ import (
 	"context"
 	"crypto/md5"
 	"encoding/hex"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 
 	"github.com/paulmach/orb/geojson"
 	"github.com/paulmach/orb/planar"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
-	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
+// EnsureSrcGeom sets the src:geom property of feature to "unknown" if it is not already present.
 func EnsureSrcGeom(ctx context.Context, feature []byte) ([]byte, error) {
 
 	rsp := gjson.GetBytes(feature, wof_properties.PATH_SRC_GEOM)
@@ -31,6 +32,8 @@ func EnsureSrcGeom(ctx context.Context, feature []byte) ([]byte, error) {
 	return feature, nil
 }
 
+// EnsureGeomHash sets the wof:geomhash property of feature to the MD5 hash of its JSON-encoded geometry.
+// It returns an error if feature has no geometry.
 func EnsureGeomHash(ctx context.Context, feature []byte) ([]byte, error) {
 
 	rsp := gjson.GetBytes(feature, wof_properties.PATH_GEOMETRY)
@@ -39,7 +42,7 @@ func EnsureGeomHash(ctx context.Context, feature []byte) ([]byte, error) {
 		return nil, wof_properties.MissingProperty(wof_properties.PATH_GEOMETRY)
 	}
 
-	enc, err := json.Marshal(rsp.Value())
+	enc, err := json.Marshal(rsp.Value(), json.Deterministic(true))
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to marshal %s property, %w", wof_properties.PATH_GEOMETRY, err)
@@ -57,6 +60,8 @@ func EnsureGeomHash(ctx context.Context, feature []byte) ([]byte, error) {
 	return feature, nil
 }
 
+// EnsureGeomCoords sets the geom:latitude, geom:longitude, geom:area, geom:bbox and bbox properties of feature
+// from the planar centroid, area and bounds of its geometry.
 func EnsureGeomCoords(ctx context.Context, feature []byte) ([]byte, error) {
 
 	// https://github.com/paulmach/orb/blob/master/geojson/feature.go
@@ -66,6 +71,10 @@ func EnsureGeomCoords(ctx context.Context, feature []byte) ([]byte, error) {
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to unmarshal feature, %w", err)
+	}
+
+	if f.Geometry == nil {
+		return nil, wof_properties.MissingProperty(wof_properties.PATH_GEOMETRY)
 	}
 
 	centroid, area := planar.CentroidArea(f.Geometry)

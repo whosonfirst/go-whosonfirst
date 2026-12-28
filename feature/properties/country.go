@@ -27,13 +27,25 @@ XZ	XZ is the ISO country code equivalent of wof:parent_id=-2 or :shrug: the worl
 
 */
 
+// COUNTRY_KOSOVO is the user-assigned ISO country code for Kosovo.
 const COUNTRY_KOSOVO string = "XK"
+
+// COUNTRY_NULLISLAND is the user-assigned ISO country code for Null Island.
 const COUNTRY_NULLISLAND string = "XN"
+
+// COUNTRY_SOMALILAND is the user-assigned ISO country code for Somaliland.
 const COUNTRY_SOMALILAND string = "XS"
+
+// COUNTRY_DISPUTED is the user-assigned ISO country code for places disputed by two or more countries.
 const COUNTRY_DISPUTED string = "XX"
+
+// COUNTRY_UNKNOWN is the user-assigned ISO country code for places whose country has yet to be determined.
 const COUNTRY_UNKNOWN string = "XY"
+
+// COUNTRY_COMPLICATED is the user-assigned ISO country code equivalent to wof:parent_id=-2.
 const COUNTRY_COMPLICATED string = "XZ"
 
+// Country returns the "properties.wof:country" value in 'body', or COUNTRY_UNKNOWN if the property is missing.
 func Country(body []byte) string {
 
 	rsp := gjson.GetBytes(body, "properties.wof:country")
@@ -45,6 +57,8 @@ func Country(body []byte) string {
 	return rsp.String()
 }
 
+// MergeCountries returns the single country code shared by all 'features', COUNTRY_COMPLICATED if they have
+// more than one distinct code, or COUNTRY_UNKNOWN if there are no features.
 func MergeCountries(features ...[]byte) string {
 
 	tmp := make(map[string]bool)

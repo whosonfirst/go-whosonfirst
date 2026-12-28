@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
 )
 
+// usage prints the registered commands and exits with status 0.
 func usage() {
 
 	fmt.Println("Usage: wof [CMD] [OPTIONS]")
@@ -20,6 +22,8 @@ func usage() {
 	os.Exit(0)
 }
 
+// Run executes the "wof" command named by the first command line argument, passing it the remaining arguments.
+// It prints usage and exits if no command, "-h" or an unknown command is given.
 func Run(ctx context.Context) error {
 
 	if len(os.Args) < 2 {
@@ -30,6 +34,10 @@ func Run(ctx context.Context) error {
 
 	if cmd == "-h" {
 		usage()
+	}
+
+	if !strings.Contains(cmd, "://") {
+		cmd += "://"
 	}
 
 	c, err := wof.NewCommand(ctx, cmd)

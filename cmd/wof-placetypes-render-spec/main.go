@@ -6,8 +6,8 @@ import (
 	"log"
 	"os"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes/draw"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes/draw"
 )
 
 func main() {

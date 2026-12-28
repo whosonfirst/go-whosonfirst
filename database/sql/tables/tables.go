@@ -13,11 +13,16 @@ import (
 	database_sql "github.com/sfomuseum/go-database/sql"
 )
 
+// index_alt_all is the InitTablesOptions.IndexAlt value that enables alt file indexing for every table that supports it.
 const index_alt_all string = "*"
 
+// fs contains the embedded table schema files.
+//
 //go:embed *.schema
 var fs embed.FS
 
+// LoadSchema returns the embedded schema for table_name matching the driver of db (for example "spr.sqlite.schema"),
+// with the table name template variable applied. It returns an error if no such schema exists or it can not be processed.
 func LoadSchema(db *sql.DB, table_name string) (string, error) {
 
 	driver := database_sql.Driver(db)
@@ -56,41 +61,46 @@ func LoadSchema(db *sql.DB, table_name string) (string, error) {
 	return buf.String(), nil
 }
 
+// InitTablesOptions defines which tables InitTables should create.
 type InitTablesOptions struct {
-	// Initialize the rtree table
+	// RTree enables the rtree table.
 	RTree bool
-	// Initialize the geojson table
+	// GeoJSON enables the geojson table.
 	GeoJSON bool
-	// Initialize the properties table
+	// Properties enables the properties table.
 	Properties bool
-	// Initialize the spr table
+	// SPR enables the spr table.
 	SPR bool
-	// Initialize the spelunker table
-	Spelunker bool
-	// Initialize the concordances table
+	// Concordances enables the concordances table.
 	Concordances bool
-	// Initialize the ancestors table
+	// Ancestors enables the ancestors table.
 	Ancestors bool
-	// Initialize the search table
+	// Search enables the search table.
 	Search bool
-	// Initialize the names table
+	// Names enables the names table.
 	Names bool
-	// Initialize the supersedes table
+	// Supersedes enables the supersedes table.
 	Supersedes bool
-	// Initialize the geometries table
+	// Geometries enables the geometries table.
 	Geometries bool
-	// Initialize tables necessary for whosonfirst/go-whosonfirst-spatial operations
+	// SpatialTables enables the tables necessary for whosonfirst/go-whosonfirst-spatial operations:
+	// rtree (or geometries with Postgres), geojson, properties and spr.
 	SpatialTables bool
-	// Initialize tables necessary for the Who's On First spelunker
+	// SpelunkerTables enables the tables necessary for the Who's On First spelunker: spr,
+	// geojson (including alt files), concordances, ancestors and search.
 	SpelunkerTables bool
-	// Initialize all tables
+	// All enables every table that can be selected here except geometries and search.
 	All bool
-	// Zero or more table names where alt geometry files should be indexed.
+	// IndexAlt lists the names of tables where alt geometry files should be indexed, or "*" for all of them.
 	IndexAlt []string
-	// Be strict when indexing alt geometries
+	// StrictAltFiles requests strict handling of alt geometry files. InitTables does not use it.
 	StrictAltFiles bool
 }
 
+// InitTables creates (if necessary) the tables selected by opts in db and returns them. The SpatialTables and SpelunkerTables
+// options (which opts is modified to reflect) enable their constituent tables; with a Postgres driver SpatialTables uses
+// geometries in place of rtree. It returns an error if an unsupported table is requested for the driver, if a table can not
+// be created, or if no tables were selected.
 func InitTables(ctx context.Context, db *sql.DB, opts *InitTablesOptions) ([]database_sql.Table, error) {
 
 	if opts.SpatialTables {
@@ -102,7 +112,6 @@ func InitTables(ctx context.Context, db *sql.DB, opts *InitTablesOptions) ([]dat
 
 	if opts.SpelunkerTables {
 		opts.SPR = true
-		opts.Spelunker = true
 		opts.GeoJSON = true
 		opts.Concordances = true
 		opts.Ancestors = true
@@ -237,27 +246,6 @@ func InitTables(ctx context.Context, db *sql.DB, opts *InitTablesOptions) ([]dat
 		tables_list = append(tables_list, st)
 	}
 
-	if opts.Spelunker || opts.All {
-
-		spelunker_opts, err := DefaultSpelunkerTableOptions()
-
-		if err != nil {
-			return nil, fmt.Errorf("Failed to create '%s' table options because %v", SPELUNKER_TABLE_NAME, err)
-		}
-
-		if slices.Contains(opts.IndexAlt, SPELUNKER_TABLE_NAME) || slices.Contains(opts.IndexAlt, index_alt_all) {
-			spelunker_opts.IndexAltFiles = true
-		}
-
-		st, err := NewSpelunkerTableWithDatabaseAndOptions(ctx, db, spelunker_opts)
-
-		if err != nil {
-			return nil, fmt.Errorf("failed to create '%s' table because %s", SPELUNKER_TABLE_NAME, err)
-		}
-
-		tables_list = append(tables_list, st)
-	}
-
 	if opts.Names || opts.All {
 
 		nm, err := NewNamesTableWithDatabase(ctx, db)
@@ -302,7 +290,7 @@ func InitTables(ctx context.Context, db *sql.DB, opts *InitTablesOptions) ([]dat
 			return nil, fmt.Errorf("failed to create '%s' table options because %v", GEOMETRIES_TABLE_NAME, err)
 		}
 
-		if slices.Contains(opts.IndexAlt, CONCORDANCES_TABLE_NAME) || slices.Contains(opts.IndexAlt, index_alt_all) {
+		if slices.Contains(opts.IndexAlt, GEOMETRIES_TABLE_NAME) || slices.Contains(opts.IndexAlt, index_alt_all) {
 			geometries_opts.IndexAltFiles = true
 		}
 

@@ -8,9 +8,14 @@ package placetypes
 // way it will be a breaking change. Doing it v2 (even if there is no explicit v1 release)
 // might be "cleaner"...
 type WOFPlacetypeRecord struct {
-	Id           int64             `json:"wof:id"`
-	Name         string            `json:"wof:name"`
-	Role         string            `json:"wof:role"`
-	Parent       []string          `json:"wof:parent"`
+	// Id is the unique numeric ID of the placetype.
+	Id int64 `json:"wof:id"`
+	// Name is the name of the placetype.
+	Name string `json:"wof:name"`
+	// Role is the role of the placetype.
+	Role string `json:"wof:role"`
+	// Parent is the list of names of the placetype's direct parents.
+	Parent []string `json:"wof:parent"`
+	// Concordances is the set of equivalent identifiers in other sources, keyed by source.
 	Concordances map[string]string `json:"wof:concordances"`
 }

@@ -9,14 +9,16 @@ import (
 
 	"github.com/paulmach/orb/geojson"
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/writer"
+	"github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
 )
 
+// GeometryCommand is the wof.Command that displays or updates the geometry of records.
 type GeometryCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by GeometryCommand.
 	wof.Command
 }
 
@@ -25,11 +27,14 @@ func init() {
 	wof.RegisterCommand(ctx, "geometry", NewGeometryCommand)
 }
 
+// NewGeometryCommand returns a new GeometryCommand; 'cmd' is ignored.
 func NewGeometryCommand(ctx context.Context, cmd string) (wof.Command, error) {
 	c := &GeometryCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and then, depending on the -action flag, prints ("show") or replaces ("update",
+// deprecated) the geometry of each record named by the remaining arguments. Any other action is an error.
 func (c *GeometryCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()
@@ -77,7 +82,7 @@ func (c *GeometryCommand) Run(ctx context.Context, args []string) error {
 				return nil
 			}
 
-			_, new_body, err = exporter.Export(ctx, new_body)
+			_, new_body, err = export.ExportEdited(ctx, exporter, body, new_body)
 
 			if err != nil {
 				return fmt.Errorf("Failed to export body for '%s', %w", uri, err)
@@ -142,6 +147,8 @@ func (c *GeometryCommand) Run(ctx context.Context, args []string) error {
 	return nil
 }
 
+// deriveSourceGeometry returns the geometry of the GeoJSON Feature in the local file 'source'. 'format' is
+// currently ignored.
 func (c *GeometryCommand) deriveSourceGeometry(ctx context.Context, source string, format string) (*geojson.Geometry, error) {
 
 	// To do: Support alternate sources (STDIN, etc) and formats (WKB, etc)

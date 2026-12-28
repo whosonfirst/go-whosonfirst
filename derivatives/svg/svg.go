@@ -3,6 +3,7 @@ package svg
 import (
 	"crypto/md5"
 	"encoding/hex"
+	"encoding/xml"
 	"fmt"
 	"io"
 	"maps"
@@ -10,22 +11,30 @@ import (
 	"strings"
 
 	geojson_svg "github.com/whosonfirst/go-geojson-svg"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/geometry"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr/util"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/geometry"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr/util"
 )
 
+// StyleFunction returns SVG attributes to apply to the rendering of the Who's On First feature 'f'.
 type StyleFunction func(f []byte) (map[string]string, error)
 
+// Options defines options for rendering a feature as SVG.
 type Options struct {
-	Width         float64
-	Height        float64
-	Mercator      bool
-	Writer        io.Writer
+	// Width is the maximum width of the SVG output.
+	Width float64
+	// Height is the maximum height of the SVG output.
+	Height float64
+	// Mercator indicates whether coordinates are projected using the Mercator projection.
+	Mercator bool
+	// Writer receives the SVG output.
+	Writer io.Writer
+	// StyleFunction returns the SVG attributes to apply to a feature.
 	StyleFunction StyleFunction
 }
 
+// NewDefaultOptions returns Options for a 1024x1024 non-Mercator SVG written to os.Stdout using the default style function.
 func NewDefaultOptions() *Options {
 
 	f := NewDefaultStyleFunction()
@@ -41,6 +50,7 @@ func NewDefaultOptions() *Options {
 	return &opts
 }
 
+// NewDefaultStyleFunction returns a StyleFunction that returns an empty set of attributes.
 func NewDefaultStyleFunction() StyleFunction {
 
 	style_func := func(boyd []byte) (map[string]string, error) {
@@ -51,6 +61,7 @@ func NewDefaultStyleFunction() StyleFunction {
 	return style_func
 }
 
+// NewDopplrStyleFunction returns a StyleFunction that fills a feature with a colour derived from an MD5 hash of its placetype.
 func NewDopplrStyleFunction() StyleFunction {
 
 	default_styles := NewDefaultStyleFunction()
@@ -82,6 +93,7 @@ func NewDopplrStyleFunction() StyleFunction {
 	return style_func
 }
 
+// NewFillStyleFunction returns a StyleFunction that fills every feature with 'colour' (a CSS colour value).
 func NewFillStyleFunction(colour string) StyleFunction {
 
 	default_styles := NewDefaultStyleFunction()
@@ -103,6 +115,10 @@ func NewFillStyleFunction(colour string) StyleFunction {
 	return style_func
 }
 
+// FeatureToSVG renders the geometry of the Who's On First feature 'f' as an SVG document written to opts.Writer. The
+// output is scaled to fit opts.Width and opts.Height while preserving the geometry's aspect ratio, and is annotated
+// with SPR properties, a "wof-{id}" id, a "wof-{placetype}" class and attributes from opts.StyleFunction. Attribute values
+// are XML-escaped, so StyleFunction should return unescaped values.
 func FeatureToSVG(f []byte, opts *Options) error {
 
 	geom, err := geometry.Geometry(f)
@@ -235,6 +251,20 @@ func FeatureToSVG(f []byte, opts *Options) error {
 
 	maps.Copy(attrs, namespaces)
 
+	// geojson_svg writes attribute values verbatim so they must be escaped here
+	for k, v := range attrs {
+
+		var buf strings.Builder
+
+		err := xml.EscapeText(&buf, []byte(v))
+
+		if err != nil {
+			return fmt.Errorf("Failed to escape '%s' attribute, %w", k, err)
+		}
+
+		attrs[k] = buf.String()
+	}
+
 	s_opts := geojson_svg.WithAttributes(attrs)
 
 	rsp := s.Draw(w, h, s_opts)
@@ -247,6 +277,7 @@ func FeatureToSVG(f []byte, opts *Options) error {
 	return nil
 }
 
+// str2hex returns a "#rrggbb" colour made from the first six hex digits of the MD5 hash of 'text'.
 func str2hex(text string) string {
 
 	hasher := md5.New()

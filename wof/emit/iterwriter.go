@@ -5,37 +5,55 @@ import (
 	"bytes"
 	"context"
 	"encoding/csv"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log/slog"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"github.com/aaronland/go-json-query"
+	sfom_parquet "github.com/sfomuseum/go-parquet"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	iterwriter "github.com/whosonfirst/go-whosonfirst/v4/iterate/writer"
-	wof_spr "github.com/whosonfirst/go-whosonfirst/v4/spr"
-	wof_spr_util "github.com/whosonfirst/go-whosonfirst/v4/spr/util"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	iterwriter "github.com/whosonfirst/go-whosonfirst/v5/iterate/writer"
+	"github.com/whosonfirst/go-whosonfirst/v5/parquet"
+	wof_spr "github.com/whosonfirst/go-whosonfirst/v5/spr"
+	wof_spr_util "github.com/whosonfirst/go-whosonfirst/v5/spr/util"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// iterwriterCallbackOptions configures the callback returned by iterwriterCallbackFunc.
 type iterwriterCallbackOptions struct {
-	Format              string
-	Forgiving           bool
-	QuerySet            *query.QuerySet
-	IncludeAltGeoms     bool
+	// Format is the output format: "csv", "parquet", "spr" or "spr-geojson". Any other value emits records unchanged.
+	Format string
+	// Forgiving causes SPR, Parquet and write errors to be logged rather than returned.
+	Forgiving bool
+	// QuerySet, if not nil, filters records to those it matches.
+	QuerySet *query.QuerySet
+	// IncludeAltGeoms causes alternate geometry records to be emitted.
+	IncludeAltGeoms bool
+	// CSVAppendProperties maps extra CSV column names to the GeoJSON paths that populate them.
 	CSVAppendProperties map[string]string
+	// ParquetWriter is the destination for records when Format is "parquet".
+	ParquetWriter *sfom_parquet.ParquetWriter[*parquet.Record]
 }
 
+// iterwriterCallbackFunc returns a callback that filters each record according to 'opts', converts it to the
+// requested format and writes it under its WOF relative path.
 func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.IterwriterCallback {
 
 	counter := int64(0)
+	var parquet_mu sync.Mutex
+
+	// The CSV header has to be written exactly once, ahead of any rows
+	var csv_mu sync.Mutex
+	csv_has_header := false
 
 	iter_cb := func(ctx context.Context, rec *iterate.Record, wr writer.Writer) error {
 
@@ -104,6 +122,22 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 		body_r = rec.Body
 
 		switch opts.Format {
+		case "parquet":
+
+			parquet_mu.Lock()
+			_, err = parquet.WriteFromReader(opts.ParquetWriter, body_r)
+			parquet_mu.Unlock()
+
+			if err != nil {
+				logger.Error("Failed to write parquet row", "error", err)
+
+				if !opts.Forgiving {
+					return fmt.Errorf("Failed to write parquet row for %s, %w", rec.Path, err)
+				}
+			}
+
+			return nil
+
 		case "csv", "spr", "spr-geojson":
 
 			body, err := io.ReadAll(rec.Body)
@@ -125,6 +159,9 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 					if !opts.Forgiving {
 						return fmt.Errorf("Failed to derive (alt) SPR for %s, %w", rec.Path, err)
 					}
+
+					// There is no SPR to emit so skip this record
+					return nil
 				}
 
 				spr_rsp = rsp
@@ -138,12 +175,14 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 					if !opts.Forgiving {
 						return fmt.Errorf("Failed to derive SPR for %s, %w", rec.Path, err)
 					}
+
+					return nil
 				}
 
 				spr_rsp = rsp
 			}
 
-			switch format {
+			switch opts.Format {
 			case "csv":
 
 				spr_row, err := wof_spr_util.SPRToMap(spr_rsp)
@@ -155,6 +194,8 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 					if !opts.Forgiving {
 						return fmt.Errorf("Failed to derive SPR map for %s, %w", rec.Path, err)
 					}
+
+					return nil
 				}
 
 				spr_row["mz:uri"] = strings.Replace(spr_row["mz:uri"], "https://data.whosonfirst.org/", "", 1)
@@ -177,8 +218,12 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 
 				csv_wr := csv.NewWriter(wr)
 
-				if new_count == 1 {
+				csv_mu.Lock()
+				defer csv_mu.Unlock()
+
+				if !csv_has_header {
 					err = csv_wr.Write(fieldnames)
+					csv_has_header = true
 				}
 
 				values := make([]string, 0)
@@ -225,7 +270,7 @@ func iterwriterCallbackFunc(opts *iterwriterCallbackOptions) iterwriter.Iterwrit
 
 			default:
 
-				enc_spr, err := json.Marshal(spr_rsp)
+				enc_spr, err := json.Marshal(spr_rsp, json.Deterministic(true))
 
 				if err != nil {
 					logger.Error("Failed to marshal SPR", "error", err)

@@ -9,21 +9,30 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/go-github/v88/github"
-	"github.com/whosonfirst/go-whosonfirst/v4/github/util"
+	"github.com/google/go-github/v93/github"
+	"github.com/whosonfirst/go-whosonfirst/v5/github/util"
 )
 
+// ListCommitFileCallback is invoked for each file in a commit.
 type ListCommitFileCallback func(context.Context, *github.CommitFile) error
 
+// ListCommitFilesOptions defines the repository and commits to inspect.
 type ListCommitFilesOptions struct {
+	// AccessToken is an optional GitHub access token.
 	AccessToken string
-	Org         string
-	Repo        string
-	Since       *time.Time
-	MaxCommits  int
-	Matching    *regexp.Regexp
+	// Org is the owner (organization or user) of the repository.
+	Org string
+	// Repo is the name of the repository.
+	Repo string
+	// Since limits commits to those after this time.
+	Since *time.Time
+	// MaxCommits limits the number of commits examined; zero or less means no limit.
+	MaxCommits int
+	// Matching, if set, limits files to those whose names match.
+	Matching *regexp.Regexp
 }
 
+// ListCommitFiles returns the unique names of files changed in the commits described by 'opts'. Ordering is not guaranteed.
 func ListCommitFiles(ctx context.Context, opts *ListCommitFilesOptions) ([]string, error) {
 
 	lookup := new(sync.Map)
@@ -50,6 +59,9 @@ func ListCommitFiles(ctx context.Context, opts *ListCommitFilesOptions) ([]strin
 	return files, nil
 }
 
+// ListCommitFilesWithCallback invokes 'cb' for each file changed in the commits described by 'opts'. It stops and
+// returns an error if any GitHub request or callback fails. Only the first page of commits returned by GitHub is
+// examined, and 'cb' may be invoked more than once for a file changed in several commits.
 func ListCommitFilesWithCallback(ctx context.Context, opts *ListCommitFilesOptions, cb ListCommitFileCallback) error {
 
 	client, _, err := util.NewClientAndContext(opts.AccessToken)

@@ -3,6 +3,7 @@ package filters
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -14,6 +15,28 @@ func TestNewQueryFiltersFromURI(t *testing.T) {
 
 	if err != nil {
 		t.Fatalf("Failed to create new query from URI, %v", err)
+	}
+}
+
+func TestQueryFiltersDecodedOnce(t *testing.T) {
+
+	// "%2B" is a "+" in the regular expression; decoding twice would turn it in to a space
+	qf_uri := "example://?include=properties.wof:name=^a%2Bb$"
+
+	qf, err := NewQueryFiltersFromURI(t.Context(), qf_uri)
+
+	if err != nil {
+		t.Fatalf("Failed to create new query from URI, %v", err)
+	}
+
+	ok, err := qf.Apply(t.Context(), strings.NewReader(`{"properties":{"wof:name":"aab"}}`))
+
+	if err != nil {
+		t.Fatalf("Failed to apply query filters, %v", err)
+	}
+
+	if !ok {
+		t.Fatalf("Expected 'aab' to pass query filters (%s)", qf_uri)
 	}
 }
 

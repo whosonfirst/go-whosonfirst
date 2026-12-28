@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
 func TestIterateOrganization(t *testing.T) {
@@ -15,7 +15,7 @@ func TestIterateOrganization(t *testing.T) {
 
 	iter_uri := "githuborg://"
 
-	expected := 45
+	expected := 46
 	count := 0
 
 	it, err := iterate.NewIterator(ctx, iter_uri)

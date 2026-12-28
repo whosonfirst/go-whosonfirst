@@ -10,20 +10,26 @@ import (
 
 	"github.com/jtacoma/uritemplates"
 	"github.com/sfomuseum/iso8601duration"
-	"github.com/whosonfirst/go-whosonfirst/v4/github/organizations"
+	"github.com/whosonfirst/go-whosonfirst/v5/github/organizations"
 )
 
+// GitHubProvider is a Provider that derives sources from the repositories of a GitHub organization.
 type GitHubProvider struct {
+	// Provider is the embedded interface; it is left nil and its methods are implemented by GitHubProvider.
 	Provider
-	org  string
+	// org is the name of the GitHub organization.
+	org string
+	// opts are the options used to filter the organization's repositories.
 	opts *organizations.ListOptions
 }
 
 func init() {
-	ctx := context.Background()
-	RegisterProvider(ctx, "github", NewGitHubProvider)
+	MustRegisterProvider(context.Background(), "github", NewGitHubProvider)
 }
 
+// NewGitHubProvider returns a new GitHubProvider for 'uri' in the form github://{ORGANIZATION}. Supported query parameters are
+// prefix, exclude, access_token, forked, not_forked and updated_since (a Unix timestamp or ISO 8601 duration).
+// It returns an error if 'uri' or any of those parameters can't be parsed.
 func NewGitHubProvider(ctx context.Context, uri string) (Provider, error) {
 
 	u, err := url.Parse(uri)
@@ -120,6 +126,7 @@ func NewGitHubProvider(ctx context.Context, uri string) (Provider, error) {
 	return p, nil
 }
 
+// IteratorSources returns the https://github.com/{org}/{repo}.git URL of each matching repository in the organization.
 func (p *GitHubProvider) IteratorSources(ctx context.Context) ([]string, error) {
 
 	t := fmt.Sprintf("https://github.com/%s/{repo}.git", p.org)
@@ -127,6 +134,8 @@ func (p *GitHubProvider) IteratorSources(ctx context.Context) ([]string, error) 
 	return p.IteratorSourcesWithURITemplate(ctx, t)
 }
 
+// IteratorSourcesWithURITemplate lists the matching repositories in the organization and returns 'str_template' expanded
+// with each repository name as {repo}. It returns an error if the template is invalid or the repositories can't be listed.
 func (p *GitHubProvider) IteratorSourcesWithURITemplate(ctx context.Context, str_template string) ([]string, error) {
 
 	t, err := uritemplates.Parse(str_template)

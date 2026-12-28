@@ -5,16 +5,18 @@ package database
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"strconv"
 
 	"github.com/paulmach/orb/geojson"
 	"github.com/whosonfirst/go-ioutil"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
+// Read returns the cached GeoJSON feature (geometry and SPR properties) for the Who's On First ID in str_uri.
+// Alternate geometries are not supported; the primary geometry is always returned.
 func (r *RTreeSpatialDatabase) Read(ctx context.Context, str_uri string) (io.ReadSeekCloser, error) {
 
 	id, _, err := uri.ParseURI(str_uri)
@@ -40,7 +42,7 @@ func (r *RTreeSpatialDatabase) Read(ctx context.Context, str_uri string) (io.Rea
 
 	// START OF this is dumb
 
-	enc_spr, err := json.Marshal(cache_item.SPR)
+	enc_spr, err := json.Marshal(cache_item.SPR, json.Deterministic(true))
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to marchal cache record, %w", err)
@@ -75,6 +77,7 @@ func (r *RTreeSpatialDatabase) Read(ctx context.Context, str_uri string) (io.Rea
 	return ioutil.NewReadSeekCloser(br)
 }
 
+// Exists returns true if a feature for the Who's On First ID in str_uri is in the cache. Cache lookup failures return false, nil.
 func (r *RTreeSpatialDatabase) Exists(ctx context.Context, str_uri string) (bool, error) {
 
 	id, _, err := uri.ParseURI(str_uri)
@@ -101,6 +104,7 @@ func (r *RTreeSpatialDatabase) Exists(ctx context.Context, str_uri string) (bool
 	return true, nil
 }
 
+// ReaderURI returns str_uri unchanged.
 func (r *RTreeSpatialDatabase) ReaderURI(ctx context.Context, str_uri string) string {
 	return str_uri
 }

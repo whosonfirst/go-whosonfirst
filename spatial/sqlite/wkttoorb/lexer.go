@@ -8,63 +8,93 @@ import (
 	"unicode"
 )
 
+// tokenType identifies the kind of a Token.
 type tokenType int
 
 const (
 	// Separator
+
+	// LeftParen is the "(" token.
 	LeftParen tokenType = iota
+	// RightParen is the ")" token.
 	RightParen
+	// Comma is the "," token.
 	Comma
 
 	// Keyword
+
+	// Empty is the "EMPTY" keyword token.
 	Empty
+	// Z is the "Z" dimension keyword token.
 	Z
+	// M is the "M" dimension keyword token.
 	M
+	// ZM is the "ZM" dimension keyword token.
 	ZM
 
 	// Geometry type
+
+	// Point is the "POINT" geometry type token.
 	Point
+	// Linestring is the "LINESTRING" geometry type token.
 	Linestring
+	// Polygon is the "POLYGON" geometry type token.
 	Polygon
+	// Multipoint is the "MULTIPOINT" geometry type token.
 	Multipoint
+	// MultilineString is the "MULTILINESTRING" geometry type token.
 	MultilineString
+	// MultiPolygon is the "MULTIPOLYGON" geometry type token.
 	MultiPolygon
 
 	// Values
+
+	// Float is a floating point number token.
 	Float
 
 	// Eof
+
+	// Eof is the end-of-input token.
 	Eof
 )
 
-// eof is used to simplify treatment of file end
+// eof is the rune returned by read and peek at the end of input.
 const eof = rune(0)
 
+// Token is a lexical token: its type, text and position in the input.
 type Token struct {
-	ttype  tokenType
+	// ttype is the kind of token.
+	ttype tokenType
+	// lexeme is the token's text; keywords are lower-cased.
 	lexeme string
-	pos    int
-}
-
-type Lexer struct {
-	reader *bufio.Reader
-
+	// pos is the offset of the token in the input.
 	pos int
 }
 
+// Lexer splits WKT text in to Tokens.
+type Lexer struct {
+	// reader is the buffered input.
+	reader *bufio.Reader
+
+	// pos is the offset of the next token.
+	pos int
+}
+
+// NewLexer returns a new Lexer reading from reader.
 func NewLexer(reader io.Reader) *Lexer {
 	return &Lexer{
 		reader: bufio.NewReader(reader),
 	}
 }
 
-// getToken add a parsed token to the token list
+// getToken returns a new Token at the current position and advances the position past lexeme.
 func (l *Lexer) getToken(ttype tokenType, lexeme string) Token {
 	t := Token{ttype, lexeme, l.pos}
 	l.pos += len(lexeme)
 	return t
 }
 
+// read consumes and returns the next rune, or eof if it cannot be read.
 func (l *Lexer) read() rune {
 	ch, _, err := l.reader.ReadRune()
 	if err != nil {
@@ -73,10 +103,12 @@ func (l *Lexer) read() rune {
 	return ch
 }
 
+// unread pushes back the last rune read.
 func (l *Lexer) unread() {
 	_ = l.reader.UnreadRune()
 }
 
+// peek returns the next rune without consuming it, or eof if it cannot be read.
 func (l *Lexer) peek() rune {
 	ch, _, err := l.reader.ReadRune()
 	if err != nil {
@@ -86,7 +118,7 @@ func (l *Lexer) peek() rune {
 	return ch
 }
 
-// scanToLowerWord scan a word and returns its value in lower letters
+// scanToLowerWord scans the word starting with r and returns it in lower case.
 func (l *Lexer) scanToLowerWord(r rune) string {
 	var buf bytes.Buffer
 	buf.WriteRune(unicode.ToLower(r))
@@ -99,7 +131,7 @@ func (l *Lexer) scanToLowerWord(r rune) string {
 	return buf.String()
 }
 
-// scanFloat scan a string representing a float
+// scanFloat scans the number starting with r and returns its text.
 func (l *Lexer) scanFloat(r rune) string {
 	var buf bytes.Buffer
 	buf.WriteRune(r)
@@ -112,9 +144,8 @@ func (l *Lexer) scanFloat(r rune) string {
 	return buf.String()
 }
 
-// scanToken scans the next lexeme
-// return false is eof is reached true otherwise
-// error is non nil only in case of unexpected character or word
+// scanToken scans and returns the next token, skipping white space; at the end of input it returns an Eof token.
+// The error is non-nil only in case of an unexpected character or word.
 func (l *Lexer) scanToken() (Token, error) {
 	r := l.read()
 	switch {
@@ -163,10 +194,12 @@ func (l *Lexer) scanToken() (Token, error) {
 	}
 }
 
+// beginFloat reports whether r may start a number.
 func beginFloat(r rune) bool {
 	return r == '-' || r == '.' || unicode.IsNumber(r)
 }
 
+// isFloatRune reports whether r may continue a number.
 func isFloatRune(r rune) bool {
 	return beginFloat(r) || r == 'e'
 }

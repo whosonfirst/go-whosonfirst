@@ -9,19 +9,28 @@ import (
 
 	"github.com/mitchellh/copystructure"
 	"github.com/sfomuseum/go-flags/flagset"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives/http"
 )
 
+// RunOptions defines options for the derivatives server application.
 type RunOptions struct {
-	ServerURI           string     `json:"server_uri"`
-	ProviderURI         string     `json:"provider_uri"`
-	URIs                *http.URIs `json:"uris"`
-	NavPlaceMaxFeatures int        `json:"navplace_max_features"`
-	EnableCORS          bool       `json:"enable_cors"`
-	CORSAllowedOrigins  []string   `json:"cors_allowed_origins"`
-	Verbose             bool       `json:"verbose"`
+	// ServerURI is the aaronland/go-http/v5/server.Server URI used to listen for requests.
+	ServerURI string `json:"server_uri"`
+	// ProviderURI is the derivatives.Provider URI used to retrieve records.
+	ProviderURI string `json:"provider_uri"`
+	// URIs are the paths that handlers are registered on.
+	URIs *http.URIs `json:"uris"`
+	// NavPlaceMaxFeatures is the maximum number of IDs allowed in a navPlace request.
+	NavPlaceMaxFeatures int `json:"navplace_max_features"`
+	// EnableCORS enables CORS support.
+	EnableCORS bool `json:"enable_cors"`
+	// CORSAllowedOrigins are the origins allowed to make CORS requests.
+	CORSAllowedOrigins []string `json:"cors_allowed_origins"`
+	// Verbose enables debug logging.
+	Verbose bool `json:"verbose"`
 }
 
+// Clone returns a deep copy of o, or an error if the copy fails.
 func (o *RunOptions) Clone() (*RunOptions, error) {
 
 	v, err := copystructure.Copy(o)
@@ -34,6 +43,8 @@ func (o *RunOptions) Clone() (*RunOptions, error) {
 	return new_opts, nil
 }
 
+// RunOptionsFromFlagSet parses fs, applies WHOSONFIRST-prefixed environment variables to its flags
+// and returns a RunOptions derived from the result.
 func RunOptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, error) {
 
 	flagset.Parse(fs)

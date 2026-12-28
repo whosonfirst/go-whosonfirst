@@ -1,13 +1,15 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"log/slog"
 	"net/http"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 )
 
+// NewPlacetypesHandler returns an http.Handler that writes the list of known placetypes as JSON. It returns an
+// error if the list of placetypes can not be loaded.
 func NewPlacetypesHandler() (http.Handler, error) {
 
 	pt_list, err := placetypes.Placetypes()
@@ -22,8 +24,7 @@ func NewPlacetypesHandler() (http.Handler, error) {
 
 		rsp.Header().Set("Content-Type", "application/json")
 
-		enc := json.NewEncoder(rsp)
-		err = enc.Encode(pt_list)
+		err := json.MarshalWrite(rsp, pt_list, json.Deterministic(true))
 
 		if err != nil {
 			logger.Error("Failed to marshal placetypes", "error", err)

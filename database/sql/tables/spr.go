@@ -8,17 +8,21 @@ import (
 	"strings"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
+// SPR_TABLE_NAME is the name of the spr table.
 const SPR_TABLE_NAME string = "spr"
 
+// SPRTableOptions configures an SPRTable.
 type SPRTableOptions struct {
+	// IndexAltFiles enables indexing of alt geometry files.
 	IndexAltFiles bool
 }
 
+// DefaultSPRTableOptions returns options that do not index alt files.
 func DefaultSPRTableOptions() (*SPRTableOptions, error) {
 
 	opts := SPRTableOptions{
@@ -28,13 +32,21 @@ func DefaultSPRTableOptions() (*SPRTableOptions, error) {
 	return &opts, nil
 }
 
+// SPRTable stores the standard places response (SPR) of Who's On First records.
 type SPRTable struct {
+	// stmts caches prepared statements for the current transaction.
+	stmts stmtCache
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
-	name    string
+	// name is the table name.
+	name string
+	// options controls which records are indexed.
 	options *SPRTableOptions
 }
 
+// NewSPRTable returns a new spr table with default options without touching any database.
 func NewSPRTable(ctx context.Context) (database_sql.Table, error) {
 
 	opts, err := DefaultSPRTableOptions()
@@ -46,6 +58,7 @@ func NewSPRTable(ctx context.Context) (database_sql.Table, error) {
 	return NewSPRTableWithOptions(ctx, opts)
 }
 
+// NewSPRTableWithOptions returns a new spr table configured by opts without touching any database.
 func NewSPRTableWithOptions(ctx context.Context, opts *SPRTableOptions) (database_sql.Table, error) {
 
 	t := SPRTable{
@@ -56,6 +69,7 @@ func NewSPRTableWithOptions(ctx context.Context, opts *SPRTableOptions) (databas
 	return &t, nil
 }
 
+// NewSPRTableWithDatabase returns a new spr table with default options and creates it in db if necessary.
 func NewSPRTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	opts, err := DefaultSPRTableOptions()
@@ -67,6 +81,7 @@ func NewSPRTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Tabl
 	return NewSPRTableWithDatabaseAndOptions(ctx, db, opts)
 }
 
+// NewSPRTableWithDatabaseAndOptions returns a new spr table configured by opts and creates it in db if necessary.
 func NewSPRTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, opts *SPRTableOptions) (database_sql.Table, error) {
 
 	t, err := NewSPRTableWithOptions(ctx, opts)
@@ -84,22 +99,27 @@ func NewSPRTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, opts *SP
 	return t, nil
 }
 
+// InitializeTable creates the spr table in db if it does not already exist.
 func (t *SPRTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// Name returns the name of the spr table.
 func (t *SPRTable) Name() string {
 	return t.name
 }
 
+// Schema returns the spr table schema for the driver of db.
 func (t *SPRTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, SPR_TABLE_NAME)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *SPRTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature inserts or replaces the row for the SPR of record f, keyed by ID and alt label. Alt files are skipped unless IndexAltFiles is set.
 func (t *SPRTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	is_alt := alt.IsAlt(f)
@@ -141,8 +161,11 @@ func (t *SPRTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f [
 
 	}
 
-	db_driver := database_sql.Driver(db)
+	return t.insertSPR(tx, database_sql.Driver(db), s, is_alt, alt_label)
+}
 
+// insertSPR inserts or replaces the row for 's' and 'alt_label' within 'tx', using the SQL dialect of 'db_driver'.
+func (t *SPRTable) insertSPR(tx *sql.Tx, db_driver string, s spr.StandardPlacesResult, is_alt bool, alt_label string) error {
 	var insert_q string
 
 	switch db_driver {
@@ -194,11 +217,12 @@ func (t *SPRTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f [
 			superseded_by=EXCLUDED.superseded_by,
 			supersedes=EXCLUDED.supersedes,
 			belongsto=EXCLUDED.belongsto,
-			is_alt=EXCLUDED.is_alt`, t.Name())
+			is_alt=EXCLUDED.is_alt,
+			lastmodified=EXCLUDED.lastmodified`, t.Name())
 
 	default:
 
-		insert_q = fmt.Sprintf(`INSERT OR REPLACE INTO %s (
+		insert_q = fmt.Sprintf(`%s INTO %s (
 			id, parent_id, name, placetype,
 			inception, cessation,
 			country, repo,
@@ -222,7 +246,7 @@ func (t *SPRTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f [
 			?, ?,
 			?, ?,
 			?
-			)`, t.Name())
+			)`, replaceVerb(db_driver), t.Name())
 	}
 
 	superseded_by := int64ToString(s.SupersededBy())
@@ -257,13 +281,11 @@ func (t *SPRTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f [
 		s.LastModified(),
 	}
 
-	stmt, err := tx.Prepare(insert_q)
+	stmt, err := t.stmts.prepare(tx, insert_q)
 
 	if err != nil {
 		return database_sql.PrepareStatementError(t, err)
 	}
-
-	defer stmt.Close()
 
 	_, err = stmt.Exec(args...)
 
@@ -274,6 +296,7 @@ func (t *SPRTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f [
 	return nil
 }
 
+// int64ToString returns 'ints' as a comma-separated string.
 func int64ToString(ints []int64) string {
 
 	str_ints := make([]string, len(ints))

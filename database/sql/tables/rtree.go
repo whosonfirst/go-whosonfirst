@@ -8,17 +8,21 @@ import (
 	"github.com/paulmach/orb"
 	"github.com/paulmach/orb/encoding/wkt"
 	database_sql "github.com/sfomuseum/go-database/sql"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/geometry"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/geometry"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
+// RTREE_TABLE_NAME is the name of the rtree table.
 const RTREE_TABLE_NAME string = "rtree"
 
+// RTreeTableOptions configures an RTreeTable.
 type RTreeTableOptions struct {
+	// IndexAltFiles enables indexing of alt geometry files.
 	IndexAltFiles bool
 }
 
+// DefaultRTreeTableOptions returns options that do not index alt files.
 func DefaultRTreeTableOptions() (*RTreeTableOptions, error) {
 
 	opts := RTreeTableOptions{
@@ -28,13 +32,19 @@ func DefaultRTreeTableOptions() (*RTreeTableOptions, error) {
 	return &opts, nil
 }
 
+// RTreeTable is a SQLite R*Tree table of the bounding boxes of Who's On First polygon and multipolygon geometries.
 type RTreeTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
-	name    string
+	// name is the table name.
+	name string
+	// options controls which records are indexed.
 	options *RTreeTableOptions
 }
 
+// NewRTreeTable returns a new rtree table with default options without touching any database.
 func NewRTreeTable(ctx context.Context) (database_sql.Table, error) {
 
 	opts, err := DefaultRTreeTableOptions()
@@ -46,6 +56,7 @@ func NewRTreeTable(ctx context.Context) (database_sql.Table, error) {
 	return NewRTreeTableWithOptions(ctx, opts)
 }
 
+// NewRTreeTableWithOptions returns a new rtree table configured by opts without touching any database.
 func NewRTreeTableWithOptions(ctx context.Context, opts *RTreeTableOptions) (database_sql.Table, error) {
 
 	t := RTreeTable{
@@ -56,6 +67,7 @@ func NewRTreeTableWithOptions(ctx context.Context, opts *RTreeTableOptions) (dat
 	return &t, nil
 }
 
+// NewRTreeTableWithDatabase returns a new rtree table with default options and creates it in db if necessary.
 func NewRTreeTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	opts, err := DefaultRTreeTableOptions()
@@ -67,6 +79,7 @@ func NewRTreeTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Ta
 	return NewRTreeTableWithDatabaseAndOptions(ctx, db, opts)
 }
 
+// NewRTreeTableWithDatabaseAndOptions returns a new rtree table configured by opts and creates it in db if necessary.
 func NewRTreeTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, opts *RTreeTableOptions) (database_sql.Table, error) {
 
 	t, err := NewRTreeTableWithOptions(ctx, opts)
@@ -84,17 +97,19 @@ func NewRTreeTableWithDatabaseAndOptions(ctx context.Context, db *sql.DB, opts *
 	return t, nil
 }
 
+// Name returns the name of the rtree table.
 func (t *RTreeTable) Name() string {
 	return t.name
 }
 
+// Schema returns the rtree table schema for the driver of db.
 func (t *RTreeTable) Schema(db *sql.DB) (string, error) {
 
 	/*
 
 		3.1.1. Column naming details
 
-		In the argments to "rtree" in the CREATE VIRTUAL TABLE statement, the names of the columns are taken from the first token of each argument. All subsequent tokens within each argument are silently ignored. This means, for example, that if you try to give a column a type affinity or add a constraint such as UNIQUE or NOT NULL or DEFAULT to a column, those extra tokens are accepted as valid, but they do not change the behavior of the rtree. In an RTREE virtual table, the first column always has a type affinity of INTEGER and all other data columns have a type affinity of NUMERIC.
+		In the arguments to "rtree" in the CREATE VIRTUAL TABLE statement, the names of the columns are taken from the first token of each argument. All subsequent tokens within each argument are silently ignored. This means, for example, that if you try to give a column a type affinity or add a constraint such as UNIQUE or NOT NULL or DEFAULT to a column, those extra tokens are accepted as valid, but they do not change the behavior of the rtree. In an RTREE virtual table, the first column always has a type affinity of INTEGER and all other data columns have a type affinity of NUMERIC.
 
 		Recommended practice is to omit any extra tokens in the rtree specification. Let each argument to "rtree" be a single ordinary label that is the name of the corresponding column, and omit all other tokens from the argument list.
 
@@ -110,15 +125,19 @@ func (t *RTreeTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, RTREE_TABLE_NAME)
 }
 
+// InitializeTable creates the rtree table in db if it does not already exist.
 func (t *RTreeTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *RTreeTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature replaces a geometry variant's rtree rows, clearing them for non-polygon geometries.
+// Alt files are ignored unless IndexAltFiles is set.
 func (t *RTreeTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	is_alt := alt.IsAlt(f) // this returns a boolean which is interpreted as a float by SQLite
@@ -131,13 +150,6 @@ func (t *RTreeTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f
 
 	if err != nil {
 		return MissingPropertyError(t, "geometry type", err)
-	}
-
-	switch geom_type {
-	case "Polygon", "MultiPolygon":
-		// pass
-	default:
-		return nil
 	}
 
 	wof_id, err := properties.Id(f)
@@ -159,6 +171,16 @@ func (t *RTreeTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f
 		alt_label = label
 	}
 
+	// Each polygon has its own generated row ID, so REPLACE cannot match earlier versions.
+	delete_q := fmt.Sprintf("DELETE FROM %s WHERE wof_id = ? AND is_alt = ? AND alt_label = ?", t.Name())
+	if _, err := tx.ExecContext(ctx, delete_q, wof_id, is_alt, alt_label); err != nil {
+		return database_sql.ExecuteStatementError(t, err)
+	}
+
+	if geom_type != "Polygon" && geom_type != "MultiPolygon" {
+		return nil
+	}
+
 	lastmod := properties.LastModified(f)
 
 	geojson_geom, err := geometry.Geometry(f)
@@ -169,7 +191,7 @@ func (t *RTreeTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f
 
 	orb_geom := geojson_geom.Geometry()
 
-	sql := fmt.Sprintf(`INSERT OR REPLACE INTO %s (
+	sql := fmt.Sprintf(`INSERT INTO %s (
 		id, min_x, max_x, min_y, max_y, wof_id, is_alt, alt_label, geometry, lastmodified
 	) VALUES (
 		NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?
@@ -199,7 +221,7 @@ func (t *RTreeTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f
 
 		// Store the geometry for each bounding box so we can use it to do
 		// raycasting and filter points in any interior rings. For example in
-		// whosonfirst/go-whosopnfirst/v4/spatial-sqlite
+		// whosonfirst/go-whosonfirst-spatial-sqlite
 
 		bbox := poly.Bound()
 

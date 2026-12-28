@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"flag"
 	"fmt"
 	"log"
@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/placetypes"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/placetypes"
 )
 
 func main() {
@@ -31,21 +31,38 @@ func main() {
 
 	ctx := context.Background()
 
-	mu := new(sync.RWMutex)
+	spec, err := compileSpec(ctx, *iterator_uri, *iterator_source)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	err = json.MarshalWrite(os.Stdout, spec, json.Deterministic(true))
+	os.Stdout.WriteString("\n")
+
+	if err != nil {
+		log.Fatalf("Failed to encode spec, %v", err)
+	}
+}
+
+// compileSpec reads the ".json" placetype definitions from iterator_source and returns them keyed by ID,
+// with parent names replaced by parent IDs. It returns an error if a parent is unknown.
+func compileSpec(ctx context.Context, iterator_uri string, iterator_source string) (map[string]*placetypes.WOFPlacetype, error) {
+
 	parent_map := new(sync.Map)
 
 	wof_placetypes := make([]*placetypes.WOFPlacetypeRecord, 0)
 
-	iter, err := iterate.NewIterator(ctx, *iterator_uri)
+	iter, err := iterate.NewIterator(ctx, iterator_uri)
 
 	if err != nil {
-		log.Fatalf("Failed to create iterator, %v", err)
+		return nil, fmt.Errorf("Failed to create iterator, %w", err)
 	}
 
-	for rec, err := range iter.Iterate(ctx, *iterator_source) {
+	for rec, err := range iter.Iterate(ctx, iterator_source) {
 
 		if err != nil {
-			log.Fatalf("Iterator yielded error, %v", err)
+			return nil, fmt.Errorf("Iterator yielded error, %w", err)
 		}
 
 		defer rec.Body.Close()
@@ -56,17 +73,13 @@ func main() {
 
 		var pt *placetypes.WOFPlacetypeRecord
 
-		dec := json.NewDecoder(rec.Body)
-		err := dec.Decode(&pt)
+		err := json.UnmarshalRead(rec.Body, &pt)
 
 		if err != nil {
-			log.Fatalf("Failed to decode %s, %v", rec.Path, err)
+			return nil, fmt.Errorf("Failed to decode %s, %w", rec.Path, err)
 		}
 
 		parent_map.Store(pt.Name, pt.Id)
-
-		mu.Lock()
-		defer mu.Unlock()
 
 		wof_placetypes = append(wof_placetypes, pt)
 	}
@@ -88,7 +101,7 @@ func main() {
 			p_id, ok := parent_map.Load(p)
 
 			if !ok {
-				log.Fatalf("Unable to derive parent ID for %s", p)
+				return nil, fmt.Errorf("Unable to derive parent ID for %s", p)
 			}
 
 			parent_ids[idx] = p_id.(int64)
@@ -102,10 +115,5 @@ func main() {
 		}
 	}
 
-	enc := json.NewEncoder(os.Stdout)
-	err = enc.Encode(spec)
-
-	if err != nil {
-		log.Fatalf("Failed to encode spec, %v", err)
-	}
+	return spec, nil
 }

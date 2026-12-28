@@ -2,9 +2,9 @@
 
 package wof
 
-// Experimental: Moving specific imports in to build tags so people to build trimmed-down
+// Experimental: Moving specific imports in to build tags so people can build trimmed-down
 // binaries if they want to
 
 import (
-	_ "github.com/whosonfirst/go-whosonfirst/v4/wof/centroid"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/wof/centroid"
 )

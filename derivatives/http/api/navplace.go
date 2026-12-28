@@ -3,24 +3,29 @@ package api
 // https://preview.iiif.io/api/navplace_extension/api/extension/navplace/
 
 import (
+	"bytes"
 	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
 
-	"github.com/aaronland/go-http/v4/slog"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
-	derivatives_http "github.com/whosonfirst/go-whosonfirst/v4/derivatives/http"
-	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
+	"github.com/aaronland/go-http/v5/slog"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
+	derivatives_http "github.com/whosonfirst/go-whosonfirst/v5/derivatives/http"
+	wof_http "github.com/whosonfirst/go-whosonfirst/v5/http"
 )
 
+// NavPlaceHandlerOptions defines configuration options for NavPlaceHandler.
 type NavPlaceHandlerOptions struct {
-	Provider    derivatives.Provider
+	// Provider is used to retrieve Who's On First records.
+	Provider derivatives.Provider
+	// MaxFeatures is the maximum number of IDs that may be requested at once.
 	MaxFeatures int
 }
 
-// NavPlaceHandler will return a given record as a FeatureCollection for use by the IIIF navPlace extension,
-// specifically as navPlace "reference" objects.
+// NavPlaceHandler returns an http.Handler that serves one or more records, identified by a comma-separated list of
+// IDs in the "id" query parameter or the request path, as a GeoJSON FeatureCollection for use by the IIIF navPlace extension.
+// Requests for more than MaxFeatures IDs are rejected with a 400 response.
 func NavPlaceHandler(opts *NavPlaceHandlerOptions) (http.Handler, error) {
 
 	re_ids, err := regexp.Compile(`.*\/([\d,?]+)\/.*`)
@@ -79,9 +84,8 @@ func NavPlaceHandler(opts *NavPlaceHandlerOptions) (http.Handler, error) {
 			return
 		}
 
-		rsp.Header().Set("Content-Type", "application/geo+json")
-
-		rsp.Write([]byte(`{"type":"FeatureCollection", "features":[`))
+		// Retrieve every record before writing anything, so that a failure can still set the response status
+		features := make([][]byte, count)
 
 		for i, req_uri := range uris {
 
@@ -93,13 +97,13 @@ func NavPlaceHandler(opts *NavPlaceHandlerOptions) (http.Handler, error) {
 				return
 			}
 
-			rsp.Write(r)
-
-			if i+1 < count {
-				rsp.Write([]byte(`,`))
-			}
+			features[i] = r
 		}
 
+		rsp.Header().Set("Content-Type", "application/geo+json")
+
+		rsp.Write([]byte(`{"type":"FeatureCollection", "features":[`))
+		rsp.Write(bytes.Join(features, []byte(`,`)))
 		rsp.Write([]byte(`]}`))
 	}
 

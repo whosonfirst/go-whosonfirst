@@ -12,12 +12,12 @@ import (
 
 	"github.com/sfomuseum/go-edtf/parser"
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 )
 
 func main() {
 
-	iterator_desc := fmt.Sprintf("A valid whosonfirst/go-whosonfirst/v4/iterate.Iterator URI. Supported emitter URI schemes are: %s", "")
+	iterator_desc := fmt.Sprintf("A valid whosonfirst/go-whosonfirst/v5/iterate.Iterator URI. Supported emitter URI schemes are: %s", "")
 
 	iterator_uri := flag.String("iterator-uri", "repo://", iterator_desc)
 

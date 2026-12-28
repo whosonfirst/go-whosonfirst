@@ -6,5 +6,5 @@ package pip
 // binaries if they want to
 
 import (
-	_ "github.com/whosonfirst/go-whosonfirst/v4/spatial/pmtiles"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/spatial/pmtiles"
 )

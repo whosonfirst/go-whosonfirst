@@ -8,16 +8,12 @@ import (
 )
 
 func init() {
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "repo", NewRepoIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "repo", NewRepoIterator)
 }
 
 // RepoIterator implements the `Iterator` interface for crawling records in a Who's On First style data directory.
 type RepoIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by RepoIterator.
 	Iterator
 	// iterator is the underlying `DirectoryIterator` instance for crawling records.
 	iterator Iterator
@@ -48,7 +44,8 @@ func NewRepoIterator(ctx context.Context, uri string) (Iterator, error) {
 	return it, nil
 }
 
-// Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in 'uris'.
+// Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in the "data" subdirectory
+// of each of 'uris'.
 func (it *RepoIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*Record, error] {
 
 	data_uris := make([]string, len(uris))
@@ -71,12 +68,12 @@ func (it *RepoIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*
 	return it.iterator.Iterate(ctx, data_uris...)
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *RepoIterator) Seen() int64 {
 	return it.iterator.Seen()
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *RepoIterator) IsIterating() bool {
 	return it.iterator.IsIterating()
 }

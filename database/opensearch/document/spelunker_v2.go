@@ -10,7 +10,8 @@ import (
 )
 
 // PrepareSpelunkerV2Document prepares a Who's On First document for indexing with the
-// "v2" OpenSearch (v2.x) schema. For details please consult:
+// "v2" OpenSearch (v2.x) schema, extracting its properties and adding a `geom:type` property derived from its
+// geometry. For details of the schema please consult the database/opensearch/schema/v2 package.
 func PrepareSpelunkerV2Document(ctx context.Context, body []byte) ([]byte, error) {
 
 	props, err := ExtractProperties(ctx, body)
@@ -39,8 +40,8 @@ func PrepareSpelunkerV2Document(ctx context.Context, body []byte) ([]byte, error
 	return AppendSpelunkerV2Properties(ctx, props)
 }
 
-// AppendSpelunkerV2Properties appends properties specific to the v2" OpenSearch (v2.x) schema
-// to a Who's On First document for. For details please consult:
+// AppendSpelunkerV2Properties appends properties specific to the "v2" OpenSearch (v2.x) schema
+// to a Who's On First document. For details of the schema please consult the database/opensearch/schema/v2 package.
 func AppendSpelunkerV2Properties(ctx context.Context, body []byte) ([]byte, error) {
 
 	var err error

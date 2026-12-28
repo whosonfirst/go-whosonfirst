@@ -1,8 +1,9 @@
 *~
 work
-go.work
+go.work*
 bin
 *.wasm
 *.parquet
 *.db
 .DS_Store
+.doccache

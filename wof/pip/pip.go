@@ -1,62 +1,49 @@
 package pip
 
-/*
-
-#!/bin/sh
-
-TILES_URI=file:///usr/local/data
-TILES_DATABASE=architecture
-TILES_ZOOM=12
-TILES_LAYER=architecture
-
-ENC_TILES_URI=`urlescape ${TILES_URI}`
-
-./bin/wof pip \
-    -spatial-database-uri "pmtiles://?tiles=${ENC_TILES_URI}&database=${TILES_DATABASE}&zoom=${TILES_ZOOM}&layer=${TILES_LAYER}&enable-cache=true" \
-    -mapshaper-client-uri https://localhost:8080 \
-    ~/Desktop/sfo.geojson
-
-
-*/
-
 import (
 	"context"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
-	"io"
+	"log/slog"
+	"os"
 
-	"github.com/tidwall/sjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/filter"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/hierarchy"
-	hierarchy_filter "github.com/whosonfirst/go-whosonfirst/v4/spatial/hierarchy/filter"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/writer"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/strategy"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
 )
 
-type RunOptions struct {
-	// A list of URIs to perform point-in-polygon operations on.
-	URIs []string
-	// Write output to STDOUT
-	Stdout bool
-	// ...
-	Export bool
-	// ...
-	Exporter export.Exporter
-	// ...
-	Placetype string
-	// Resolver is a `PointInPolygonHierarchyResolver` instance which is what manages all the point-in-polygon operations and related decision making.
-	Resolver *hierarchy.PointInPolygonHierarchyResolver
-	// ResultsFunc is function used to derive a single `spr.StandardPlacesResult` from a list of `spr.StandardPlacesResult` instances (point-in-polygon candidates).
-	ResultsFunc hierarchy_filter.FilterSPRResultsFunc
-	// InputFilters are filterd used to limits the point-in-polygon candidates to consider.
-	InputFilters *filter.SPRInputs
-	// UpdateCallback is a function definition for a custom callback to convert point-in-polygon candidates in to a dictionary of properties containining hierarchy information
-	UpdateCallback hierarchy.PointInPolygonHierarchyResolverUpdateCallback
+// Result is the JSON object emitted by the "pip" command.
+type Result struct {
+	// ParentId is the resolved wof:parent_id value (-1 if unknown).
+	ParentId int64 `json:"wof:parent_id"`
+	// Hierarchy is the resolved wof:hierarchy list.
+	Hierarchy []map[string]int64 `json:"wof:hierarchy"`
+	// Country is the resolved wof:country value.
+	Country string `json:"wof:country"`
 }
 
+// RunOptions defines options for RunWithOptions.
+type RunOptions struct {
+	// Latitude is the latitude of the point to query.
+	Latitude float64
+	// Longitude is the longitude of the point to query.
+	Longitude float64
+	// Placetype is the wof:placetype assumed for the query point when resolving its hierarchy.
+	Placetype string
+	// Resolver is the `PointInPolygonHierarchyResolver` used to perform the point-in-polygon query.
+	Resolver *hierarchy.PointInPolygonHierarchyResolver
+	// Strategy chooses the parent and hierarchies for the point. If nil, the default ("whosonfirst://") strategy is used.
+	Strategy strategy.Strategy
+	// InputFilters are filters used to limit the point-in-polygon candidates to consider.
+	InputFilters *filter.SPRInputs
+}
+
+// PointInPolygonCommand is the wof.Command that performs point-in-polygon queries for a coordinate.
 type PointInPolygonCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by PointInPolygonCommand.
 	wof.Command
 }
 
@@ -65,23 +52,38 @@ func init() {
 	wof.RegisterCommand(ctx, "pip", NewPointInPolygonCommand)
 }
 
+// NewPointInPolygonCommand returns a new PointInPolygonCommand; 'cmd' is ignored.
 func NewPointInPolygonCommand(ctx context.Context, cmd string) (wof.Command, error) {
 	c := &PointInPolygonCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet, creates a spatial database and hierarchy resolver from the flags,
+// resolves the coordinate's parent/hierarchy/country, and writes the JSON result to STDOUT.
 func (c *PointInPolygonCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()
-	fs.Parse(args)
 
-	uris := fs.Args()
+	err := fs.Parse(args)
+
+	if err != nil {
+		return err
+	}
+
+	if verbose {
+		slog.SetLogLoggerLevel(slog.LevelDebug)
+		slog.Debug("Verbose (debug) logging enabled")
+	}
+
+	slog.Debug("Run wof pip", "latitude", latitude, "longitude", longitude, "placetype", placetype, "strategy", strategy_uri)
 
 	spatial_db, err := database.NewSpatialDatabase(ctx, spatial_database_uri)
 
 	if err != nil {
 		return fmt.Errorf("Failed to create new spatial database, %w", err)
 	}
+
+	defer spatial_db.Disconnect(ctx)
 
 	resolver_opts := &hierarchy.PointInPolygonHierarchyResolverOptions{
 		Database: spatial_db,
@@ -93,100 +95,112 @@ func (c *PointInPolygonCommand) Run(ctx context.Context, args []string) error {
 		return fmt.Errorf("Failed to create hierarchy resolver, %w", err)
 	}
 
-	// To do: update this from CLI flags
+	strat, err := strategy.NewStrategy(ctx, strategy_uri)
 
-	input_filters := &filter.SPRInputs{}
+	if err != nil {
+		return fmt.Errorf("Failed to create strategy for '%s', %w", strategy_uri, err)
+	}
 
-	// To do: Implement Who's On First hierarchy rules
-
-	results_func := hierarchy_filter.FirstButForgivingSPRResultsFunc
-
-	update_cb := hierarchy.DefaultPointInPolygonHierarchyResolverUpdateCallback()
+	input_filters := &filter.SPRInputs{
+		IsCurrent:     is_current,
+		IsCeased:      is_ceased,
+		IsDeprecated:  is_deprecated,
+		IsSuperseded:  is_superseded,
+		IsSuperseding: is_superseding,
+	}
 
 	opts := &RunOptions{
-		URIs:           uris,
-		Stdout:         stdout,
-		Placetype:      placetype,
-		Resolver:       resolver,
-		ResultsFunc:    results_func,
-		InputFilters:   input_filters,
-		UpdateCallback: update_cb,
+		Latitude:     latitude,
+		Longitude:    longitude,
+		Placetype:    placetype,
+		Resolver:     resolver,
+		Strategy:     strat,
+		InputFilters: input_filters,
 	}
 
-	if exportify {
+	res, err := RunWithOptions(ctx, opts)
 
-		ex, err := export.NewExporter(ctx, "whosonfirst://")
-
-		if err != nil {
-			return fmt.Errorf("Failed to create new exporter, %w", err)
-		}
-
-		opts.Export = true
-		opts.Exporter = ex
+	if err != nil {
+		return err
 	}
 
-	return RunWithOptions(ctx, opts)
-}
+	err = json.MarshalWrite(os.Stdout, res, jsontext.WithIndent("  "))
 
-func RunWithOptions(ctx context.Context, opts *RunOptions) error {
-
-	for _, uri := range opts.URIs {
-
-		r, is_stdin, err := reader.ReadCloserFromURI(ctx, uri)
-
-		if err != nil {
-			return fmt.Errorf("Failed to open '%s' for reading, %w", uri, err)
-		}
-
-		if !is_stdin {
-			defer r.Close()
-		}
-
-		body, err := io.ReadAll(r)
-
-		if err != nil {
-			return fmt.Errorf("Failed to read '%s', %w", uri, err)
-		}
-
-		if opts.Placetype != "" {
-
-			body, err = sjson.SetBytes(body, "properties.wof:placetype", opts.Placetype)
-
-			if err != nil {
-				return fmt.Errorf("Failed to assign wof:placetype property for '%s', %w", uri, err)
-			}
-		}
-
-		has_changed, new_body, err := opts.Resolver.PointInPolygonAndUpdate(ctx, opts.InputFilters, opts.ResultsFunc, opts.UpdateCallback, body)
-
-		if err != nil {
-			return fmt.Errorf("Failed to perform point in polygon operation, %w", err)
-		}
-
-		if has_changed {
-
-			wr_uri := uri
-
-			if opts.Stdout {
-				wr_uri = writer.STDOUT
-			}
-
-			if opts.Export && opts.Exporter != nil {
-
-				_, new_body, err = opts.Exporter.Export(ctx, new_body)
-
-				if err != nil {
-					return fmt.Errorf("Failed to export new record for '%s' ('%s'), %w", wr_uri, uri, err)
-				}
-			}
-
-			err = writer.Write(ctx, wr_uri, new_body)
-
-			if err != nil {
-				return fmt.Errorf("Failed to write body for '%s' ('%s'), %w", wr_uri, uri, err)
-			}
-		}
+	if err != nil {
+		return fmt.Errorf("Failed to encode result, %w", err)
 	}
 
 	return nil
+}
+
+// RunWithOptions performs a point-in-polygon query for (opts.Latitude, opts.Longitude) and returns
+// the resolved wof:parent_id, wof:hierarchy, and wof:country.
+func RunWithOptions(ctx context.Context, opts *RunOptions) (*Result, error) {
+
+	strat := opts.Strategy
+
+	if strat == nil {
+
+		s, err := strategy.NewStrategy(ctx, strategy.DefaultStrategyURI)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to create default strategy, %w", err)
+		}
+
+		strat = s
+	}
+
+	pt := opts.Placetype
+
+	if pt == "" {
+		pt = "venue"
+	}
+
+	feature := map[string]any{
+		"type": "Feature",
+		"geometry": map[string]any{
+			"type":        "Point",
+			"coordinates": []float64{opts.Longitude, opts.Latitude},
+		},
+		"id": int64(-1),
+		"properties": map[string]any{
+			"wof:id":        int64(-1),
+			"wof:placetype": pt,
+		},
+	}
+
+	body, err := json.Marshal(feature)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to marshal query feature, %w", err)
+	}
+
+	resolution, err := opts.Resolver.ResolveHierarchy(ctx, opts.InputFilters, strat, body)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to resolve hierarchy, %w", err)
+	}
+
+	out := &Result{
+		ParentId:  -1,
+		Hierarchy: make([]map[string]int64, 0),
+		Country:   "",
+	}
+
+	if resolution != nil {
+
+		if resolution.ParentId != nil {
+			out.ParentId = *resolution.ParentId
+		}
+
+		if len(resolution.Hierarchies) > 0 {
+			out.Hierarchy = resolution.Hierarchies
+		}
+
+		if resolution.Country != nil {
+			out.Country = *resolution.Country
+		}
+	}
+
+	return out, nil
 }

@@ -8,18 +8,28 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"uuid"
 	"sync"
+	"uuid"
 
-	"github.com/aaronland/go-http/v4/slog"
-	"github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/validate"
+	"github.com/aaronland/go-http/v5/slog"
+	"github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/validate"
+	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
 	gh_writer "github.com/whosonfirst/go-writer-github/v3"
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// SaveHandler returns an http.Handler that accepts a POSTed GeoJSON record, validates it and, if it differs from the copy
+// in 'data_root', exports it and writes it using a writer created from 'writer_uri' to the source URI recorded in
+// 'uri_map' (keyed by file name). If 'writer_uri' is a GitHub API pull request writer, the branch, title, description and
+// repository are derived from the record. The updated record is also written back to 'data_root' and returned as JSON.
+// An unchanged record is returned without being written.
 func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.Handler {
+
+	// originals holds each record as it was before its first save, keyed by file name
+	originals := new(sync.Map)
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
 
@@ -63,7 +73,11 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 			return
 		}
 
-		err = validate.Validate(body)
+		if alt.IsAlt(body) {
+			err = validate.ValidateAlt(body)
+		} else {
+			err = validate.Validate(body)
+		}
 
 		if err != nil {
 			logger.Error("Failed to validate body", "error", err)
@@ -89,13 +103,24 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 
 		logger.Info("Record has changed")
 
-		_, new_body, err := export.Export(ctx, body)
+		ex, err := export.NewExporter(ctx, "whosonfirst://")
+
+		if err != nil {
+			logger.Error("Failed to create exporter", "error", err)
+			http.Error(rsp, "Internal server error", http.StatusInternalServerError)
+			return
+		}
+
+		_, new_body, err := export.ExportEdited(ctx, ex, old_body, body)
 
 		if err != nil {
 			logger.Error("Failed to export body", "error", err)
 			http.Error(rsp, "Internal server error", http.StatusInternalServerError)
 			return
 		}
+
+		// Each request gets its own copy because 'writer_uri' is shared by concurrent requests
+		record_writer_uri := writer_uri
 
 		if strings.HasPrefix(writer_uri, gh_writer.GITHUBAPI_PR_SCHEME) {
 
@@ -107,20 +132,28 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 				return
 			}
 
-			name, err := properties.Name(new_body)
+			// Alternate geometry records needn't have a name or placetype
+			pr_title := fmt.Sprintf("Update %s", fname)
 
-			if err != nil {
-				logger.Error("Failed to derive wof:name from update", "error", err)
-				http.Error(rsp, "Internal server error", http.StatusInternalServerError)
-				return
-			}
+			if !alt.IsAlt(new_body) {
 
-			pt, err := properties.Placetype(new_body)
+				name, err := properties.Name(new_body)
 
-			if err != nil {
-				logger.Error("Failed to derive wof:placetype from update", "error", err)
-				http.Error(rsp, "Internal server error", http.StatusInternalServerError)
-				return
+				if err != nil {
+					logger.Error("Failed to derive wof:name from update", "error", err)
+					http.Error(rsp, "Internal server error", http.StatusInternalServerError)
+					return
+				}
+
+				pt, err := properties.Placetype(new_body)
+
+				if err != nil {
+					logger.Error("Failed to derive wof:placetype from update", "error", err)
+					http.Error(rsp, "Internal server error", http.StatusInternalServerError)
+					return
+				}
+
+				pr_title = fmt.Sprintf("Update %s %s", pt, name)
 			}
 
 			repo, err := properties.Repo(new_body)
@@ -153,7 +186,7 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 				q.Del("pr-title")
 			}
 
-			q.Set("pr-title", fmt.Sprintf("Update %s %s", pt, name))
+			q.Set("pr-title", pr_title)
 
 			if q.Has("pr-description") {
 				q.Del("pr-description")
@@ -164,10 +197,10 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 			u.Path = repo
 			u.RawQuery = q.Encode()
 
-			writer_uri = u.String()
+			record_writer_uri = u.String()
 		}
 
-		wr, err := writer.NewWriter(ctx, writer_uri)
+		wr, err := writer.NewWriter(ctx, record_writer_uri)
 
 		if err != nil {
 			logger.Error("Failed to create new writer", "error", err)
@@ -177,6 +210,15 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 
 		logger.Debug("Write record", "uri", uri)
 
+		original, _ := originals.LoadOrStore(fname, old_body)
+		err = wof_writer.SetOriginal(ctx, wr, original.([]byte))
+
+		if err != nil {
+			logger.Error("Failed to prepare writer", "error", err)
+			http.Error(rsp, "Internal server error", http.StatusInternalServerError)
+			return
+		}
+
 		_, err = wr.Write(ctx, uri, bytes.NewReader(new_body))
 
 		if err != nil {
@@ -185,7 +227,7 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 			return
 		}
 
-		err = wr.Close(ctx)
+		err = wof_writer.CloseWriter(ctx, wr)
 
 		if err != nil {
 			logger.Error("Failed to close writer after writing", "error", err)

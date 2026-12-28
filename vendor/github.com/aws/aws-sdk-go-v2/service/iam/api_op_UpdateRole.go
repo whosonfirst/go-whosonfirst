@@ -9,7 +9,9 @@ import (
 	"github.com/aws/smithy-go/middleware"
 )
 
-// Updates the description or maximum session duration setting of a role.
+// Updates the description, maximum session duration, or maximum sign-in session
+// duration of a role. You cannot change the maximum sign-in session duration of a
+// service-linked role.
 func (c *Client) UpdateRole(ctx context.Context, params *UpdateRoleInput, optFns ...func(*Options)) (*UpdateRoleOutput, error) {
 	if params == nil {
 		params = &UpdateRoleInput{}
@@ -56,6 +58,37 @@ type UpdateRoleInput struct {
 	// [Using IAM roles]: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use.html
 	MaxSessionDuration *int32
 
+	// The maximum Amazon Web Services Sign-In duration (in seconds) for users who
+	// authenticate with the specified role through OAuth-based flows (
+	// signin:CreateOAuth2Token ), such as the AWS CLI ( aws login ), Amazon Web
+	// Services SDKs, and MCP clients. This setting does not affect Amazon Web Services
+	// Management Console browser sessions or traditional STS sessions. This setting
+	// can have a value from 1 hour (3600 seconds) to 90 days (7776000 seconds),
+	// inclusive, and overrides any value currently configured for the role. This
+	// setting is independent of MaxSessionDuration . If this parameter is not set, the
+	// default session duration equals the role's MaxSessionDuration .
+	//
+	// If you omit both this parameter and ResetMaxSigninSessionDuration , the current
+	// setting is unchanged. You cannot specify this parameter and set
+	// ResetMaxSigninSessionDuration to true in the same request.
+	//
+	// Changes to this setting apply to new sign-in sessions. Sessions that are
+	// already established are not affected.
+	//
+	// You cannot set this value on a service-linked role.
+	MaxSigninSessionDuration *int32
+
+	// Specifies whether to clear the role's maximum sign-in session duration. Set
+	// this value to true to return the setting to its unset state, so that the
+	// existing sign-in session behavior applies.
+	//
+	// If you set this value to false or omit it, the current setting is not cleared.
+	// You cannot set this value to true and specify MaxSigninSessionDuration in the
+	// same request. Clearing a setting that is already unset has no effect.
+	//
+	// You cannot reset this value on a service-linked role.
+	ResetMaxSigninSessionDuration *bool
+
 	noSmithyDocumentSerde
 }
 
@@ -71,6 +104,12 @@ func (v *UpdateRoleInput) SerializeMembers(s smithy.ShapeSerializer) {
 	}
 	if v.MaxSessionDuration != nil {
 		s.WriteInt32(schemas.UpdateRoleRequest_MaxSessionDuration, *v.MaxSessionDuration)
+	}
+	if v.MaxSigninSessionDuration != nil {
+		s.WriteInt32(schemas.UpdateRoleRequest_MaxSigninSessionDuration, *v.MaxSigninSessionDuration)
+	}
+	if v.ResetMaxSigninSessionDuration != nil {
+		s.WriteBool(schemas.UpdateRoleRequest_ResetMaxSigninSessionDuration, *v.ResetMaxSigninSessionDuration)
 	}
 	if v.RoleName != nil {
 		s.WriteString(schemas.UpdateRoleRequest_RoleName, *v.RoleName)

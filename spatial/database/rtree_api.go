@@ -1,6 +1,6 @@
 package database
 
-// Implement the whosonfirst/go-whosonfirst/v4/spatial.SpatialAPI interface.
+// Implement the whosonfirst/go-whosonfirst/v5/spatial.SpatialAPI interface.
 
 import (
 	"context"
@@ -12,12 +12,14 @@ import (
 	"github.com/dhconnelly/rtreego"
 	"github.com/paulmach/orb"
 	"github.com/paulmach/orb/planar"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/filter"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/geo"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/geo"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
+// PointInPolygon returns the records whose polygons contain coord and which pass all filters. Any error yielded by
+// PointInPolygonWithIterator is returned.
 func (db *RTreeSpatialDatabase) PointInPolygon(ctx context.Context, coord *orb.Point, filters ...spatial.Filter) (spr.StandardPlacesResults, error) {
 
 	results := make([]spr.StandardPlacesResult, 0)
@@ -38,6 +40,8 @@ func (db *RTreeSpatialDatabase) PointInPolygon(ctx context.Context, coord *orb.P
 	return spr_results, nil
 }
 
+// PointInPolygonWithIterator yields the records whose Polygon or MultiPolygon geometries contain coord and which pass all
+// filters, each feature at most once. Results are in no particular order; errors are yielded as the second value.
 func (db *RTreeSpatialDatabase) PointInPolygonWithIterator(ctx context.Context, coord *orb.Point, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {
@@ -49,7 +53,19 @@ func (db *RTreeSpatialDatabase) PointInPolygonWithIterator(ctx context.Context, 
 			return
 		}
 
+		yielded := make(map[string]bool)
+
 		for r, err := range db.inflateResults(ctx, rows, coord, filters...) {
+
+			// A feature may also match on one of its alt geometries
+			if err == nil {
+
+				if yielded[r.Id()] {
+					continue
+				}
+
+				yielded[r.Id()] = true
+			}
 
 			if !yield(r, err) {
 				return
@@ -60,6 +76,8 @@ func (db *RTreeSpatialDatabase) PointInPolygonWithIterator(ctx context.Context, 
 	}
 }
 
+// Intersects returns the records whose Polygon or MultiPolygon geometries intersect geom and which pass all filters.
+// Any error yielded by IntersectsWithIterator is returned.
 func (db *RTreeSpatialDatabase) Intersects(ctx context.Context, geom orb.Geometry, filters ...spatial.Filter) (spr.StandardPlacesResults, error) {
 
 	results := make([]spr.StandardPlacesResult, 0)
@@ -80,6 +98,8 @@ func (db *RTreeSpatialDatabase) Intersects(ctx context.Context, geom orb.Geometr
 	return spr_results, nil
 }
 
+// IntersectsWithIterator yields the records whose Polygon or MultiPolygon geometries intersect geom and which pass all
+// filters, with each ID yielded at most once. Errors are yielded as the second value.
 func (db *RTreeSpatialDatabase) IntersectsWithIterator(ctx context.Context, geom orb.Geometry, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {
@@ -109,6 +129,7 @@ func (db *RTreeSpatialDatabase) IntersectsWithIterator(ctx context.Context, geom
 				if !yield(nil, err) {
 					break
 				}
+				continue
 			}
 
 			_, exists := seen.Load(r.Id())
@@ -128,6 +149,7 @@ func (db *RTreeSpatialDatabase) IntersectsWithIterator(ctx context.Context, geom
 	}
 }
 
+// getIntersectsByCoord returns the R-tree entries intersecting a small (0.0001 degree) box anchored at coord.
 func (r *RTreeSpatialDatabase) getIntersectsByCoord(coord *orb.Point) ([]rtreego.Spatial, error) {
 
 	lat := coord.Y()
@@ -143,12 +165,19 @@ func (r *RTreeSpatialDatabase) getIntersectsByCoord(coord *orb.Point) ([]rtreego
 	return r.getIntersectsByRect(&rect)
 }
 
+// getIntersectsByRect returns the R-tree entries whose bounding boxes intersect rect. The error is always nil.
 func (r *RTreeSpatialDatabase) getIntersectsByRect(rect *rtreego.Rect) ([]rtreego.Spatial, error) {
+
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 
 	results := r.rtree.SearchIntersect(*rect)
 	return results, nil
 }
 
+// inflateResults yields the SPRs of the candidate entries which pass all filters and whose Polygon or MultiPolygon
+// geometries contain c. Candidates are tested concurrently, once per feature ID and alt label. Cache failures are logged
+// and the candidate skipped.
 func (r *RTreeSpatialDatabase) inflateResults(ctx context.Context, possible []rtreego.Spatial, c *orb.Point, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {
@@ -156,8 +185,9 @@ func (r *RTreeSpatialDatabase) inflateResults(ctx context.Context, possible []rt
 		seen := make(map[string]bool)
 		mu := new(sync.RWMutex)
 
-		done_ch := make(chan bool)
-		spr_ch := make(chan spr.StandardPlacesResult)
+		// Buffered so that no goroutine blocks if the caller stops iterating early
+		spr_ch := make(chan spr.StandardPlacesResult, len(possible))
+		wg := new(sync.WaitGroup)
 
 		ctx, cancel := context.WithCancel(ctx)
 		defer cancel()
@@ -166,14 +196,10 @@ func (r *RTreeSpatialDatabase) inflateResults(ctx context.Context, possible []rt
 
 			sp := row.(*RTreeSpatialIndex)
 
-			go func(sp *RTreeSpatialIndex) {
+			wg.Go(func() {
 
 				sp_id := sp.Id
 				feature_id := sp.FeatureId
-
-				defer func() {
-					done_ch <- true
-				}()
 
 				select {
 				case <-ctx.Done():
@@ -182,17 +208,17 @@ func (r *RTreeSpatialDatabase) inflateResults(ctx context.Context, possible []rt
 					// pass
 				}
 
-				mu.RLock()
-				_, ok := seen[feature_id]
-				mu.RUnlock()
-
-				if ok {
-					return
-				}
+				// Check and mark atomically, per geometry (the feature and its alts are tested separately)
+				key := feature_id + ":" + sp.AltLabel
 
 				mu.Lock()
-				seen[feature_id] = true
+				checked := seen[key]
+				seen[key] = true
 				mu.Unlock()
+
+				if checked {
+					return
+				}
 
 				cache_item, err := r.retrieveCache(ctx, sp)
 
@@ -233,22 +259,25 @@ func (r *RTreeSpatialDatabase) inflateResults(ctx context.Context, possible []rt
 				}
 
 				spr_ch <- s
-			}(sp)
+			})
 		}
 
-		remaining := len(possible)
+		go func() {
+			wg.Wait()
+			close(spr_ch)
+		}()
 
-		for remaining > 0 {
-			select {
-			case <-done_ch:
-				remaining -= 1
-			case s := <-spr_ch:
-				yield(s, nil)
+		for s := range spr_ch {
+			if !yield(s, nil) {
+				return
 			}
 		}
 	}
 }
 
+// inflateIntersectsResults yields the SPRs of the candidate entries which pass all filters and whose Polygon or
+// MultiPolygon geometries intersect geom. Candidates are tested concurrently, once per feature ID and alt label. Cache
+// and intersection failures are logged and the candidate skipped.
 func (db *RTreeSpatialDatabase) inflateIntersectsResults(ctx context.Context, possible []rtreego.Spatial, geom orb.Geometry, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {
@@ -256,8 +285,9 @@ func (db *RTreeSpatialDatabase) inflateIntersectsResults(ctx context.Context, po
 		seen := make(map[string]bool)
 		mu := new(sync.RWMutex)
 
-		done_ch := make(chan bool)
-		spr_ch := make(chan spr.StandardPlacesResult)
+		// Buffered so that no goroutine blocks if the caller stops iterating early
+		spr_ch := make(chan spr.StandardPlacesResult, len(possible))
+		wg := new(sync.WaitGroup)
 
 		ctx, cancel := context.WithCancel(ctx)
 		defer cancel()
@@ -266,11 +296,7 @@ func (db *RTreeSpatialDatabase) inflateIntersectsResults(ctx context.Context, po
 
 			sp := row.(*RTreeSpatialIndex)
 
-			go func(sp *RTreeSpatialIndex) {
-
-				defer func() {
-					done_ch <- true
-				}()
+			wg.Go(func() {
 
 				sp_id := sp.Id
 				feature_id := sp.FeatureId
@@ -282,17 +308,16 @@ func (db *RTreeSpatialDatabase) inflateIntersectsResults(ctx context.Context, po
 					// pass
 				}
 
-				mu.RLock()
-				_, ok := seen[feature_id]
-				mu.RUnlock()
-
-				if ok {
-					return
-				}
+				key := feature_id + ":" + sp.AltLabel
 
 				mu.Lock()
-				seen[feature_id] = true
+				checked := seen[key]
+				seen[key] = true
 				mu.Unlock()
+
+				if checked {
+					return
+				}
 
 				cache_item, err := db.retrieveCache(ctx, sp)
 
@@ -339,17 +364,17 @@ func (db *RTreeSpatialDatabase) inflateIntersectsResults(ctx context.Context, po
 				}
 
 				spr_ch <- s
-			}(sp)
+			})
 		}
 
-		remaining := len(possible)
+		go func() {
+			wg.Wait()
+			close(spr_ch)
+		}()
 
-		for remaining > 0 {
-			select {
-			case <-done_ch:
-				remaining -= 1
-			case s := <-spr_ch:
-				yield(s, nil)
+		for s := range spr_ch {
+			if !yield(s, nil) {
+				return
 			}
 		}
 	}

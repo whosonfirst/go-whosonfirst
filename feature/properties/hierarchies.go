@@ -2,12 +2,14 @@ package properties
 
 import (
 	"crypto/sha256"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 
 	"github.com/tidwall/gjson"
 )
 
+// Hierarchies returns the "properties.wof:hierarchy" entries in 'body' as a list of placetype-to-ID maps,
+// or nil if the property is missing.
 func Hierarchies(body []byte) []map[string]int64 {
 
 	rsp := gjson.GetBytes(body, "properties.wof:hierarchy")
@@ -32,7 +34,7 @@ func Hierarchies(body []byte) []map[string]int64 {
 	return hierarchies
 }
 
-// MergeHierarchies returns the unique set of hierarchies defined in 'features'.
+// MergeHierarchies returns the unique set of hierarchies defined in 'features', in no particular order.
 func MergeHierarchies(features ...[]byte) ([]map[string]int64, error) {
 
 	tmp := make(map[string]map[string]int64)
@@ -69,7 +71,7 @@ func MergeHierarchies(features ...[]byte) ([]map[string]int64, error) {
 // hash_interface will return the SHA-256 hash for the JSON-encoding of 'i'.
 func hash_interface(i any) (string, error) {
 
-	enc_i, err := json.Marshal(i)
+	enc_i, err := json.Marshal(i, json.Deterministic(true))
 
 	if err != nil {
 		return "", fmt.Errorf("Failed to marshal interface, %w", err)

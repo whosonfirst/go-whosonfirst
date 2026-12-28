@@ -620,7 +620,9 @@ wof.edit = (function () {
 	populate_form: function(data){
 
 	    const form_t = document.querySelector("#edit-form");	    
-	    const form = form_t.content.cloneNode(true);
+	    // importNode (rather than cloneNode) so that custom elements are upgraded
+	    // before the form is populated
+	    const form = document.importNode(form_t.content, true);
 
 	    self.populate_form_wof_input(form, data);
 	    self.populate_form_names(form, data);
@@ -661,85 +663,24 @@ wof.edit = (function () {
 
 		    switch (id){
 			case "wof:lang_x_spoken":
+			case "wof:lang_x_official":
 			    
-			    var tag_langs_spoken = [];
+			    const langs = el.values;
 			    
-			    try {			   
+			    if (langs.length == 0){
 				
-				const str_langs = el.value;
-				
-				if (str_langs != ""){
-				    tag_langs_spoken = JSON.parse(str_langs);
-				}
-				
-			    } catch(err) {
-				console.error("Failed to parse tag data", err);
-				_self.alert("Failed to parse tag data", err);
-				return false;
-			    }
-			    
-			    const count_langs_spoken = tag_langs_spoken.length;
-			    
-			    if (count_langs_spoken == 0){
-				
-				if ("wof:lang_x_spoken" in change_data.properties){
-				    delete change_data.properties["wof:lang_x_spoken"];			    
+				if (id in change_data.properties){
+				    delete change_data.properties[id];
 				} else {
 				    return;
 				}
 				
 			    } else {
-				
-				var langs = [];
-				
-				for (var i=0; i < count_langs_spoken; i++){
-				    langs.push(tag_langs_spoken[i].value);
-				}
-				
-				change_data.properties["wof:lang_x_spoken"] = langs;
+				change_data.properties[id] = langs;
 			    }
 			    
 			    break;
 			    
-			case "wof:lang_x_official":
-			    
-			    var tag_langs_official = [];
-			    
-			    try {
-				const str_langs = el.value;
-				
-				if (str_langs != ""){
-				    tag_langs_official = JSON.parse(str_langs);
-				}
-				
-			    } catch(err) {
-				console.error("Failed to parse tag data", err);
-				_self.alert("Failed to parse tag data", err);
-				return false;
-			    }
-			    
-			    const count_langs_official = tag_langs_official.length;
-			    
-			    if (count_langs_official == 0){
-				
-				if ("wof:lang_x_official" in change_data.properties){
-				    delete change_data.properties["wof:lang_x_official"];			    
-				} else {
-				    return;
-				}
-				
-			    } else {
-				
-				var langs = [];
-				
-				for (var i=0; i < count_langs_official; i++){
-				    langs.push(tag_langs_official[i].value);
-				}
-				
-				change_data.properties["wof:lang_x_official"] = langs;
-			    }
-			    
-			    break;			
 			default:
 			    
 			    if (el.value == ""){
@@ -817,58 +758,11 @@ wof.edit = (function () {
 			self.populate_existential_flag(input_el, data.properties[input_id]);			
 			break;
 		    case "wof:lang_x_spoken":
-
-			if (input_id in data.properties){
-			    
-			    const count_langs = data.properties[input_id].length;
-			    var tag_langs = [];
-			    
-			    for (var l=0; l < count_langs; l++){
-				tag_langs.push({
-				    value: data.properties[input_id][l]
-				});
-			    }
-			    
-			    const str_langs = JSON.stringify(tag_langs);
-			    input_el.value = str_langs;
-			}
-			
-			// Remember: The 'new' is important. That might seem obvious to you
-			// but it took me forever to figure that out...
-			// https://github.com/yairEO/tagify/blob/master/src/parts/helpers.js#L119
-			
-			new Tagify(input_el, {
-			    whiteList: lang_spoken
-			});			
-			
-			break;
-
 		    case "wof:lang_x_official":
 
-			if (input_id in data.properties){
-			    
-			    const count_langs = data.properties[input_id].length;
-			    var tag_langs = [];
-			    
-			    for (var l=0; l < count_langs; l++){
-				tag_langs.push({
-				    value: data.properties[input_id][l]
-				});
-			    }
-			    
-			    const str_langs = JSON.stringify(tag_langs);
-			    input_el.value = str_langs;
-			}
+			input_el.values = data.properties[input_id];
+			break;
 			
-			// Remember: The 'new' is important. That might seem obvious to you
-			// but it took me forever to figure that out...
-			// https://github.com/yairEO/tagify/blob/master/src/parts/helpers.js#L119
-			
-			new Tagify(input_el, {
-			    whiteList: lang_official
-			});			
-			
-			break;			
 		    default:
 
 			var v = "";
@@ -928,27 +822,19 @@ wof.edit = (function () {
 	    
 	    const t = document.querySelector("#localized-names-row");
 	    
-	    const names_selected = form.querySelector("#localized-names-selected");
+	    const tags_selected = form.querySelector("#localized-names-selected");
 
-	    const tags_selected = new Tagify(names_selected, {
-		whiteList: lang_ok,
-	    });
-
-	    // Current name/language tags are added below after we register
-	    // the event handlers
-	    
-	    tags_selected.on("add", function(e){
+	    const show_lang = function(lang){
 		
-		const lang = e.detail.data.value;
 		const id = "localized-names-row-" + lang;
 		
 		console.debug("Add name(s)", lang, id);
 
-		// Note: We are counting on Tagify.js deduping and not dispatching
-		// the same name tag twice to this event.
+		// Note: We are counting on <wof-tags> deduping and not dispatching
+		// the same name tag twice.
 
 		    try {
-			const node = t.content.cloneNode(true);
+			const node = document.importNode(t.content, true);
 			const row = node.querySelector(".localized-names-row");
 			
 			row.setAttribute("id", id);
@@ -960,31 +846,12 @@ wof.edit = (function () {
 			const code_el = row.querySelector(".lang-code");
 			code_el.innerText = lang;
 			
-			const input_els = row.querySelectorAll("input");
+			const input_els = row.querySelectorAll("wof-tags");
 			const count_els = input_els.length;
 
 			if (! current_names_langs.includes(lang)){
 			    current_names_langs.push(lang);
 			}
-			
-			// START OF if there's a built-in method to do this
-			// I can't find it...
-			    
-			const list_tags = function(tag){
-
-			    const tag_els = tag.getTagElms();
-			    const count_tags = tag_els.length;
-			    
-			    var tags = [];
-			    
-			    for (var t=0; t < count_tags; t++){
-				tags.push(tag_els[t].getAttribute("value"));
-			    }
-
-			    return tags;
-			};
-
-			// END OF if there's a built-in method to do this
 			
 			for (var i=0; i < count_els; i++){
 
@@ -992,111 +859,59 @@ wof.edit = (function () {
 			    const spec = el.getAttribute("data-spec");
 
 			    const el_id = "name:" + lang + "_x_" + spec;
-			    el.setAttribute("name", el_id);
 			    el.setAttribute("id", el_id);
-
-			    const el_tag = new Tagify(el);
+			    el.setAttribute("label", lang + " " + spec.replaceAll("_", " "));
 
 			    // Add name tags
 			    
 			    if (el_id in data.properties){
 				console.debug("Add name tags", el_id, data.properties[el_id]);
-				el_tag.addTags(data.properties[el_id]);
+				el.values = data.properties[el_id];
 			    }
 
-			    // When new name tags are added (or updated)
+			    // When name tags are added, updated or removed
 
-			    const on_edit = function(e){
-				
-				const tags = list_tags(el_tag);
+			    el.addEventListener("change", function(){
 
-				if (tags.length == 0){
-				    return false;
-				}
-				
-				console.debug("Edit name tag", el_id, tags);
-
-				_self.start_spinner();
-				_self.load_data().then((data) => {
-
-				    data.properties[el_id] = tags;
-				    
-				    _self.save_data(data).then(() => {
-					console.debug("Saved name tags on edit", el_id, tags);
-					_self.stop_spinner();
-				    }).catch((err) => {
-					_self.stop_spinner();
-					console.error("Failed to save name tags on edit", el_id, err);
-					_self.alert("Failed to save data, " + err);
-				    });
-				    
-				}).catch((err) => {
-				    _self.stop_spinner();
-				    console.error("Failed to load data for name tags on edit", el_id, err);				    
-				    _self.alert("Failed to load data, " + err)
-				});
-			    };
-			    
-			    el_tag.on("add", on_edit);
-			    el_tag.on("change", on_edit);
-
-			    // When existing name tags are removed
-			    
-			    el_tag.on("remove", function(e){
-
-				if (! e.detail.data){
-				    return;
-				}
-
-				const tags = list_tags(el_tag);
-				console.debug("Remove name tags", el_id, tags);
+				const tags = el.values;
+				console.debug("Change name tags", el_id, tags);
 
 				_self.start_spinner();
 				_self.load_data().then((data) => {
 
 				    if (tags.length == 0){
-
-					if (el_id in data.properties){
-					    delete(data.properties[el_id]);
-					}
-					
+					delete(data.properties[el_id]);
 				    } else {
 					data.properties[el_id] = tags;
 				    }
 				    
 				    _self.save_data(data).then(() => {
-					console.debug("Updated name tags on remove", el_id, tags);
+					console.debug("Saved name tags", el_id, tags);
 					_self.stop_spinner();
 				    }).catch((err) => {
 					_self.stop_spinner();
-					console.error("Failed to update name tags on remove", el_id, err);
-					_self.alert("Failed to update name tags on remove, " + err);
+					console.error("Failed to save name tags", el_id, err);
+					_self.alert("Failed to save data, " + err);
 				    });
 				    
 				}).catch((err) => {
 				    _self.stop_spinner();
-					console.error("Failed to load name tags on remove", el_id, err);				    
+				    console.error("Failed to load data for name tags", el_id, err);
 				    _self.alert("Failed to load data, " + err)
 				});
-				
 			    });
 			    
 			}
 			
 			names_group.prepend(row);
 			
-		    } catch (err) {
+		} catch (err) {
 			console.error("Failed to add name(s) row for ", lang, id, err);
 		    }
-	    });
+	    };
 
-	    tags_selected.on("remove", function(e){
+	    const hide_lang = function(lang){
 
-		if (!e.detail.data){
-		    return;
-		}
-
-		const lang = e.detail.data.value;
 		const id = "localized-names-row-" + lang;
 		
 		console.debug("Remove name(s)", lang, id);
@@ -1117,10 +932,16 @@ wof.edit = (function () {
 		    });
 		}
 		
+	    };
+
+	    tags_selected.addEventListener("change", function(e){
+		e.detail.removed.forEach(hide_lang);
+		e.detail.added.forEach(show_lang);
 	    });
 
 	    console.debug("Add current name/language tags")
-	    tags_selected.addTags(current_names_langs);
+	    tags_selected.values = current_names_langs;
+	    tags_selected.values.forEach(show_lang);
 	},
 
 	/**
@@ -1167,26 +988,21 @@ wof.edit = (function () {
 	    
 	    const t = document.querySelector("#localized-labels-row");
 	    
-	    const labels_selected = form.querySelector("#localized-labels-selected");
-
-	    const tags_selected = new Tagify(labels_selected, {
-		whiteList: lang_ok,
-	    });
+	    const tags_selected = form.querySelector("#localized-labels-selected");
 
 	    // START OF...
 
-	    tags_selected.on("add", function(e){
+	    const show_lang = function(lang){
 		
-		const lang = e.detail.data.value;
 		const id = "localized-labels-row-" + lang;
 		
 		console.debug("Add label(s)", lang, id);
 
-		// Note: We are counting on Tagify.js deduping and not dispatching
-		// the same language tag twice to this event.
+		// Note: We are counting on <wof-tags> deduping and not dispatching
+		// the same language tag twice.
 		    
 		    try {
-			const node = t.content.cloneNode(true);
+			const node = document.importNode(t.content, true);
 			const row = node.querySelector(".localized-labels-row");
 			
 			row.setAttribute("id", id);
@@ -1198,31 +1014,12 @@ wof.edit = (function () {
 			const code_el = row.querySelector(".lang-code");
 			code_el.innerText = lang;
 			
-			const input_els = row.querySelectorAll("input");
+			const input_els = row.querySelectorAll("wof-tags");
 			const count_els = input_els.length;
 
 			if (! current_labels_langs.includes(lang)){
 			    current_labels_langs.push(lang);
 			}
-			
-			// START OF if there's a built-in method to do this
-			// I can't find it...
-			    
-			const list_tags = function(tag){
-
-			    const tag_els = tag.getTagElms();
-			    const count_tags = tag_els.length;
-			    
-			    var tags = [];
-			    
-			    for (var t=0; t < count_tags; t++){
-				tags.push(tag_els[t].getAttribute("value"));
-			    }
-
-			    return tags;
-			};
-
-			// END OF if there's a built-in method to do this
 			
 			for (var i=0; i < count_els; i++){
 
@@ -1230,94 +1027,46 @@ wof.edit = (function () {
 			    const spec = el.getAttribute("data-spec");
 
 			    const el_id = "label:" + lang + "_x_" + spec;
-			    el.setAttribute("label", el_id);
 			    el.setAttribute("id", el_id);
-
-			    const el_tag = new Tagify(el);
+			    el.setAttribute("label", lang + " " + spec.replaceAll("_", " "));
 
 			    // Add label tags
 			    
 			    if (el_id in data.properties){
 				console.debug("Add language tags", el_id, data.properties[el_id]);
-				el_tag.addTags(data.properties[el_id]);
+				el.values = data.properties[el_id];
 			    }
 
-			    // When new language tags are added (or updated)
+			    // When language tags are added, updated or removed
 
-			    const on_edit = function(e){
-				
-				const tags = list_tags(el_tag);
+			    el.addEventListener("change", function(){
 
-				if (tags.length == 0){
-				    return false;
-				}
-				
-				console.debug("Edit language tag", el_id, tags);
-
-				_self.start_spinner();
-				_self.load_data().then((data) => {
-
-				    data.properties[el_id] = tags;
-				    
-				    _self.save_data(data).then(() => {
-					console.debug("Saved label tags on edit", el_id, tags);
-					_self.stop_spinner();
-				    }).catch((err) => {
-					_self.stop_spinner();
-					console.error("Failed to save label tags on edit", el_id, err);
-					_self.alert("Failed to save data, " + err);
-				    });
-				    
-				}).catch((err) => {
-				    _self.stop_spinner();
-				    console.error("Failed to load data for label tags on edit", el_id, err);				    
-				    _self.alert("Failed to load data, " + err)
-				});
-			    };
-			    
-			    el_tag.on("add", on_edit);
-			    el_tag.on("change", on_edit);
-
-			    // When existing language tags are removed
-			    
-			    el_tag.on("remove", function(e){
-
-				if (! e.detail.data){
-				    return;
-				}
-
-				const tags = list_tags(el_tag);
-				console.debug("Remove label tags", el_id, tags.length, tags);
+				const tags = el.values;
+				console.debug("Change label tags", el_id, tags);
 
 				_self.start_spinner();
 				_self.load_data().then((data) => {
 
 				    if (tags.length == 0){
-
-					if (el_id in data.properties){
-					    console.debug("Delete label tag from properties", el_id);
-					    delete(data.properties[el_id]);
-					}
-					
+					delete(data.properties[el_id]);
 				    } else {
 					data.properties[el_id] = tags;
 				    }
 				    
 				    _self.save_data(data).then(() => {
-					console.debug("Updated label tags on remove", el_id, tags);
+					console.debug("Saved label tags", el_id, tags);
 					_self.stop_spinner();
 				    }).catch((err) => {
 					_self.stop_spinner();
-					console.error("Failed to update label tags on remove", el_id, err);
-					_self.alert("Failed to update label tags on remove, " + err);
+					console.error("Failed to save label tags", el_id, err);
+					_self.alert("Failed to save data, " + err);
 				    });
 				    
 				}).catch((err) => {
 				    _self.stop_spinner();
-					console.error("Failed to load label tags on remove", el_id, err);				    
+				    console.error("Failed to load data for label tags", el_id, err);
 				    _self.alert("Failed to load data, " + err)
 				});
-				
 			    });
 			    
 			}
@@ -1327,15 +1076,10 @@ wof.edit = (function () {
 		    } catch (err) {
 			console.error("Failed to add label(s) row for ", lang, id, err);
 		    }
-	    });
+	    };
 
-	    tags_selected.on("remove", function(e){
+	    const hide_lang = function(lang){
 
-		if (!e.detail.data){
-		    return;
-		}
-
-		const lang = e.detail.data.value;
 		const id = "localized-labels-row-" + lang;
 		
 		console.debug("Remove label(s)", lang, id);
@@ -1356,12 +1100,18 @@ wof.edit = (function () {
 		    });
 		}
 		
+	    };
+
+	    tags_selected.addEventListener("change", function(e){
+		e.detail.removed.forEach(hide_lang);
+		e.detail.added.forEach(show_lang);
 	    });
 
 	    // END OF...
 	    
 	    console.debug("Add current label tags")
-	    tags_selected.addTags(current_labels_langs);	    
+	    tags_selected.values = current_labels_langs;
+	    tags_selected.values.forEach(show_lang);
 	},
 
 	/**

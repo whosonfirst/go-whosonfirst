@@ -1,31 +1,42 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"log/slog"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/sanitize"
+	"github.com/aaronland/go-http/v5/sanitize"
 	"github.com/sfomuseum/go-timings"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
-	spatial_app "github.com/whosonfirst/go-whosonfirst/v4/spatial/application"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr/geojson"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
+	spatial_app "github.com/whosonfirst/go-whosonfirst/v5/spatial/application"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr/geojson"
 )
 
+// timingsPIPHandler is the timings label for the whole request.
 const timingsPIPHandler string = "PIP handler"
 
+// timingsPIPQuery is the timings label for executing the query.
 const timingsPIPQuery string = "PIP handler query"
 
+// timingsPIPFeatureCollection is the timings label for writing a GeoJSON FeatureCollection.
 const timingsPIPFeatureCollection string = "PIP handler feature collection"
 
+// timingsPIPProperties is the timings label for appending properties to results.
 const timingsPIPProperties string = "PIP handler properties"
 
+// PointInPolygonHandlerOptions defines options for PointInPolygonHandler.
 type PointInPolygonHandlerOptions struct {
+	// EnableGeoJSON allows GeoJSON FeatureCollection responses when requested with an Accept header of GEOJSON.
 	EnableGeoJSON bool
-	LogTimings    bool
+	// LogTimings logs the application's timings at the end of each request.
+	LogTimings bool
+	// MaxRequestBodyBytes is the maximum size of a request body. If 0 DefaultMaxRequestBodyBytes is used; if negative there is no limit.
+	MaxRequestBodyBytes int64
 }
 
+// PointInPolygonHandler returns an http.Handler that performs a point-in-polygon query using the JSON-encoded
+// SpatialQuery POSTed to it. Other methods return 405 and requests made while the application is indexing return 503.
 func PointInPolygonHandler(app *spatial_app.SpatialApplication, opts *PointInPolygonHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
@@ -65,10 +76,10 @@ func PointInPolygonHandler(app *spatial_app.SpatialApplication, opts *PointInPol
 			return
 		}
 
-		pip_query, err := SpatialQueryFromRequest(req)
+		pip_query, err := SpatialQueryFromRequestWithLimit(rsp, req, opts.MaxRequestBodyBytes)
 
 		if err != nil {
-			http.Error(rsp, err.Error(), http.StatusBadRequest)
+			http.Error(rsp, err.Error(), StatusCodeForQueryError(err))
 			return
 		}
 
@@ -137,8 +148,7 @@ func PointInPolygonHandler(app *spatial_app.SpatialApplication, opts *PointInPol
 				return
 			}
 
-			enc := json.NewEncoder(rsp)
-			err = enc.Encode(props_rsp)
+			err = json.MarshalWrite(rsp, props_rsp, json.Deterministic(true))
 
 			if err != nil {
 				http.Error(rsp, err.Error(), http.StatusInternalServerError)
@@ -148,8 +158,7 @@ func PointInPolygonHandler(app *spatial_app.SpatialApplication, opts *PointInPol
 			return
 		}
 
-		enc := json.NewEncoder(rsp)
-		err = enc.Encode(pip_rsp)
+		err = json.MarshalWrite(rsp, pip_rsp, json.Deterministic(true))
 
 		if err != nil {
 			http.Error(rsp, err.Error(), http.StatusInternalServerError)

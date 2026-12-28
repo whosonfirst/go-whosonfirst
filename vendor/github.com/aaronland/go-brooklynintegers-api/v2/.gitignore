@@ -1,0 +1,6 @@
+*~
+pkg
+.DS_Store
+bin
+work
+go.work*

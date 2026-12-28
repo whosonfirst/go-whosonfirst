@@ -11,7 +11,7 @@ import (
 )
 
 // AppendEDTFRanges appends numeric date ranges derived from `edtf:inception` and `edtf:cessation` properties
-// to a Who's On First document.
+// to a Who's On First document, as `date:{inception|cessation}_{inner|outer}_{start|end}` properties.
 func AppendEDTFRanges(ctx context.Context, body []byte) ([]byte, error) {
 
 	props := gjson.ParseBytes(body)
@@ -68,6 +68,8 @@ func AppendEDTFRanges(ctx context.Context, body []byte) ([]byte, error) {
 	return body, nil
 }
 
+// deriveRanges returns the date range for the EDTF string at path in props. It returns a nil range and a nil
+// error if the property does not exist or no range can be derived from it.
 func deriveRanges(props gjson.Result, path string) (*unix.DateRange, error) {
 
 	edtf_rsp := props.Get(path)

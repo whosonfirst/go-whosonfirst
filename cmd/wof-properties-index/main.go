@@ -1,6 +1,7 @@
-// index is a command line tool for crawling one or more Who's On First data sources and ensuring that
+// wof-properties-index is a command line tool for crawling one or more Who's On First data sources and ensuring that
 // individual properties contained in those records have a corresponding machine-readable properties
 // description file.
+
 package main
 
 import ()
@@ -14,13 +15,13 @@ import (
 	"os"
 	"path/filepath"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/iterate/git"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/git"
 
 	"github.com/sfomuseum/go-flags/multi"
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/properties/index"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/properties/index"
 	"log"
 	"sync"
 )

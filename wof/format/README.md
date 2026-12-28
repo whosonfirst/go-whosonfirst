@@ -2,6 +2,10 @@
 
 ## wof fmt
 
+Format records according to Who's On First conventions, without adding or changing any properties (see [wof export](../export) for that).
+
+Unlike most `wof` commands, results are written to STDOUT by default. Pass `-stdout=false` to update files in place.
+
 ```
 $> ./bin/wof fmt -h
 Format one or more GeoJSON files according to Who's On First conventions.

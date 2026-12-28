@@ -6,7 +6,8 @@ import (
 	"github.com/paulmach/orb"
 )
 
-// NewBoundingBox returns a new `orb.Bound` instance derived from minimum and maximum x and y coordinates.
+// NewBoundingBox returns a new `orb.Bound` instance derived from minimum and maximum x and y coordinates. It returns
+// an error if any coordinate is out of range, minx is greater than maxx or miny is greater than maxy.
 func NewBoundingBox(minx float64, miny float64, maxx float64, maxy float64) (*orb.Bound, error) {
 
 	if !IsValidLongitude(minx) {
@@ -29,7 +30,7 @@ func NewBoundingBox(minx float64, miny float64, maxx float64, maxy float64) (*or
 		return nil, errors.New("Min lon is greater than max lon")
 	}
 
-	if minx > maxx {
+	if miny > maxy {
 		return nil, errors.New("Min latitude is greater than max latitude")
 	}
 

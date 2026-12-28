@@ -6,15 +6,17 @@ import (
 	"fmt"
 	"log/slog"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/database/sql"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/database/sql"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
 	"github.com/sfomuseum/go-flags/flagset"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/sql/tables"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
 )
 
+// index_alt_all is the wildcard table name meaning "all tables" for alt-file indexing. It is not currently used by this package.
 const index_alt_all string = "*"
 
+// Run creates database tables using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
@@ -22,6 +24,8 @@ func Run(ctx context.Context) error {
 
 // To do: Add RunWithOptions...
 
+// RunWithFlagSet parses fs, opens the database identified by its database-uri flag and creates the requested tables.
+// It returns an error if the database can't be opened or table creation fails.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	flagset.Parse(fs)
@@ -54,7 +58,6 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 		Geometries:      geometries,
 		Properties:      properties,
 		SPR:             spr,
-		Spelunker:       spelunker,
 		Concordances:    concordances,
 		Ancestors:       ancestors,
 		Search:          search,

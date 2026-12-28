@@ -6,38 +6,42 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"os"
-	"strings"
 	"sync"
+	"time"
 
-	_ "github.com/whosonfirst/go-reader-findingaid/v2"
-	_ "github.com/whosonfirst/go-reader-github/v2"
+	_ "github.com/whosonfirst/go-writer-github/v3"
 
-	"github.com/aaronland/go-http-maps/v2"
-	"github.com/aaronland/gocloud/runtimevar"
+	"github.com/aaronland/go-http/v5/maps"
 	"github.com/sfomuseum/go-www-show/v2"
 	go_reader "github.com/whosonfirst/go-reader/v2"
-	wof_uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
-	gh_writer "github.com/whosonfirst/go-writer-github/v3"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/edit/http/api"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/edit/http/www"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/edit/static"
-	edit_reader "github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
-	edit_writer "github.com/whosonfirst/go-whosonfirst/v4/wof/writer"
+	wof_uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/edit/http/api"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/edit/http/www"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/edit/static"
+	edit_reader "github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
+	edit_writer "github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
 )
 
-const WOF_FINDINGAID_READER_URI string = "wof-findingaid://"
-const WOF_PR_WRITER_URI string = "wof-pr://"
+// WOF_FINDINGAID_READER_URI is a special -reader-uri value that is replaced with a reader for data.whosonfirst.org using the finding aid.
+const WOF_FINDINGAID_READER_URI string = edit_reader.FINDINGAID_READER_URI
 
+// WOF_PR_WRITER_URI is a special -writer-uri value that opens pull requests against the whosonfirst-data organization.
+const WOF_PR_WRITER_URI string = edit_writer.PR_SCHEME + "://"
+
+// RunOptions defines options for RunWithOptions.
 type RunOptions struct {
-	URIs    []string
+	// URIs are the records to edit.
+	URIs []string
+	// Verbose enables debug logging.
 	Verbose bool
 }
 
+// EditCommand is the wof.Command that serves a local web application for editing records.
 type EditCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by EditCommand.
 	wof.Command
 }
 
@@ -46,11 +50,13 @@ func init() {
 	wof.RegisterCommand(ctx, "edit", NewEditCommand)
 }
 
+// NewEditCommand returns a new EditCommand; 'cmd' is ignored.
 func NewEditCommand(ctx context.Context, cmd string) (wof.Command, error) {
 	c := &EditCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and then calls RunWithOptions with the remaining arguments as URIs.
 func (c *EditCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()
@@ -66,6 +72,9 @@ func (c *EditCommand) Run(ctx context.Context, args []string) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions copies the records in 'opts.URIs' to a temporary directory and serves a local web application, opened
+// in a browser, for editing them. Saved edits are written to the configured writer and the temporary directory is removed on return.
+// Settings other than those in 'opts' (reader, writer, map and so on) are taken from the package-level flag variables.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {
@@ -81,43 +90,21 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 		logger.Debug("Automatically configuring data.whosonfirst.org reader URI")
 
-		reader_uri = "findingaid://https/data.whosonfirst.org/findingaid?template=https://raw.githubusercontent.com/whosonfirst-data/{repo}/master/data/"
+		reader_uri = edit_reader.ExpandReaderURI(reader_uri)
 		ensure_rel_path = true
 	}
 
-	if writer_uri == WOF_PR_WRITER_URI {
+	resolved_writer_uri, err := edit_writer.ResolveWriterURI(writer_uri, access_token_uri, pr_owner, gh_fork)
 
-		logger.Debug("Automatically configuring whosonfirst-data Github API PR writer URI")
+	if err != nil {
+		return err
+	}
 
-		if access_token_uri == "" {
-			return fmt.Errorf("-gh-access-token-uri may not be empty if -writer-uri flag is '%s'", WOF_PR_WRITER_URI)
-		}
+	if resolved_writer_uri != writer_uri {
 
-		pr_access_token, err := runtimevar.StringVar(ctx, access_token_uri)
+		logger.Debug("Automatically configuring whosonfirst-data Github API PR writer")
 
-		if err != nil {
-			return fmt.Errorf("Failed to derive access token for use with %s writer, %w", WOF_PR_WRITER_URI, err)
-		}
-
-		pr_access_token = strings.TrimSpace(pr_access_token)
-
-		// Remember: Anything with "{...}" strings gets rewritten on the fly in http/api/save.go
-
-		wr_q := url.Values{}
-		wr_q.Set("access_token", pr_access_token)
-		wr_q.Set("prefix", "data")
-		wr_q.Set("pr-branch", "wof-cli-edit-{UUID}")
-		wr_q.Set("pr-title", "Update {PLACETYPE} {NAME}")
-		wr_q.Set("pr-description", "Updating {URI} using wof-cli edit")
-		wr_q.Set("pr-ensure-repo", "true")
-
-		wr_u := url.URL{}
-		wr_u.Scheme = gh_writer.GITHUBAPI_PR_SCHEME
-		wr_u.Host = "whosonfirst-data"
-		wr_u.Path = "{REPO}"
-		wr_u.RawQuery = wr_q.Encode()
-
-		writer_uri = wr_u.String()
+		writer_uri = resolved_writer_uri
 		ensure_rel_path = true
 	}
 
@@ -151,7 +138,7 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		return fmt.Errorf("Failed to create reader, %w", err)
 	}
 
-	// Remember: The whosonfirst/go-writer instance is created at runtime fly by the http/api/save handler.
+	// Remember: The whosonfirst/go-writer instance is created at runtime by the http/api/save handler.
 
 	// START OF copy all the records to a temporary directory which
 	// will then be used to serve an os.Root instance from the web server
@@ -220,25 +207,14 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 			return err
 		}
 
-		uri_wr, err := root.OpenFile(fname, os.O_RDWR|os.O_CREATE, 0644)
+		defer uri_r.Close()
+
+		err = copyToRoot(root, uri_map, fname, uri, uri_r)
 
 		if err != nil {
-			return fmt.Errorf("Failed to open %s in root, %w", fname, err)
+			return err
 		}
 
-		_, err = io.Copy(uri_wr, uri_r)
-
-		if err != nil {
-			return fmt.Errorf("Failed to copy %s to root, %w", uri, err)
-		}
-
-		err = uri_wr.Close()
-
-		if err != nil {
-			return fmt.Errorf("Failed to close %s after writing, %w", uri, err)
-		}
-
-		uri_map.Store(fname, uri)
 		logger.Debug("Copy record to tmpdir root", "uri", uri, "fname", fname)
 		return nil
 	}
@@ -306,7 +282,41 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	show_opts := &show.RunOptions{
 		Browser: browser,
 		Mux:     mux,
+		// This must be non-zero or go-www-show v2.1.0 panics.
+		EnsureServiceDelay: 100 * time.Millisecond,
 	}
 
 	return show.RunWithOptions(ctx, show_opts)
+}
+
+// copyToRoot copies the body of the record read from r in to fname in root and records its source URI in uri_map.
+// It is an error for two different source URIs to map to the same filename.
+func copyToRoot(root *os.Root, uri_map *sync.Map, fname string, uri string, r io.Reader) error {
+
+	v, exists := uri_map.LoadOrStore(fname, uri)
+
+	if exists && v.(string) != uri {
+		return fmt.Errorf("Unable to edit %s and %s at the same time because both are named %s", v.(string), uri, fname)
+	}
+
+	wr, err := root.OpenFile(fname, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0644)
+
+	if err != nil {
+		return fmt.Errorf("Failed to open %s in root, %w", fname, err)
+	}
+
+	_, err = io.Copy(wr, r)
+
+	if err != nil {
+		wr.Close()
+		return fmt.Errorf("Failed to copy %s to root, %w", uri, err)
+	}
+
+	err = wr.Close()
+
+	if err != nil {
+		return fmt.Errorf("Failed to close %s after writing, %w", uri, err)
+	}
+
+	return nil
 }

@@ -9,27 +9,26 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 	"gocloud.dev/blob"
 )
 
+// PREFIX is the scheme prefix for bucket iterator URIs (for example "bucket-file://" or "bucket-s3://");
+// the remainder is the `gocloud.dev/blob` scheme of the underlying bucket.
 const PREFIX string = "bucket-"
 
-// In principle this could also be done with a sync.OnceFunc call but that will
-// require that everyone uses Go 1.21 (whose package import changes broke everything)
-// which is literally days old as I write this. So maybe a few releases after 1.21.
-//
-// Also, _not_ using a sync.OnceFunc means we can call RegisterSchemes multiple times
-// if and when multiple gomail-sender instances register themselves.
-
+// register_mu guards register_map so that RegisterSchemes can safely be called multiple times.
+// (A sync.OnceFunc is deliberately not used for this.)
 var register_mu = new(sync.RWMutex)
+
+// register_map tracks which bucket iterator schemes have already been registered.
 var register_map = map[string]bool{}
 
 // BucketIterator implements the `Iterator` interface for crawling records in a `gocloud.dev/blob.Bucket` bucket.
 type BucketIterator struct {
 	// bucket is the `gocloud.dev/blob.Bucket` instance where records are stored.
 	bucket *blob.Bucket
-	// iterator is the underlying `DirectoryIterator` instance for crawling records.
+	// iterator is the underlying `FSIterator` instance for crawling records.
 	iterator iterate.Iterator
 }
 
@@ -72,7 +71,7 @@ func RegisterSchemes(ctx context.Context) error {
 	return nil
 }
 
-// NewBucketIterator() returns a new `BucketIterator` where 'uri' takes the form of:
+// NewBucketIterator returns a new `BucketIterator` where 'uri' takes the form of:
 //
 //	bucket-{SCHEME}://?{PARAMETERS}
 //
@@ -82,7 +81,9 @@ func RegisterSchemes(ctx context.Context) error {
 //   - `?exclude=` Zero or more `aaronland/go-json-query`	query strings containing rules that if matched will prevent a document from being considered for further processing.
 //   - `?include_mode=` A valid `aaronland/go-json-query` query mode string for testing inclusion rules.
 //   - `?exclude_mode=` A valid `aaronland/go-json-query` query mode string for testing exclusion rules.
-//   - `?processes=` An optional number assigning the maximum number of database rows that will be processed simultaneously. (Default is defined by `runtime.NumCPU()`.)
+//
+// {PARAMETERS}, other than the ones above and those starting with "_" (see `iterate.NewConcurrentIterator`),
+// are also passed to `gocloud.dev/blob.OpenBucket` as part of the bucket URI.
 func NewBucketIterator(ctx context.Context, uri string) (iterate.Iterator, error) {
 
 	u, err := url.Parse(uri)
@@ -93,17 +94,31 @@ func NewBucketIterator(ctx context.Context, uri string) (iterate.Iterator, error
 
 	u.Scheme = strings.Replace(u.Scheme, PREFIX, "", 1)
 
-	bucket_uri := u.String()
+	iterator_uri := u.String()
 
-	bucket, err := blob.OpenBucket(ctx, bucket_uri)
+	// The blob provider rejects parameters meant for the iterator
+	q := u.Query()
+
+	for k := range q {
+
+		switch {
+		case k == "include", k == "exclude", k == "include_mode", k == "exclude_mode", strings.HasPrefix(k, "_"):
+			q.Del(k)
+		}
+	}
+
+	u.RawQuery = q.Encode()
+
+	bucket, err := blob.OpenBucket(ctx, u.String())
 
 	if err != nil {
 		return nil, err
 	}
 
-	fs_iter, err := iterate.NewFSIterator(ctx, bucket_uri, bucket)
+	fs_iter, err := iterate.NewFSIterator(ctx, iterator_uri, bucket)
 
 	if err != nil {
+		bucket.Close()
 		return nil, err
 	}
 
@@ -120,12 +135,12 @@ func (it *BucketIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2
 	return it.iterator.Iterate(ctx, uris...)
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *BucketIterator) Seen() int64 {
 	return it.iterator.Seen()
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *BucketIterator) IsIterating() bool {
 	return it.iterator.IsIterating()
 }

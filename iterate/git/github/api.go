@@ -9,60 +9,59 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
-	"github.com/google/go-github/v88/github"
+	"github.com/google/go-github/v93/github"
 	"github.com/whosonfirst/go-ioutil"
-	"github.com/whosonfirst/go-whosonfirst/v4/github/client"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate/filters"
+	"github.com/whosonfirst/go-whosonfirst/v5/github/client"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
 )
 
 func init() {
-	ctx := context.Background()
-	err := iterate.RegisterIterator(ctx, "githubapi", NewGitHubAPIIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	iterate.MustRegisterIterator(context.Background(), "githubapi", NewGitHubAPIIterator)
 }
 
 // GitHubAPIIterator implements the `Iterator` interface for crawling records in a GitHub repository using the GitHub API.
 type GitHubAPIIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by GitHubAPIIterator.
 	iterate.Iterator
-	// The owner or organization of the GitHub repo being iterated over.
+	// owner is the owner or organization of the GitHub repo being iterated over.
 	owner string
-	// The name of the GitHub repositoty being iterated over.
+	// repo is the name of the GitHub repository being iterated over.
 	repo string
-	// The branch of the GitHub repositoty being iterated over. (Default is main.)
+	// branch is the value of the "branch" parameter. If empty the repository's default branch is read.
 	branch string
-	// Boolean flag indicating whether iteration should be done concurrently. (Default is false.)
+	// concurrent is a boolean flag indicating whether iteration should be done concurrently. (Default is false.)
 	concurrent bool
-	// The GitHub API client.
+	// client is the GitHub API client.
 	client *github.Client
-	// Time throttle for limiting API requests.
+	// throttle is a time ticker channel for limiting API requests. It is not currently used.
 	throttle <-chan time.Time
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
-	// The count of documents that have been processed so far.
+	// seen is the count of documents that have been processed so far.
 	seen int64
-	// Boolean value indicating whether records are still being iterated.
+	// iterating is a boolean value indicating whether records are still being iterated.
 	iterating *atomic.Bool
 }
 
-// NewGitHubAPIIterator() returns a new `GitHubAPIIterator` instance configured by 'uri' in the form of:
+// NewGitHubAPIIterator returns a new `GitHubAPIIterator` instance configured by 'uri' in the form of:
 //
-//	githubapi://{ORGANIZATION}/{REPO}/{BRANCH}?{PARAMETERS}
+//	githubapi://{ORGANIZATION}/{REPO}?{PARAMETERS}
 //
 // Where {ORGANIZATION} is the name of the owner (organization) of the repository being iterated over and {REPO} is the name of that repository.
-// {BRANCH} is an optional path to indicate a specific branch to use (default is "main"). {PARAMETERS} may be:
+// {PARAMETERS} may be:
 //
+//   - `?access_token=` A GitHub API access token. Required.
+//   - `?branch=` The name of a branch. Default is the repository's default branch.
 //   - `?include=` Zero or more `aaronland/go-json-query` query strings containing rules that must match for a document to be considered for further processing.
 //   - `?exclude=` Zero or more `aaronland/go-json-query`	query strings containing rules that if matched will prevent a document from being considered for further processing.
 //   - `?include_mode=` A valid `aaronland/go-json-query` query mode string for testing inclusion rules.
 //   - `?exclude_mode=` A valid `aaronland/go-json-query` query mode string for testing exclusion rules.
-//   - `?concurrent=` A boolean value indicating whether the repository contents should be iterated over concurrently.
+//   - `?concurrent=` A boolean value indicating whether the repository contents should be iterated over concurrently. Default is false.
 func NewGitHubAPIIterator(ctx context.Context, uri string) (iterate.Iterator, error) {
 
 	u, err := url.Parse(uri)
@@ -90,20 +89,16 @@ func NewGitHubAPIIterator(ctx context.Context, uri string) (iterate.Iterator, er
 	}
 
 	it.repo = parts[0]
-	it.branch = DEFAULT_BRANCH
 
 	q := u.Query()
 
 	token := q.Get("access_token")
-	branch := q.Get("branch")
 
 	if token == "" {
 		return nil, errors.New("Missing access token")
 	}
 
-	if branch != "" {
-		it.branch = branch
-	}
+	it.branch = q.Get("branch")
 
 	if q.Has("concurrent") {
 
@@ -135,7 +130,8 @@ func NewGitHubAPIIterator(ctx context.Context, uri string) (iterate.Iterator, er
 	return it, nil
 }
 
-// Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in 'uris'.
+// Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in 'uris', which are paths
+// within the repository. Directories are walked recursively.
 func (it *GitHubAPIIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*iterate.Record, error] {
 
 	return func(yield func(rec *iterate.Record, err error) bool) {
@@ -156,7 +152,15 @@ func (it *GitHubAPIIterator) Iterate(ctx context.Context, uris ...string) iter.S
 			logger = logger.With("repo", it.repo)
 			logger = logger.With("uri", uri)
 
-			file_contents, dir_contents, _, err := it.client.Repositories.GetContents(ctx, it.owner, it.repo, uri, nil)
+			var get_opts *github.RepositoryContentGetOptions
+
+			if it.branch != "" {
+				get_opts = &github.RepositoryContentGetOptions{
+					Ref: it.branch,
+				}
+			}
+
+			file_contents, dir_contents, _, err := it.client.Repositories.GetContents(ctx, it.owner, it.repo, uri, get_opts)
 
 			if err != nil {
 
@@ -177,6 +181,11 @@ func (it *GitHubAPIIterator) Iterate(ctx context.Context, uris ...string) iter.S
 
 				if err != nil {
 					logger.Warn("Failed to get file contents", "error", err)
+				}
+
+				// The file was excluded by the iterator's filters
+				if rec == nil && err == nil {
+					continue
 				}
 
 				if !yield(rec, err) {
@@ -209,12 +218,12 @@ func (it *GitHubAPIIterator) Iterate(ctx context.Context, uris ...string) iter.S
 
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *GitHubAPIIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *GitHubAPIIterator) IsIterating() bool {
 	return it.iterating.Load()
 }
@@ -224,6 +233,7 @@ func (it *GitHubAPIIterator) Close() error {
 	return nil
 }
 
+// walkDirectoryContents calls Iterate for each entry in 'contents' in turn and yields the results.
 func (it *GitHubAPIIterator) walkDirectoryContents(ctx context.Context, contents []*github.RepositoryContent) iter.Seq2[*iterate.Record, error] {
 
 	return func(yield func(rec *iterate.Record, err error) bool) {
@@ -250,6 +260,8 @@ func (it *GitHubAPIIterator) walkDirectoryContents(ctx context.Context, contents
 
 }
 
+// walkDirectoryContentsConcurrently is like walkDirectoryContents but processes the entries in 'contents'
+// concurrently, so results are not yielded in any particular order.
 func (it *GitHubAPIIterator) walkDirectoryContentsConcurrently(ctx context.Context, contents []*github.RepositoryContent) iter.Seq2[*iterate.Record, error] {
 
 	return func(yield func(rec *iterate.Record, err error) bool) {
@@ -257,13 +269,19 @@ func (it *GitHubAPIIterator) walkDirectoryContentsConcurrently(ctx context.Conte
 		ctx, cancel := context.WithCancel(ctx)
 		defer cancel()
 
-		done_ch := make(chan bool)
+		done_ch := make(chan bool, len(contents))
 		err_ch := make(chan error)
 		rec_ch := make(chan *iterate.Record)
 
+		var workers sync.WaitGroup
+
+		// Deferred calls run in reverse order: cancel the workers, then wait for them
+		defer workers.Wait()
+		defer cancel()
+
 		for _, e := range contents {
 
-			go func(e *github.RepositoryContent) {
+			workers.Go(func() {
 
 				defer func() {
 					done_ch <- true
@@ -271,20 +289,25 @@ func (it *GitHubAPIIterator) walkDirectoryContentsConcurrently(ctx context.Conte
 
 				for rec, err := range it.Iterate(ctx, *e.Path) {
 
-					select {
-					case <-ctx.Done():
-						break
-					default:
-
-						if err != nil {
-							err_ch <- err
-						} else {
-							rec_ch <- rec
+					if err != nil {
+						select {
+						case err_ch <- err:
+							continue
+						case <-ctx.Done():
+							return
 						}
 					}
-				}
 
-			}(e)
+					select {
+					case rec_ch <- rec:
+					case <-ctx.Done():
+						if rec != nil {
+							rec.Body.Close()
+						}
+						return
+					}
+				}
+			})
 		}
 
 		remaining := len(contents)
@@ -304,9 +327,15 @@ func (it *GitHubAPIIterator) walkDirectoryContentsConcurrently(ctx context.Conte
 			}
 		}
 
+		// Workers abandon their records when the context is cancelled
+		if err := ctx.Err(); err != nil {
+			yield(nil, err)
+		}
 	}
 }
 
+// walkFileContents returns a `Record` for the file described by 'contents'. It returns a nil record and
+// a nil error if the file is excluded by the iterator's filters.
 func (it *GitHubAPIIterator) walkFileContents(ctx context.Context, contents *github.RepositoryContent) (*iterate.Record, error) {
 
 	path := *contents.Path

@@ -5,8 +5,29 @@ import (
 	"io"
 	"testing"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate/fixtures"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate/fixtures"
 )
+
+func TestFSIteratorWalkError(t *testing.T) {
+
+	ctx := context.Background()
+
+	it, err := NewFSIterator(ctx, "fs://", fixtures.FS)
+
+	if err != nil {
+		t.Fatalf("Failed to create FS emitter, %v", err)
+	}
+
+	var walk_err error
+
+	for _, err := range it.Iterate(ctx, "missing") {
+		walk_err = err
+	}
+
+	if walk_err == nil {
+		t.Fatalf("Expected an error for a missing folder")
+	}
+}
 
 func TestFSIterator(t *testing.T) {
 

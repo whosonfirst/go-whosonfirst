@@ -9,7 +9,9 @@ import (
 	"github.com/tidwall/sjson"
 )
 
-// UpdateBytes replaces legacy open and unknown EDTF property values. It reports whether any values changed and returns the resulting document.
+// UpdateBytes replaces the legacy values "open" and "uuuu" in the "edtf:" properties of 'body' with edtf.OPEN and
+// edtf.UNKNOWN. It reports whether any values changed and returns the resulting document, or an error if 'body' has no
+// properties or a value can't be assigned.
 func UpdateBytes(body []byte) (bool, []byte, error) {
 
 	props := gjson.GetBytes(body, "properties")

@@ -4,6 +4,12 @@
 
 Ensure typed values for one or more Who's On First records.
 
+The arguments are sources for the `-iterator-uri` iterator, by default repository directories. **Nothing is saved by default**: set `-writer-uri` to keep the changes. Alternate geometries are skipped.
+
+If `-reader-uri` is set the arguments are IDs or URIs of records, read with that reader instead. See [Edit a record's properties](../../../docs/cookbook/cli/edit-properties.md), including how to open a pull request with `-writer-uri wof-pr://`.
+
+With a `-*-property-from` flag the value is copied from that path in each record, replacing the `{VALUE}` of the matching `-*-property` flags.
+
 ```
 $> ./bin/wof ensure-property -h
 Ensure typed values for one or more Who's On First records.
@@ -22,6 +28,12 @@ Valid options are:
     	A valid tidwall/gjson path used to erive the value of the -float-property from a property in the same document.
   -geometry-property value
     	A {KEY}={VALUE} flag indicating the source of the geometry data to assign. Valid options are: wkt={VALID_WKT_GEOMETRY}, geojson={VALID_GEOJSON_GEOMETRY}, file={PATH_TO_GEOJSON_FEATURE}.
+  -gh-access-token-uri string
+    	A gocloud.dev/runtimevar URI (or the path to a file) containing a GitHub API access token. Required if a writer URI is "wof-pr://".
+  -gh-fork
+    	Create any fork needed by "wof-pr://" without asking. Otherwise you are asked first.
+  -gh-pr-owner string
+    	A GitHub organization whose fork "wof-pr://" pull requests are made from. If empty, branches are created in the target repository, or in your own fork if you don't have push access.
   -if-missing
     	Only assign property value if the property key is not set.
   -int-property value
@@ -30,6 +42,8 @@ Valid options are:
     	A valid tidwall/gjson path used to erive the value of the -int-property from a property in the same document.
   -iterator-uri string
     	A valid whosonfirst/go-whosonfirst-iterate/v3.Iterator URI. (default "repo://")
+  -reader-uri string
+    	An optional whosonfirst/go-reader URI. If set, records are named by ID or URI and read with this instead of -iterator-uri. "wof-findingaid://" reads from whosonfirst-data.
   -string-property value
     	One or more {KEY}={VALUE} flag where {KEY} is a valid tidwall/gjson path and {VALUE} is a string value.
   -string-property-from string
@@ -37,7 +51,7 @@ Valid options are:
   -verbose
     	Enable verbose (debug) logging
   -writer-uri string
-    	A valid whosonfirst/go-writer/v3.Writer URI. (default "null://")
+    	A valid whosonfirst/go-writer/v3.Writer URI. "wof-pr://" opens a pull request. (default "null://")
 ```
 
 ### Examples
@@ -64,7 +78,7 @@ $> ./bin/wof ensure-property \
 Or to assign the geometry property for a collection of records (parented by WOF ID `1729828959`):
 
 ```
-$> ./bin/ensure-property \
+$> ./bin/wof ensure-property \
 	-iterator-uri 'repo://?include=properties.wof:parent_id=1729828959' \
 	-geometry-property 'wkt=POINT(-122.37385309950533 37.61939390848619)' \
 	-verbose \

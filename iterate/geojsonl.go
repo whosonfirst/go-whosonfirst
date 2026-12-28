@@ -10,20 +10,16 @@ import (
 	"sync/atomic"
 
 	"github.com/whosonfirst/go-ioutil"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate/filters"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
 )
 
 func init() {
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "geojsonl", NewGeoJSONLIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "geojsonl", NewGeoJSONLIterator)
 }
 
 // GeoJSONLIterator implements the `Iterator` interface for crawling features in a line-separated GeoJSON record.
 type GeoJSONLIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by GeoJSONLIterator.
 	Iterator
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
@@ -70,103 +66,113 @@ func (it *GeoJSONLIterator) Iterate(ctx context.Context, uris ...string) iter.Se
 
 		for _, uri := range uris {
 
-			r, err := ReaderWithPath(ctx, uri)
-
-			if err != nil {
-				if !yield(nil, fmt.Errorf("Failed to create reader for '%s', %w", uri, err)) {
-					return
-				}
-			}
-
-			defer r.Close()
-
-			// see this - we're using ReadLine because it's entirely possible
-			// that the raw GeoJSON (LS) will be too long for bufio.Scanner
-			// see also - https://golang.org/pkg/bufio/#Reader.ReadLine
-			// (20170822/thisisaaronland)
-
-			reader := bufio.NewReader(r)
-			raw := bytes.NewBuffer([]byte(""))
-
-			i := 0
-
-			for {
-
-				select {
-				case <-ctx.Done():
-					break
-				default:
-					// pass
-				}
-
-				path := fmt.Sprintf("%s#%d", uri, i)
-				i += 1
-
-				fragment, is_prefix, err := reader.ReadLine()
-
-				if err == io.EOF {
-					break
-				}
-
-				if err != nil {
-					if !yield(nil, fmt.Errorf("Failed to read line at '%s', %w", path, err)) {
-						return
-					}
-				}
-
-				raw.Write(fragment)
-
-				if is_prefix {
-					continue
-				}
-
-				br := bytes.NewReader(raw.Bytes())
-				rsc, err := ioutil.NewReadSeekCloser(br)
-
-				if err != nil {
-					if !yield(nil, fmt.Errorf("Failed to create new ReadSeekCloser for '%s', %w", path, err)) {
-						return
-					}
-				}
-
-				if it.filters != nil {
-
-					ok, err := ApplyFilters(ctx, rsc, it.filters)
-
-					if err != nil {
-						rsc.Close()
-						if !yield(nil, fmt.Errorf("Failed to apply filters for '%s', %w", path, err)) {
-							return
-						}
-						continue
-					}
-
-					if !ok {
-						rsc.Close()
-						continue
-					}
-
-				}
-
-				rec := NewRecord(path, rsc)
-
-				if !yield(rec, nil) {
-					return
-				}
-
-				raw.Reset()
+			if !it.iterateURI(ctx, uri, yield) {
+				return
 			}
 		}
 	}
 
 }
 
-// Seen() returns the total number of records processed so far.
+// iterateURI yields the records in 'uri'. It returns false if iteration should stop altogether.
+func (it *GeoJSONLIterator) iterateURI(ctx context.Context, uri string, yield func(*Record, error) bool) bool {
+
+	r, err := ReaderWithPath(ctx, uri)
+
+	if err != nil {
+		return yield(nil, fmt.Errorf("Failed to create reader for '%s', %w", uri, err))
+	}
+
+	defer r.Close()
+
+	// see this - we're using ReadLine because it's entirely possible
+	// that the raw GeoJSON (LS) will be too long for bufio.Scanner
+	// see also - https://golang.org/pkg/bufio/#Reader.ReadLine
+	// (20170822/thisisaaronland)
+
+	reader := bufio.NewReader(r)
+	raw := bytes.NewBuffer([]byte(""))
+
+	i := 0
+
+	for {
+
+		if ctx.Err() != nil {
+			yield(nil, ctx.Err())
+			return false
+		}
+
+		path := fmt.Sprintf("%s#%d", uri, i)
+		i += 1
+
+		fragment, is_prefix, err := reader.ReadLine()
+
+		if err == io.EOF {
+
+			// A final line whose length is a multiple of the read buffer size
+			if raw.Len() == 0 {
+				return true
+			}
+
+		} else if err != nil {
+			// Read errors tend to persist so give up on this file
+			return yield(nil, fmt.Errorf("Failed to read line at '%s', %w", path, err))
+		}
+
+		raw.Write(fragment)
+
+		if is_prefix {
+			continue
+		}
+
+		atomic.AddInt64(&it.seen, 1)
+
+		// Records may outlive the next read so they can't share the line buffer
+		br := bytes.NewReader(bytes.Clone(raw.Bytes()))
+		raw.Reset()
+
+		rsc, err := ioutil.NewReadSeekCloser(br)
+
+		if err != nil {
+			if !yield(nil, fmt.Errorf("Failed to create new ReadSeekCloser for '%s', %w", path, err)) {
+				return false
+			}
+			continue
+		}
+
+		if it.filters != nil {
+
+			ok, err := ApplyFilters(ctx, rsc, it.filters)
+
+			if err != nil {
+				rsc.Close()
+				if !yield(nil, fmt.Errorf("Failed to apply filters for '%s', %w", path, err)) {
+					return false
+				}
+				continue
+			}
+
+			if !ok {
+				rsc.Close()
+				continue
+			}
+
+		}
+
+		rec := NewRecord(path, rsc)
+
+		if !yield(rec, nil) {
+			return false
+		}
+	}
+}
+
+// Seen returns the total number of records processed so far.
 func (it *GeoJSONLIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *GeoJSONLIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

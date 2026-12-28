@@ -10,11 +10,15 @@ import (
 	"sync"
 )
 
+// Counter maintains named int32 counters, guarded by a mutex.
 type Counter struct {
+	// lookup maps counter names to their values.
 	lookup map[string]int32
-	mu     *sync.RWMutex
+	// mu guards lookup.
+	mu *sync.RWMutex
 }
 
+// NewCounter returns a new, empty, Counter.
 func NewCounter() *Counter {
 
 	lookup := make(map[string]int32)
@@ -28,6 +32,7 @@ func NewCounter() *Counter {
 	return c
 }
 
+// Count returns the current value of the counter for key, or 0 if it does not exist.
 func (c *Counter) Count(key string) int32 {
 
 	c.mu.Lock()
@@ -42,6 +47,7 @@ func (c *Counter) Count(key string) int32 {
 	return v
 }
 
+// Increment adds i to the counter for key and returns the new value. If the result would be negative the counter is reset to 0.
 func (c *Counter) Increment(key string, i int32) int32 {
 
 	c.mu.Lock()

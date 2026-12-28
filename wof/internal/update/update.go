@@ -11,15 +11,24 @@ import (
 	"github.com/tidwall/sjson"
 )
 
+// UpdateFeatureOptions defines the property and geometry updates applied by UpdateFeature.
 type UpdateFeatureOptions struct {
-	StringProperties  multi.KeyValueString
-	Int64Properties   multi.KeyValueInt64
+	// StringProperties maps JSON paths to the string values to set.
+	StringProperties multi.KeyValueString
+	// Int64Properties maps JSON paths to the integer values to set.
+	Int64Properties multi.KeyValueInt64
+	// Float64Properties maps JSON paths to the floating point values to set.
 	Float64Properties multi.KeyValueFloat64
+	// BooleanProperties maps JSON paths to the boolean values to set.
 	BooleanProperties multi.KeyValueBool
-	Geometry          *geojson.Geometry
-	IfMissing         bool
+	// Geometry, if not nil, replaces the feature's geometry.
+	Geometry *geojson.Geometry
+	// IfMissing only sets properties that do not already exist.
+	IfMissing bool
 }
 
+// UpdateFeature applies 'opts' to the feature 'body' and returns whether anything changed along with the updated body.
+// Properties whose existing value already matches are left alone. A non-nil Geometry is always assigned and counted as a change.
 func UpdateFeature(ctx context.Context, body []byte, opts *UpdateFeatureOptions) (bool, []byte, error) {
 
 	changed := false
@@ -35,9 +44,7 @@ func UpdateFeature(ctx context.Context, body []byte, opts *UpdateFeatureOptions)
 
 		if old_rsp.Exists() {
 
-			old_value := old_rsp.String()
-
-			if old_value == new_value {
+			if old_rsp.Type == gjson.String && old_rsp.String() == new_value {
 				update = false
 			}
 
@@ -70,9 +77,8 @@ func UpdateFeature(ctx context.Context, body []byte, opts *UpdateFeatureOptions)
 
 		if old_rsp.Exists() {
 
-			old_value := old_rsp.Int()
-
-			if old_value == new_value {
+			// Float() is also compared so that 5.5 does not match 5
+			if old_rsp.Type == gjson.Number && old_rsp.Int() == new_value && old_rsp.Float() == float64(old_rsp.Int()) {
 				update = false
 			}
 
@@ -105,9 +111,7 @@ func UpdateFeature(ctx context.Context, body []byte, opts *UpdateFeatureOptions)
 
 		if old_rsp.Exists() {
 
-			old_value := old_rsp.Float()
-
-			if old_value == new_value {
+			if old_rsp.Type == gjson.Number && old_rsp.Float() == new_value {
 				update = false
 			}
 
@@ -140,9 +144,7 @@ func UpdateFeature(ctx context.Context, body []byte, opts *UpdateFeatureOptions)
 
 		if old_rsp.Exists() {
 
-			old_value := old_rsp.Bool()
-
-			if old_value == new_value {
+			if old_rsp.IsBool() && old_rsp.Bool() == new_value {
 				update = false
 			}
 

@@ -8,20 +8,29 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/aaronland/go-http/v4/sanitize"
-	"github.com/whosonfirst/go-whosonfirst/v4/http/webfinger"
-	wof_uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/aaronland/go-http/v5/sanitize"
+	"github.com/whosonfirst/go-whosonfirst/v5/http/webfinger"
+	wof_uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
+// re_path_id captures the ID in a "/id/{id}/..." URL path.
 var re_path_id = regexp.MustCompile(`/id/(\d+)/.*$`)
 
+// URI describes the Who's On First record requested by an HTTP request or path.
 type URI struct {
-	Id          int64
-	URI         string
-	URIArgs     *wof_uri.URIArgs
+	// Id is the Who's On First ID of the record.
+	Id int64
+	// URI is the filename of the record without its extension.
+	URI string
+	// URIArgs describes the alternate geometry, if any, being requested.
+	URIArgs *wof_uri.URIArgs
+	// IsAlternate indicates whether an alternate geometry is being requested.
 	IsAlternate bool
 }
 
+// ParseURIFromRequest derives a `URI` from 'req' using, in order, the "id" query parameter, the "resource" (webfinger) parameter,
+// the "id" path value and finally an "/id/{id}/..." URL path. It returns the URI, an error and an HTTP status code
+// (400 for invalid input, otherwise the status from ParseURIFromPath).
 func ParseURIFromRequest(req *go_http.Request) (*URI, error, int) {
 
 	ctx := req.Context()
@@ -70,6 +79,8 @@ func ParseURIFromRequest(req *go_http.Request) (*URI, error, int) {
 	return ParseURIFromPath(ctx, path)
 }
 
+// ParseURIFromPath parses 'path' as a Who's On First URI and returns a `URI`, an error and an HTTP status code.
+// The status is 404 if the path can't be parsed or has no valid ID, 500 if the filename can't be derived, and 0 on success.
 func ParseURIFromPath(ctx context.Context, path string) (*URI, error, int) {
 
 	wofid, uri_args, err := wof_uri.ParseURI(path)

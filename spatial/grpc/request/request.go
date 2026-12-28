@@ -5,10 +5,12 @@ import (
 
 	"github.com/paulmach/orb"
 	"github.com/paulmach/orb/geojson"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/grpc/spatial"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
 )
 
+// PIPRequestFromSpatialRequest converts a gRPC PointInPolygonRequest in to a point geometry query.SpatialQuery.
+// Existential flags are converted to 0 (FALSE), 1 (TRUE) and -1 (anything else).
 func PIPRequestFromSpatialRequest(spatial_req *spatial.PointInPolygonRequest) *query.SpatialQuery {
 
 	asInt64 := func(fl []spatial.ExistentialFlag) []int64 {
@@ -57,15 +59,21 @@ func PIPRequestFromSpatialRequest(spatial_req *spatial.PointInPolygonRequest) *q
 
 // https://github.com/whosonfirst/go-whosonfirst-spatial-pip/blob/main/pip.go
 
+// NewPointInPolygonRequest converts a query.SpatialQuery in to a gRPC PointInPolygonRequest. It returns an error
+// if the query's geometry is not a Point with orb.Point coordinates.
 func NewPointInPolygonRequest(pip_q *query.SpatialQuery) (*spatial.PointInPolygonRequest, error) {
 
 	geom := pip_q.Geometry
 
-	if geom.Type != "Point" {
+	if geom == nil || geom.Type != "Point" {
 		return nil, fmt.Errorf("Invalid geometry type")
 	}
 
-	pt := geom.Coordinates.(orb.Point)
+	pt, ok := geom.Coordinates.(orb.Point)
+
+	if !ok {
+		return nil, fmt.Errorf("Invalid coordinates type %T", geom.Coordinates)
+	}
 
 	lat32 := float32(pt.Lat())
 	lon32 := float32(pt.Lon())

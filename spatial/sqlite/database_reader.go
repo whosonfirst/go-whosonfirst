@@ -1,5 +1,3 @@
-//go:build sqlite
-
 package sqlite
 
 // Implement the whosonfirst/go-reader/v2.Reader interface.
@@ -12,24 +10,38 @@ import (
 	"strings"
 
 	"github.com/whosonfirst/go-ioutil"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 )
 
 // Read implements the whosonfirst/go-reader interface so that the database itself can be used as a
-// reader.Reader instance (reading features from the `geojson` table.
+// reader.Reader instance (reading features from the `geojson` table).
 func (r *SQLiteSpatialDatabase) Read(ctx context.Context, str_uri string) (io.ReadSeekCloser, error) {
 
-	id, _, err := uri.ParseURI(str_uri)
+	id, uri_args, err := uri.ParseURI(str_uri)
 
 	if err != nil {
 		return nil, err
 	}
 
-	// TO DO : ALT STUFF HERE
+	// Alt geometries may be indexed so be explicit about which record is wanted
 
-	q := fmt.Sprintf("SELECT body FROM %s WHERE id = ?", r.geojson_table.Name())
+	is_alt := 0
+	alt_label := ""
 
-	row := r.db.QueryRowContext(ctx, q, id)
+	if uri_args.IsAlternate {
+
+		alt_label, err = uri_args.AltGeom.String()
+
+		if err != nil {
+			return nil, err
+		}
+
+		is_alt = 1
+	}
+
+	q := fmt.Sprintf("SELECT body FROM %s WHERE id = ? AND is_alt = ? AND (is_alt = 0 OR alt_label = ?)", r.geojson_table.Name())
+
+	row := r.db.QueryRowContext(ctx, q, id, is_alt, alt_label)
 
 	var body string
 
@@ -49,7 +61,8 @@ func (r *SQLiteSpatialDatabase) Read(ctx context.Context, str_uri string) (io.Re
 	return fh, nil
 }
 
-// Exists returns a boolean value indicating whether 'str_uri` exists.
+// Exists returns a boolean value indicating whether 'str_uri` exists. Only the ID is checked; any alternate
+// geometry label in 'str_uri' is ignored.
 func (r *SQLiteSpatialDatabase) Exists(ctx context.Context, str_uri string) (bool, error) {
 
 	id, _, err := uri.ParseURI(str_uri)

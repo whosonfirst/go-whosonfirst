@@ -10,7 +10,8 @@ import (
 
 // UpdateLineStringIfCrossingAntimeridian will rewrite GeoJSON geometry LineString coordinates as MultiLineString
 // coordinates with (2) or more LineString elements if the origin path crosses the antimeridian. For example: flights
-// From Hong Kong to San Francisco.
+// From Hong Kong to San Francisco. It returns true if the path crosses, along with the (possibly rewritten) body;
+// otherwise it returns false and body unchanged. It returns an error if the geometry is not a LineString.
 func UpdateLineStringIfCrossingAntimeridian(body []byte) (bool, []byte, error) {
 
 	type_rsp := gjson.GetBytes(body, "geometry.type")
@@ -69,7 +70,8 @@ func UpdateLineStringIfCrossingAntimeridian(body []byte) (bool, []byte, error) {
 	return true, body, nil
 }
 
-// IsCrossingAntimeridian determines whether two longitudes cross the antimeridian.
+// IsCrossingAntimeridian reports whether two longitudes differ by more than 180 degrees, implying that the shortest
+// path between them crosses the antimeridian.
 func IsCrossingAntimeridian(lon1, lon2 float64) bool {
 	return math.Abs(lon1-lon2) > 180 || math.Abs(lon2-lon1) > 180
 }

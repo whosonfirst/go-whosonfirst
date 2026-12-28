@@ -2,11 +2,11 @@
 
 package pmtiles
 
-// Implement the whosonfirst/go-whosonfirst-spatial.SpatialIndex interface.
+// Implement the spatial/database.SpatialDatabase indexing and query methods.
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"iter"
 	"log/slog"
@@ -24,20 +24,25 @@ import (
 	"github.com/paulmach/orb/maptile/tilecover"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/geo"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/geo"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
+// IndexFeature is not supported and returns spatial.ErrNotImplemented.
 func (db *PMTilesSpatialDatabase) IndexFeature(context.Context, []byte) error {
 	return spatial.ErrNotImplemented
 }
 
+// RemoveFeature is not supported and returns spatial.ErrNotImplemented.
 func (db *PMTilesSpatialDatabase) RemoveFeature(context.Context, string) error {
 	return spatial.ErrNotImplemented
 }
 
+// PointInPolygon returns the records containing coord which pass all filters, using a spatial database created from the tile
+// for coord.
 func (db *PMTilesSpatialDatabase) PointInPolygon(ctx context.Context, coord *orb.Point, filters ...spatial.Filter) (spr.StandardPlacesResults, error) {
 
 	spatial_db, err := db.spatialDatabaseFromCoord(ctx, coord)
@@ -54,6 +59,8 @@ func (db *PMTilesSpatialDatabase) PointInPolygon(ctx context.Context, coord *orb
 	return spatial_db.PointInPolygon(ctx, coord, filters...)
 }
 
+// PointInPolygonWithIterator yields the records containing coord which pass all filters, using a spatial database created
+// from the tile for coord. Errors are yielded as the second value.
 func (db *PMTilesSpatialDatabase) PointInPolygonWithIterator(ctx context.Context, coord *orb.Point, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {
@@ -71,15 +78,14 @@ func (db *PMTilesSpatialDatabase) PointInPolygonWithIterator(ctx context.Context
 		}()
 
 		for r, err := range spatial_db.PointInPolygonWithIterator(ctx, coord, filters...) {
-			yield(r, err)
-
-			if err != nil {
+			if !yield(r, err) || err != nil {
 				break
 			}
 		}
 	}
 }
 
+// Intersects returns the records intersecting geom which pass all filters. Any error yielded by IntersectsWithIterator is returned.
 func (db *PMTilesSpatialDatabase) Intersects(ctx context.Context, geom orb.Geometry, filters ...spatial.Filter) (spr.StandardPlacesResults, error) {
 
 	results := make([]spr.StandardPlacesResult, 0)
@@ -100,6 +106,8 @@ func (db *PMTilesSpatialDatabase) Intersects(ctx context.Context, geom orb.Geome
 	return spr_results, nil
 }
 
+// IntersectsWithIterator yields the records intersecting geom which pass all filters, derived from the PMTiles tiles
+// covering geom. Errors are yielded as the second value.
 func (db *PMTilesSpatialDatabase) IntersectsWithIterator(ctx context.Context, geom orb.Geometry, filters ...spatial.Filter) iter.Seq2[spr.StandardPlacesResult, error] {
 
 	return func(yield func(spr.StandardPlacesResult, error) bool) {
@@ -112,6 +120,7 @@ func (db *PMTilesSpatialDatabase) IntersectsWithIterator(ctx context.Context, ge
 		}
 
 		wg := new(sync.WaitGroup)
+		defer wg.Wait()
 
 		for id, id_features := range features {
 
@@ -188,6 +197,22 @@ func (db *PMTilesSpatialDatabase) IntersectsWithIterator(ctx context.Context, ge
 					return
 				}
 
+				excluded := false
+
+				for _, f := range filters {
+
+					filter_err := filter.FilterSPR(f, s)
+
+					if filter_err != nil {
+						excluded = true
+						break
+					}
+				}
+
+				if excluded {
+					continue
+				}
+
 				if db.enable_feature_cache {
 
 					wg.Add(1)
@@ -207,14 +232,15 @@ func (db *PMTilesSpatialDatabase) IntersectsWithIterator(ctx context.Context, ge
 					}(enc_f)
 				}
 
-				yield(s, nil)
+				if !yield(s, nil) {
+					return
+				}
 			}
 		}
-
-		wg.Wait()
 	}
 }
 
+// pruneSpatialDatabases disconnects and discards the per-tile spatial databases whose release time has passed.
 func (db *PMTilesSpatialDatabase) pruneSpatialDatabases(ctx context.Context) {
 
 	logger := slog.Default()
@@ -244,6 +270,13 @@ func (db *PMTilesSpatialDatabase) pruneSpatialDatabases(ctx context.Context) {
 
 		if db_exists {
 
+			// It has been reused since it was scheduled. It will be scheduled again when released.
+			// The count can't go up while the cache is locked.
+			if db.spatial_databases_counter.Count(db_name) > 0 {
+				delete(db.spatial_databases_releaser, db_name)
+				continue
+			}
+
 			if now.Before(t_remove) {
 				continue
 			}
@@ -260,6 +293,9 @@ func (db *PMTilesSpatialDatabase) pruneSpatialDatabases(ctx context.Context) {
 	return
 }
 
+// releaseSpatialDatabase decrements the use count of the spatial database for geom, which must be an *orb.Point.
+// When the count reaches zero the database is scheduled for removal at a random time within a third of the TTL,
+// unless it is already scheduled.
 func (db *PMTilesSpatialDatabase) releaseSpatialDatabase(ctx context.Context, geom any) {
 
 	var db_name string
@@ -302,6 +338,8 @@ func (db *PMTilesSpatialDatabase) releaseSpatialDatabase(ctx context.Context, ge
 	db.spatial_databases_releaser[db_name] = then
 }
 
+// Disconnect stops the database cleanup ticker, closes the cache manager (if any) and disconnects and discards all
+// cached per-tile spatial databases.
 func (db *PMTilesSpatialDatabase) Disconnect(ctx context.Context) error {
 
 	db.spatial_databases_ticker_done <- true
@@ -325,6 +363,8 @@ func (db *PMTilesSpatialDatabase) Disconnect(ctx context.Context) error {
 	return nil
 }
 
+// spatialDatabaseFromTile returns a new spatial database indexing the features of the tile containing coord.
+// If the feature cache is enabled the features are also cached.
 func (db *PMTilesSpatialDatabase) spatialDatabaseFromTile(ctx context.Context, coord *orb.Point) (database.SpatialDatabase, error) {
 
 	path := db.tilePathFromCoord(ctx, coord)
@@ -463,6 +503,7 @@ func (db *PMTilesSpatialDatabase) spatialDatabaseFromTile(ctx context.Context, c
 	return spatial_db, nil
 }
 
+// mapTileFromCoord returns the tile containing coord at the database's zoom level.
 func (db *PMTilesSpatialDatabase) mapTileFromCoord(ctx context.Context, coord *orb.Point) maptile.Tile {
 
 	zoom := uint32(db.zoom)
@@ -472,6 +513,7 @@ func (db *PMTilesSpatialDatabase) mapTileFromCoord(ctx context.Context, coord *o
 	return t
 }
 
+// tilePathFromCoord returns the PMTiles server path of the tile containing coord.
 func (db *PMTilesSpatialDatabase) tilePathFromCoord(ctx context.Context, coord *orb.Point) string {
 
 	t := db.mapTileFromCoord(ctx, coord)
@@ -479,12 +521,15 @@ func (db *PMTilesSpatialDatabase) tilePathFromCoord(ctx context.Context, coord *
 	return fmt.Sprintf("/%s/%d/%d/%d.mvt", db.database, t.Z, t.X, t.Y)
 }
 
+// spatialDatabaseNameFromCoord returns the cache name of the spatial database for the tile containing coord.
 func (db *PMTilesSpatialDatabase) spatialDatabaseNameFromCoord(ctx context.Context, coord *orb.Point) string {
 
 	t := db.mapTileFromCoord(ctx, coord)
 	return fmt.Sprintf("%s-%d-%d-%d.db", db.database, t.Z, t.X, t.Y)
 }
 
+// spatialDatabaseFromCoord returns the cached spatial database for the tile containing coord, creating it if
+// necessary, and increments its use count.
 func (db *PMTilesSpatialDatabase) spatialDatabaseFromCoord(ctx context.Context, coord *orb.Point) (database.SpatialDatabase, error) {
 
 	db_name := db.spatialDatabaseNameFromCoord(ctx, coord)
@@ -511,6 +556,8 @@ func (db *PMTilesSpatialDatabase) spatialDatabaseFromCoord(ctx context.Context, 
 	return spatial_db, nil
 }
 
+// featuresFromTilesForGeom fetches, concurrently, the tiles covering geom and returns their features grouped by
+// feature ID, so that a feature spanning several tiles has one entry per tile.
 func (db *PMTilesSpatialDatabase) featuresFromTilesForGeom(ctx context.Context, geom orb.Geometry) (map[int64][]*geojson.Feature, error) {
 
 	features_table := make(map[int64][]*geojson.Feature)
@@ -525,30 +572,37 @@ func (db *PMTilesSpatialDatabase) featuresFromTilesForGeom(ctx context.Context, 
 
 	mu := new(sync.RWMutex)
 
-	done_ch := make(chan bool)
-	err_ch := make(chan error)
+	// Each goroutine sends exactly one value; buffered so that none block if we return on the first error
+	rsp_ch := make(chan error, len(tiles))
 
 	for t, _ := range tiles {
 
 		go func(t maptile.Tile) {
 
-			defer func() {
-				done_ch <- true
-			}()
-
 			features, err := db.featuresForTile(ctx, t)
 
 			if err != nil {
 				slog.Error("Failed to derive features for tile", "error", err)
-				err_ch <- err
+				rsp_ch <- err
 				return
 			}
+
+			defer func() {
+				rsp_ch <- nil
+			}()
 
 			seen := new(sync.Map)
 
 			for _, f := range features {
 
-				id := int64(f.ID.(float64))
+				raw_id, ok := f.ID.(float64)
+
+				if !ok {
+					slog.Warn("Missing or non-numeric WOF ID", "raw", f.ID)
+					continue
+				}
+
+				id := int64(raw_id)
 
 				if id < 0 {
 					slog.Warn("Unexpected WOF ID", "raw", f.ID)
@@ -582,13 +636,11 @@ func (db *PMTilesSpatialDatabase) featuresFromTilesForGeom(ctx context.Context, 
 
 	}
 
-	remaining := len(tiles)
+	for range len(tiles) {
 
-	for remaining > 0 {
-		select {
-		case <-done_ch:
-			remaining -= 1
-		case err := <-err_ch:
+		err := <-rsp_ch
+
+		if err != nil {
 			return nil, err
 		}
 	}
@@ -596,6 +648,8 @@ func (db *PMTilesSpatialDatabase) featuresFromTilesForGeom(ctx context.Context, 
 	return features_table, nil
 }
 
+// featuresForTile returns the features in the database's layer of tile t, projected to WGS84. It returns an empty
+// list for a 204 (no content) response and an error for a missing layer or any other non-200 status.
 func (db *PMTilesSpatialDatabase) featuresForTile(ctx context.Context, t maptile.Tile) ([]*geojson.Feature, error) {
 
 	path := fmt.Sprintf("/%s/%d/%d/%d.mvt", db.database, t.Z, t.X, t.Y)
@@ -655,7 +709,8 @@ func (db *PMTilesSpatialDatabase) featuresForTile(ctx context.Context, t maptile
 	return features, nil
 }
 
-// Expand WOF values that were stringified in the process of encoding them as MVT. Customs decoders are not yet supported.
+// decodeMVT expands WOF values ("wof:superseded_by", "wof:supersedes", "wof:belongsto" and "wof:hierarchy") that
+// were stringified in the process of encoding them as MVT. Custom decoders are not yet supported.
 // https://docs.mapbox.com/data/tilesets/guides/vector-tiles-standards/#how-to-encode-attributes-that-arent-strings-or-numbers
 func (db *PMTilesSpatialDatabase) decodeMVT(ctx context.Context, body []byte) ([]byte, error) {
 

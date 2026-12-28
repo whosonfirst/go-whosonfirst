@@ -20,7 +20,7 @@ import (
 	"strconv"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
-	wof_tables "github.com/whosonfirst/go-whosonfirst/v4/database/sql/tables"
+	wof_tables "github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
 	wof_writer "github.com/whosonfirst/go-writer/v3"
 )
 
@@ -31,11 +31,17 @@ func init() {
 
 // SQLWriter implements the `whosonfirst/go-writer/v3.Writer` interface for `database/sql` compatible Who's On First databases.
 type SQLWriter struct {
+	// Writer is embedded to declare the go-writer Writer interface; it is left nil.
 	wof_writer.Writer
-	db     *sql.DB
+	// db is the database that records are written to.
+	db *sql.DB
+	// tables are the tables that each record is indexed in.
 	tables []database_sql.Table
 }
 
+// NewSQLWriter returns a new `SQLWriter` for the "wof-sql" scheme. The database is opened from 'uri' and its tables are
+// created according to the boolean query parameters (for example "rtree", "geojson", "spr", "all"); it returns an error if
+// the database can't be opened, a parameter is invalid or the tables can't be initialized.
 func NewSQLWriter(ctx context.Context, uri string) (wof_writer.Writer, error) {
 
 	u, err := url.Parse(uri)
@@ -59,7 +65,6 @@ func NewSQLWriter(ctx context.Context, uri string) (wof_writer.Writer, error) {
 		"geojson",
 		"properties",
 		"spr",
-		"spelunker",
 		"concordances",
 		"ancestors",
 		"search",
@@ -83,7 +88,7 @@ func NewSQLWriter(ctx context.Context, uri string) (wof_writer.Writer, error) {
 		}
 
 		switch p {
-		case "index_alt":
+		case "index-alt":
 			init_opts.IndexAlt = q[p]
 		default:
 
@@ -102,8 +107,6 @@ func NewSQLWriter(ctx context.Context, uri string) (wof_writer.Writer, error) {
 				init_opts.Properties = v
 			case "spr":
 				init_opts.SPR = v
-			case "spelunker":
-				init_opts.Spelunker = v
 			case "concordances":
 				init_opts.Concordances = v
 			case "ancestors":
@@ -146,6 +149,8 @@ func NewSQLWriter(ctx context.Context, uri string) (wof_writer.Writer, error) {
 	return wr, nil
 }
 
+// Write reads all of 'r' and indexes it into each of the writer's tables. The 'path' argument is ignored and the
+// number of bytes returned is always 0.
 func (wr *SQLWriter) Write(ctx context.Context, path string, r io.ReadSeeker) (int64, error) {
 
 	body, err := io.ReadAll(r)
@@ -163,18 +168,22 @@ func (wr *SQLWriter) Write(ctx context.Context, path string, r io.ReadSeeker) (i
 	return 0, nil
 }
 
+// WriterURI returns 'uri' unchanged.
 func (wr *SQLWriter) WriterURI(ctx context.Context, uri string) string {
 	return uri
 }
 
+// Flush is a no-op and returns nil.
 func (wr *SQLWriter) Flush(ctx context.Context) error {
 	return nil
 }
 
+// Close is a no-op and returns nil; the underlying database is not closed.
 func (wr *SQLWriter) Close(ctx context.Context) error {
 	return nil
 }
 
+// SetLogger logs that custom loggers are unsupported and returns nil.
 func (wr *SQLWriter) SetLogger(ctx context.Context, logger *log.Logger) error {
 	slog.Debug("SQLWriter no longer supports SetLogger. Please use log/slog methods instead.")
 	return nil

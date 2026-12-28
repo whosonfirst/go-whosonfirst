@@ -2,7 +2,7 @@ package document
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 
 	"github.com/tidwall/gjson"
@@ -17,7 +17,7 @@ func ExtractProperties(ctx context.Context, body []byte) ([]byte, error) {
 		return nil, fmt.Errorf("Missing properties element.")
 	}
 
-	props_body, err := json.Marshal(props_rsp.Value())
+	props_body, err := json.Marshal(props_rsp.Value(), json.Deterministic(true))
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to marshal properties element, %w", err)

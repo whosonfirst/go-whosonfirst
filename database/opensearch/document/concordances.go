@@ -8,6 +8,8 @@ import (
 	"github.com/tidwall/sjson"
 )
 
+// AppendConcordancesMachineTags assigns a `wof:concordances_machinetags` property to body containing a "key=value" string for each entry in `wof:concordances`.
+// Body is returned unchanged if there are no concordances.
 func AppendConcordancesMachineTags(ctx context.Context, body []byte) ([]byte, error) {
 
 	root := gjson.ParseBytes(body)

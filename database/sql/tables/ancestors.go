@@ -7,25 +7,38 @@ import (
 	"strings"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
+// ANCESTORS_TABLE_NAME is the name of the ancestors table.
 const ANCESTORS_TABLE_NAME string = "ancestors"
 
+// AncestorsTable indexes the ancestors (from `wof:hierarchy`) of Who's On First records.
 type AncestorsTable struct {
+	// stmts caches prepared statements for the current transaction.
+	stmts stmtCache
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
+	// name is the table name.
 	name string
 }
 
+// AncestorsRow is a row in the ancestors table.
 type AncestorsRow struct {
-	Id                int64
-	AncestorID        int64
+	// Id is the Who's On First ID of the record.
+	Id int64
+	// AncestorID is the Who's On First ID of one of the record's ancestors.
+	AncestorID int64
+	// AncestorPlacetype is the placetype of the ancestor.
 	AncestorPlacetype string
-	LastModified      int64
+	// LastModified is the Unix timestamp when the record was last modified.
+	LastModified int64
 }
 
+// NewAncestorsTableWithDatabase returns a new ancestors table and creates it in db if necessary.
 func NewAncestorsTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	t, err := NewAncestorsTable(ctx)
@@ -43,6 +56,7 @@ func NewAncestorsTableWithDatabase(ctx context.Context, db *sql.DB) (database_sq
 	return t, nil
 }
 
+// NewAncestorsTable returns a new ancestors table without touching any database.
 func NewAncestorsTable(ctx context.Context) (database_sql.Table, error) {
 
 	t := AncestorsTable{
@@ -52,23 +66,28 @@ func NewAncestorsTable(ctx context.Context) (database_sql.Table, error) {
 	return &t, nil
 }
 
+// Name returns the name of the ancestors table.
 func (t *AncestorsTable) Name() string {
 	return t.name
 }
 
+// Schema returns the ancestors table schema for the driver of db.
 func (t *AncestorsTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, ANCESTORS_TABLE_NAME)
 
 }
 
+// InitializeTable creates the ancestors table in db if it does not already exist.
 func (t *AncestorsTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *AncestorsTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature replaces the rows for the record f with one row per ancestor in its `wof:hierarchy`. Alt files are ignored.
 func (t *AncestorsTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	if alt.IsAlt(f) {
@@ -92,13 +111,11 @@ func (t *AncestorsTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.T
 		delete_q = fmt.Sprintf(`DELETE FROM %s WHERE id = ?`, t.Name())
 	}
 
-	stmt, err := tx.Prepare(delete_q)
+	stmt, err := t.stmts.prepare(tx, delete_q)
 
 	if err != nil {
 		return database_sql.PrepareStatementError(t, err)
 	}
-
-	defer stmt.Close()
 
 	_, err = stmt.Exec(id)
 
@@ -130,20 +147,18 @@ func (t *AncestorsTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.T
 
 			default:
 
-				q = fmt.Sprintf(`INSERT OR REPLACE INTO %s (
+				q = fmt.Sprintf(`%s INTO %s (
 						id, ancestor_id, ancestor_placetype, lastmodified
 					) VALUES (
 			  	 		?, ?, ?, ?
-					)`, t.Name())
+					)`, replaceVerb(db_driver), t.Name())
 			}
 
-			stmt, err := tx.Prepare(q)
+			stmt, err := t.stmts.prepare(tx, q)
 
 			if err != nil {
 				return database_sql.PrepareStatementError(t, err)
 			}
-
-			defer stmt.Close()
 
 			_, err = stmt.Exec(id, ancestor_id, ancestor_placetype, lastmod)
 

@@ -4,20 +4,30 @@ import (
 	"net/http"
 	"regexp"
 
-	"encoding/json"
-	"github.com/aaronland/go-http/v4/sanitize"
-	"github.com/aaronland/go-http/v4/slog"
+	"encoding/json/v2"
+	"github.com/aaronland/go-http/v5/sanitize"
+	"github.com/aaronland/go-http/v5/slog"
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
-	derivatives_http "github.com/whosonfirst/go-whosonfirst/v4/derivatives/http"
-	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
+	derivatives_http "github.com/whosonfirst/go-whosonfirst/v5/derivatives/http"
+	wof_http "github.com/whosonfirst/go-whosonfirst/v5/http"
 )
 
+// SelectHandlerOptions defines configuration options for SelectHandler.
 type SelectHandlerOptions struct {
-	Pattern  *regexp.Regexp
+	// Pattern is a regular expression that the "select" query parameter must match.
+	Pattern *regexp.Regexp
+	// Provider is used to retrieve Who's On First records.
 	Provider derivatives.Provider
 }
 
+// DefaultSelectPattern matches a single dot-separated GJSON path in to "properties". It does not allow
+// modifiers, multipaths, wildcards or queries, which can produce a response much larger than the record.
+const DefaultSelectPattern = `^properties(?:\.(?:#|[\p{L}\p{N}_:-]+))+$`
+
+// SelectHandler returns an http.Handler that evaluates the "select" query parameter as a gjson path against the
+// requested record and serves the JSON-encoded result. A missing "select" parameter, or one that does not match
+// Pattern, yields a 400 response; a path with no match in the record yields an empty body.
 func SelectHandler(opts *SelectHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
@@ -71,7 +81,7 @@ func SelectHandler(opts *SelectHandlerOptions) (http.Handler, error) {
 
 		if query_rsp.Exists() {
 
-			enc, err := json.Marshal(query_rsp.Value())
+			enc, err := json.Marshal(query_rsp.Value(), json.Deterministic(true))
 
 			if err != nil {
 				logger.Error("Failed to marshal response", "error", err)

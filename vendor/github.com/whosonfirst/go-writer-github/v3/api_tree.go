@@ -12,9 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/go-github/v74/github"
+	"github.com/google/go-github/v93/github"
 	wof_writer "github.com/whosonfirst/go-writer/v3"
-	"golang.org/x/oauth2"
 )
 
 const GITHUBAPI_TREE_SCHEME string = "githubapi-tree"
@@ -63,35 +62,28 @@ func NewGitHubAPITreeWriter(ctx context.Context, uri string) (wof_writer.Writer,
 	}
 
 	base_repo := parts[0]
-	base_branch := DEFAULT_BRANCH
 
 	q := u.Query()
 
-	token := q.Get("access_token")
-
 	prefix := q.Get("prefix")
-	branch := q.Get("branch")
 
-	if token == "" {
-		return nil, errors.New("Missing access token")
+	client, err := newClient(ctx, q)
+
+	if err != nil {
+		return nil, err
 	}
-
-	if branch != "" {
-		base_branch = branch
-	}
-
-	ts := oauth2.StaticTokenSource(
-		&oauth2.Token{AccessToken: token},
-	)
-
-	tc := oauth2.NewClient(ctx, ts)
-	client := github.NewClient(tc)
 
 	users := client.Users
 	user, _, err := users.Get(ctx, "")
 
 	if err != nil {
 		return nil, fmt.Errorf("Unable to retrieve user for token, %w", err)
+	}
+
+	base_branch, err := resolveBranch(ctx, client, base_owner, base_repo, q.Get("branch"))
+
+	if err != nil {
+		return nil, err
 	}
 
 	commit_owner := base_owner
@@ -256,7 +248,7 @@ func (wr *GitHubAPITreeWriter) getRef(ctx context.Context) (*github.Reference, e
 		return nil, fmt.Errorf("Failed to retrieve base branch '%s' for %s/%s, %w", base_branch, wr.commit_owner, wr.commit_repo, err)
 	}
 
-	new_ref := &github.Reference{Ref: github.String(commit_branch), Object: &github.GitObject{SHA: base_ref.Object.SHA}}
+	new_ref := github.CreateRef{Ref: commit_branch, SHA: base_ref.Object.GetSHA()}
 
 	commit_ref, _, err = wr.client.Git.CreateRef(ctx, wr.commit_owner, wr.commit_repo, new_ref)
 
@@ -287,7 +279,7 @@ func (wr *GitHubAPITreeWriter) pushCommit(ctx context.Context, ref *github.Refer
 	date := time.Now()
 
 	author := &github.CommitAuthor{
-		Date:  &github.Timestamp{date},
+		Date:  &github.Timestamp{Time: date},
 		Name:  &wr.commit_author,
 		Email: &wr.commit_email,
 	}
@@ -305,16 +297,19 @@ func (wr *GitHubAPITreeWriter) pushCommit(ctx context.Context, ref *github.Refer
 
 	commit_opts := &github.CreateCommitOptions{}
 
-	newCommit, _, err := wr.client.Git.CreateCommit(ctx, wr.commit_owner, wr.commit_repo, commit, commit_opts)
+	newCommit, _, err := wr.client.Git.CreateCommit(ctx, wr.commit_owner, wr.commit_repo, *commit, commit_opts)
 
 	if err != nil {
 		return fmt.Errorf("Failed to create commit, %w", err)
 	}
 
 	// Attach the commit to the main branch.
-	ref.Object.SHA = newCommit.SHA
+	update := github.UpdateRef{
+		SHA:   newCommit.GetSHA(),
+		Force: github.Ptr(false),
+	}
 
-	_, _, err = wr.client.Git.UpdateRef(ctx, wr.commit_owner, wr.commit_repo, ref, false)
+	_, _, err = wr.client.Git.UpdateRef(ctx, wr.commit_owner, wr.commit_repo, ref.GetRef(), update)
 
 	if err != nil {
 		return fmt.Errorf("Failed to update ref, %w", err)

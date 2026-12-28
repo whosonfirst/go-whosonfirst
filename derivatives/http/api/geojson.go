@@ -3,16 +3,20 @@ package api
 import (
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/slog"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
-	derivatives_http "github.com/whosonfirst/go-whosonfirst/v4/derivatives/http"
-	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
+	"github.com/aaronland/go-http/v5/slog"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
+	derivatives_http "github.com/whosonfirst/go-whosonfirst/v5/derivatives/http"
+	wof_http "github.com/whosonfirst/go-whosonfirst/v5/http"
 )
 
+// GeoJSONHandlerOptions defines configuration options for GeoJSONHandler.
 type GeoJSONHandlerOptions struct {
+	// Provider is used to retrieve Who's On First records.
 	Provider derivatives.Provider
 }
 
+// GeoJSONHandler returns an http.Handler that serves the requested Who's On First record as
+// JSON (GeoJSON). Unparseable URIs yield the status reported by the parser; IDs below zero and records that can not be retrieved yield 404.
 func GeoJSONHandler(opts *GeoJSONHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {

@@ -6,14 +6,15 @@ import (
 	"fmt"
 
 	"github.com/paulmach/orb/geojson"
-	"github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 	go_writer "github.com/whosonfirst/go-writer/v3"
 )
 
-// WriteFeature will serialize and write 'f' using 'wr' using a default `whosonfirst/go-whosonfirst/v4-export/v2.Exporter` instance.
+// WriteFeature serializes 'f', exports it with the default "whosonfirst://" `export.Exporter` and writes it using 'wr'.
+// It returns the record's wof:id, or -1 and an error.
 func WriteFeature(ctx context.Context, wr go_writer.Writer, f *geojson.Feature) (int64, error) {
 
 	body, err := f.MarshalJSON()
@@ -25,7 +26,8 @@ func WriteFeature(ctx context.Context, wr go_writer.Writer, f *geojson.Feature) 
 	return WriteBytes(ctx, wr, body)
 }
 
-// WriteFeatureWithExporter will serialize and write 'f' using 'wr' using a custom `whosonfirst/go-whosonfirst/v4-export/v2.Exporter` instance.
+// WriteFeatureWithExporter serializes 'f', exports it with the custom `export.Exporter` 'ex' and writes it using 'wr'.
+// It returns the record's wof:id, or -1 and an error.
 func WriteFeatureWithExporter(ctx context.Context, wr go_writer.Writer, ex export.Exporter, f *geojson.Feature) (int64, error) {
 
 	body, err := f.MarshalJSON()
@@ -37,7 +39,8 @@ func WriteFeatureWithExporter(ctx context.Context, wr go_writer.Writer, ex expor
 	return WriteBytesWithExporter(ctx, wr, ex, body)
 }
 
-// WriteBytes will write 'body' using 'wr' using a default `whosonfirst/go-whosonfirst/v4-export/v2.Exporter` instance.
+// WriteBytes exports 'body' with the default "whosonfirst://" `export.Exporter` and writes it using 'wr'.
+// It returns the record's wof:id, or -1 and an error.
 func WriteBytes(ctx context.Context, wr go_writer.Writer, body []byte) (int64, error) {
 
 	ex, err := export.NewExporter(ctx, "whosonfirst://")
@@ -49,7 +52,9 @@ func WriteBytes(ctx context.Context, wr go_writer.Writer, body []byte) (int64, e
 	return WriteBytesWithExporter(ctx, wr, ex, body)
 }
 
-// WriteBytesWithExporter will write 'body' using 'wr' using a custom `whosonfirst/go-whosonfirst/v4/export.Exporter` instance.
+// WriteBytesWithExporter exports 'body' with the custom `export.Exporter` 'ex' and writes the result using 'wr', to the
+// relative path derived from its wof:id (and src:alt_label for alternate geometries). It returns the record's wof:id,
+// or -1 and an error.
 func WriteBytesWithExporter(ctx context.Context, wr go_writer.Writer, ex export.Exporter, body []byte) (int64, error) {
 
 	_, body, err := ex.Export(ctx, body)
@@ -70,16 +75,16 @@ func WriteBytesWithExporter(ctx context.Context, wr go_writer.Writer, ex export.
 
 	if alt.IsAlt(body) {
 
-		alt_label, err := properties.AltLabel(body)
+		alt_label, label_err := properties.AltLabel(body)
 
-		if err != nil {
-			return -1, fmt.Errorf("Failed to derive alt label, %w", err)
+		if label_err != nil {
+			return -1, fmt.Errorf("Failed to derive alt label, %w", label_err)
 		}
 
-		uri_args, err := uri.NewAlternateURIArgsFromAltLabel(alt_label)
+		uri_args, args_err := uri.NewAlternateURIArgsFromAltLabel(alt_label)
 
-		if err != nil {
-			return -1, fmt.Errorf("Failed to derive URI args from label '%s', %w", alt_label, err)
+		if args_err != nil {
+			return -1, fmt.Errorf("Failed to derive URI args from label '%s', %w", alt_label, args_err)
 		}
 
 		rel_path, err = uri.Id2RelPath(id, uri_args)

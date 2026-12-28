@@ -8,24 +8,25 @@ import (
 	"runtime"
 	"slices"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/database/sql"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/database/sql"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
 	_ "github.com/sfomuseum/go-flags/flagset"
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/sql/indexer"
-	"github.com/whosonfirst/go-whosonfirst/v4/database/sql/tables"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/indexer"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
 )
 
+// index_alt_all is the wildcard table name meaning "all tables" for alt-file indexing. It is not currently used by this package.
 const index_alt_all string = "*"
 
+// Run indexes records in to database tables using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
 }
 
-// To do: Add RunWithOptions...
-
+// RunWithFlagSet derives a RunOptions from fs and calls RunWithOptions.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(fs)
@@ -37,6 +38,8 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions opens the database in opts, initializes the requested tables and indexes records
+// from the configured iterator and sources in to them. It returns an error if no tables were selected.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {
@@ -56,7 +59,6 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	if opts.SpelunkerTables {
 		// rtree = true
 		opts.SPRTable = true
-		opts.SpelunkerTable = true
 		opts.GeoJSONTable = true
 		opts.ConcordancesTable = true
 		opts.AncestorsTable = true
@@ -122,12 +124,12 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		GeoJSON:         opts.GeoJSONTable,
 		Properties:      opts.PropertiesTable,
 		SPR:             opts.SPRTable,
-		Spelunker:       opts.SpelunkerTable,
 		Concordances:    opts.ConcordancesTable,
 		Ancestors:       opts.AncestorsTable,
 		Search:          opts.SearchTable,
 		Names:           opts.NamesTable,
 		Supersedes:      opts.SupersedesTable,
+		Geometries:      opts.GeometriesTable,
 		SpatialTables:   opts.SpatialTables,
 		SpelunkerTables: opts.SpelunkerTables,
 		All:             opts.AllTables,

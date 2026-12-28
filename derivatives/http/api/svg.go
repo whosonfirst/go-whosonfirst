@@ -1,29 +1,38 @@
 package api
 
 import (
+	"bytes"
 	"fmt"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/slog"
 	"github.com/tidwall/gjson"
 	"github.com/whosonfirst/go-sanitize"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
-	derivatives_http "github.com/whosonfirst/go-whosonfirst/v4/derivatives/http"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives/svg"
-	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
+	derivatives_http "github.com/whosonfirst/go-whosonfirst/v5/derivatives/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives/svg"
+	wof_http "github.com/whosonfirst/go-whosonfirst/v5/http"
 )
 
+// SVGSize defines a named maximum size for rendered SVG output.
 type SVGSize struct {
-	Label     string
+	// Label is the name of the size, for example "sm".
+	Label string
+	// MaxHeight is the maximum height of the output.
 	MaxHeight int
-	MaxWidth  int
+	// MaxWidth is the maximum width of the output.
+	MaxWidth int
 }
 
+// SVGHandlerOptions defines configuration options for SVGHandler.
 type SVGHandlerOptions struct {
-	Sizes    map[string]SVGSize
+	// Sizes maps the values accepted by the "size" query parameter to output sizes.
+	Sizes map[string]SVGSize
+	// Provider is used to retrieve Who's On First records.
 	Provider derivatives.Provider
 }
 
+// DefaultSVGSizes returns the default sizes: "sm" (300x300), "med" (640x640) and "lg" (1024x1024).
 func DefaultSVGSizes() map[string]SVGSize {
 
 	sm := SVGSize{
@@ -53,6 +62,8 @@ func DefaultSVGSizes() map[string]SVGSize {
 	return sz
 }
 
+// SVGHandler returns an http.Handler that renders the requested record as an SVG image. The optional "size" query
+// parameter (default "lg") selects an entry in Sizes; unknown sizes yield a 400 response.
 func SVGHandler(opts *SVGHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
@@ -95,7 +106,7 @@ func SVGHandler(opts *SVGHandlerOptions) (http.Handler, error) {
 		req_sz, err := sanitize.SanitizeString(query_sz, sn_opts)
 
 		if err != nil {
-			http.Error(rsp, err.Error(), status)
+			http.Error(rsp, err.Error(), http.StatusBadRequest)
 			return
 		}
 
@@ -110,13 +121,12 @@ func SVGHandler(opts *SVGHandlerOptions) (http.Handler, error) {
 			return
 		}
 
-		rsp.Header().Set("Content-Type", "application/json")
-		rsp.Header().Set("Content-Type", "image/svg+xml")
+		var buf bytes.Buffer
 
 		opts := svg.NewDefaultOptions()
 		opts.Height = float64(sz_info.MaxHeight)
 		opts.Width = float64(sz_info.MaxWidth)
-		opts.Writer = rsp
+		opts.Writer = &buf
 
 		// to do: support for custom styles:
 		// https://github.com/whosonfirst/go-whosonfirst-browser/v6issues/19
@@ -150,7 +160,16 @@ func SVGHandler(opts *SVGHandlerOptions) (http.Handler, error) {
 			return attrs, nil
 		}
 
-		svg.FeatureToSVG(f, opts)
+		err = svg.FeatureToSVG(f, opts)
+
+		if err != nil {
+			logger.Error("Failed to render SVG", "error", err)
+			http.Error(rsp, "Internal server error", http.StatusInternalServerError)
+			return
+		}
+
+		rsp.Header().Set("Content-Type", "image/svg+xml")
+		rsp.Write(buf.Bytes())
 	}
 
 	h := http.HandlerFunc(fn)

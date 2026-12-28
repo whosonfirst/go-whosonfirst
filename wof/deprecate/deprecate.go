@@ -1,6 +1,7 @@
 package supersede
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	_ "log/slog"
@@ -8,18 +9,20 @@ import (
 	"time"
 
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	wof_reader "github.com/whosonfirst/go-whosonfirst/v4/reader"
-	wof_writer "github.com/whosonfirst/go-whosonfirst/v4/writer"
+	"github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	wof_reader "github.com/whosonfirst/go-whosonfirst/v5/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	cli_reader "github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
+	cli_writer "github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
+	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/writer"
 	"github.com/whosonfirst/go-writer/v3"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	cli_reader "github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
-	cli_writer "github.com/whosonfirst/go-whosonfirst/v4/wof/writer"
 )
 
+// DeprecateCommand is the wof.Command that deprecates records, optionally marking them as superseded by another record.
 type DeprecateCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by DeprecateCommand.
 	wof.Command
 }
 
@@ -28,12 +31,15 @@ func init() {
 	wof.RegisterCommand(ctx, "deprecate", NewDeprecateCommand)
 }
 
+// NewDeprecateCommand returns a new DeprecateCommand; 'cmd' is ignored.
 func NewDeprecateCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &DeprecateCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and, for each record named by the remaining arguments, sets edtf:deprecated to
+// today's date and mz:is_current to 0. If -superseded-by-id is not -1 it also adds that ID to the record's wof:superseded_by and updates the superseding record's wof:supersedes.
 func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()
@@ -41,18 +47,56 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 
 	fs_uris := fs.Args()
 
+	if reader_uri != "" && writer_uri == "" {
+		return fmt.Errorf("-writer-uri is required if -reader-uri is not-empty")
+	}
+
+	// Writers are shared by URI so that "wof-pr://" opens one pull request containing every record
+	writers := cli_writer.NewWriterSet(access_token_uri, pr_owner, gh_fork)
+
+	var target_r reader.Reader
+	var target_wr writer.Writer
 	var superseded_r reader.Reader
 	var superseded_wr writer.Writer
 
+	if reader_uri != "" {
+
+		r, err := cli_reader.NewExpandedReader(ctx, reader_uri)
+
+		if err != nil {
+			return err
+		}
+
+		target_r = r
+	}
+
+	if writer_uri != "" {
+
+		wr, err := writers.Writer(ctx, writer_uri)
+
+		if err != nil {
+			return err
+		}
+
+		target_wr = wr
+	}
+
 	if superseded_by_id != -1 {
 
-		r, err := reader.NewReader(ctx, superseded_by_reader_uri)
+		r_uri := cmp.Or(superseded_by_reader_uri, reader_uri)
+		wr_uri := cmp.Or(superseded_by_writer_uri, writer_uri)
+
+		if r_uri == "" || wr_uri == "" {
+			return fmt.Errorf("-superseded-by-reader-uri and -superseded-by-writer-uri are required if -superseded-by-id is not -1")
+		}
+
+		r, err := cli_reader.NewExpandedReader(ctx, r_uri)
 
 		if err != nil {
 			return fmt.Errorf("Failed to create new superseded by reader, %w", err)
 		}
 
-		wr, err := writer.NewWriter(ctx, superseded_by_writer_uri)
+		wr, err := writers.Writer(ctx, wr_uri)
 
 		if err != nil {
 			return fmt.Errorf("Failed to create new superseded by writer, %w", err)
@@ -62,12 +106,25 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 		superseded_wr = wr
 	}
 
-	cb := func(ctx context.Context, cb_uri string) error {
+	ex, err := export.NewExporter(ctx, "whosonfirst://")
 
-		body, err := cli_reader.BytesFromURI(ctx, cb_uri)
+	if err != nil {
+		return fmt.Errorf("Failed to create exporter, %w", err)
+	}
 
-		if err != nil {
-			return fmt.Errorf("Failed to open %s for reading, %w", cb_uri, err)
+	// superseding_body is loaded once and then updated in memory. The reader may not see what is written, which would
+	// otherwise lose the wof:supersedes values added for earlier records.
+	var superseding_body []byte
+
+	cb := func(ctx context.Context, cb_uri string, body []byte) error {
+
+		if target_wr != nil {
+
+			err := cli_writer.SetOriginal(ctx, target_wr, body)
+
+			if err != nil {
+				return fmt.Errorf("Failed to prepare writer for %s, %w", cb_uri, err)
+			}
 		}
 
 		id, err := properties.Id(body)
@@ -101,24 +158,40 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 
 		if has_changes {
 
-			err := cli_writer.Write(ctx, cb_uri, new_body)
+			_, new_body, err = export.ExportEdited(ctx, ex, body, new_body)
 
 			if err != nil {
-				return fmt.Errorf("Failed to deprecate record derived from %s, %w", cb_uri, err)
+				return fmt.Errorf("Failed to export %s, %w", cb_uri, err)
 			}
 		}
 
+		// Prepare the superseding record before writing anything so that a failure
+		// does not leave only one of the two records updated.
+
+		var new_superseding_body []byte
+
 		if superseded_by_id != -1 {
 
-			superseding_body, err := wof_reader.LoadBytes(ctx, superseded_r, superseded_by_id)
+			if superseding_body == nil {
 
-			if err != nil {
-				return fmt.Errorf("Failed to load data for superseded by ID %d, %w", superseded_by_id, err)
+				b, err := wof_reader.LoadBytes(ctx, superseded_r, superseded_by_id)
+
+				if err != nil {
+					return fmt.Errorf("Failed to load data for superseded by ID %d, %w", superseded_by_id, err)
+				}
+
+				err = cli_writer.SetOriginal(ctx, superseded_wr, b)
+
+				if err != nil {
+					return fmt.Errorf("Failed to prepare superseding writer for %s, %w", cb_uri, err)
+				}
+
+				superseding_body = b
 			}
 
 			supersedes := properties.Supersedes(superseding_body)
 
-			if slices.Contains(supersedes, id) {
+			if !slices.Contains(supersedes, id) {
 				supersedes = append(supersedes, id)
 			}
 
@@ -126,25 +199,57 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 				"properties.wof:supersedes": supersedes,
 			}
 
-			has_changes, new_body, err := export.AssignPropertiesIfChanged(ctx, superseding_body, updates)
+			superseding_changes, superseding_new, err := export.AssignPropertiesIfChanged(ctx, superseding_body, updates)
 
 			if err != nil {
 				return fmt.Errorf("Failed to assign new properties to new record derived from %s, %w", cb_uri, err)
 			}
 
-			if has_changes {
+			if superseding_changes {
 
-				_, err := wof_writer.WriteBytes(ctx, superseded_wr, new_body)
+				_, new_superseding_body, err = export.ExportEdited(ctx, ex, superseding_body, superseding_new)
 
 				if err != nil {
-					return fmt.Errorf("Failed to update superseding for %s, %w", cb_uri, err)
+					return fmt.Errorf("Failed to export superseding record for %s, %w", cb_uri, err)
 				}
 			}
+		}
 
+		if has_changes {
+
+			var err error
+
+			if target_wr != nil {
+				_, err = wof_writer.WriteBytes(ctx, target_wr, new_body)
+			} else {
+				err = cli_writer.Write(ctx, cb_uri, new_body)
+			}
+
+			if err != nil {
+				return fmt.Errorf("Failed to deprecate record derived from %s, %w", cb_uri, err)
+			}
+		}
+
+		if new_superseding_body != nil {
+
+			_, err := wof_writer.WriteBytes(ctx, superseded_wr, new_superseding_body)
+
+			if err != nil {
+				return fmt.Errorf("Failed to update superseding for %s, %w", cb_uri, err)
+			}
+
+			superseding_body = new_superseding_body
 		}
 
 		return nil
 	}
 
-	return uris.ExpandURIsWithCallback(ctx, cb, fs_uris...)
+	err = uris.ExpandRecordsWithCallback(ctx, target_r, cb, fs_uris...)
+
+	if err != nil {
+		return err
+	}
+
+	// Writers are only closed on success so that a failure does not open a partial pull request
+	return writers.Close(ctx)
 }

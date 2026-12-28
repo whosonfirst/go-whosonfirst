@@ -6,7 +6,7 @@ import (
 
 	"github.com/paulmach/orb"
 	_ "github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 	_ "github.com/whosonfirst/go-writer/v3"
 )
 
@@ -24,6 +24,7 @@ type SpatialAPI interface {
 
 // SpatialIndex defines an interface for performing spatial operations, including adding and removing features, on a collection of Who's On First GeoJSON features.
 type SpatialIndex interface {
+	// SpatialAPI provides the spatial query operations.
 	SpatialAPI
 	// IndexFeature adds a Who's On First GeoJSON feature to the index.
 	IndexFeature(context.Context, []byte) error

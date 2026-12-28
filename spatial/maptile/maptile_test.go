@@ -7,10 +7,26 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/paulmach/orb"
+	"github.com/paulmach/orb/geojson"
 	"github.com/paulmach/orb/maptile"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
 )
+
+func TestClipFeatures(t *testing.T) {
+
+	bounds := orb.Bound{Min: orb.Point{0, 0}, Max: orb.Point{10, 10}}
+
+	outside := geojson.NewFeature(orb.Point{20, 20})
+	inside := geojson.NewFeature(orb.Point{5, 5})
+
+	features := clipFeatures(bounds, []*geojson.Feature{outside, inside})
+
+	if len(features) != 1 || features[0] != inside || features[0].Geometry != (orb.Point{5, 5}) {
+		t.Fatalf("Unexpected features %v", features)
+	}
+}
 
 func TestPointInPolygonCandidateFeaturessFromTile(t *testing.T) {
 

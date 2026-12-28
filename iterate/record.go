@@ -4,9 +4,9 @@ import (
 	"io"
 )
 
-// Record is a struct wrapping the details of records processed by a `whosonfirst/go-whosonfirst-iterate/v3.Iterator` instance.
+// Record is a struct wrapping the details of records processed by an `Iterator` instance.
 type Record struct {
-	// Path is the URI of the record. This will vary from one `whosonfirst/go-whosonfirst-iterate/v3.Iterator`
+	// Path is the URI of the record. This will vary from one `Iterator`
 	// implementation to the next.
 	Path string
 	// Body is an `io.ReadSeekCloser` containing the body of the record.

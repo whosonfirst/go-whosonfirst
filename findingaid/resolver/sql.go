@@ -11,8 +11,9 @@ import (
 
 // SQLiteResolver implements [Resolver] for a SQLite finding aid.
 type SQLiteResolver struct {
+	// Resolver is the embedded interface; it is left nil and its methods are implemented by SQLiteResolver.
 	Resolver
-	// A SQLite `sql.DB` instance containing Who's On First finding aid data.
+	// db is a SQLite `sql.DB` instance containing Who's On First finding aid data.
 	db *sql.DB
 }
 
@@ -23,7 +24,7 @@ func init() {
 }
 
 // NewSQLiteResolver will return a new `Resolver` instance for resolving repository names
-// and IDs stored in a SQLite database.
+// and IDs stored in a SQLite database. 'uri' takes the form of sqlite://?dsn={DSN} (or sqlite3://?dsn={DSN}).
 func NewSQLiteResolver(ctx context.Context, uri string) (Resolver, error) {
 
 	u, err := url.Parse(uri)
@@ -36,7 +37,7 @@ func NewSQLiteResolver(ctx context.Context, uri string) (Resolver, error) {
 
 	dsn := q.Get("dsn")
 
-	db, err := sql.Open("sqlite3", dsn)
+	db, err := sql.Open("sqlite", dsn)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to open database, %w", err)
@@ -72,6 +73,7 @@ func (r *SQLiteResolver) GetRepo(ctx context.Context, id int64) (string, error) 
 	return repo, nil
 }
 
+// Close closes the underlying database connection.
 func (r *SQLiteResolver) Close() error {
 	return r.db.Close()
 }

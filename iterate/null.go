@@ -6,21 +6,16 @@ import (
 )
 
 func init() {
-
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "null", NewNullIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "null", NewNullIterator)
 }
 
 // NullIterator implements the `Iterator` interface for appearing to crawl records but not doing anything.
 type NullIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by NullIterator.
 	Iterator
 }
 
-// NewNullIterator() returns a new `NullIterator` instance configured by 'uri' in the form of:
+// NewNullIterator returns a new `NullIterator` instance configured by 'uri' in the form of:
 //
 //	null://
 func NewNullIterator(ctx context.Context, uri string) (Iterator, error) {
@@ -29,18 +24,18 @@ func NewNullIterator(ctx context.Context, uri string) (Iterator, error) {
 	return it, nil
 }
 
-// Iterate() does nothing.
+// Iterate does nothing and returns a sequence that yields no records.
 func (it *NullIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*Record, error] {
 	return func(yield func(rec *Record, err error) bool) {}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen always returns 0.
 func (it *NullIterator) Seen() int64 {
 	return int64(0)
 }
 
-// IsIterator reports whether the iterator is processing records. For a [NullIterator] it always returns false.
-func (it *NullIterator) IsIterator() bool {
+// IsIterating reports whether the iterator is processing records. For a [NullIterator] it always returns false.
+func (it *NullIterator) IsIterating() bool {
 	return false
 }
 

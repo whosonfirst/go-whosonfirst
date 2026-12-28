@@ -4,27 +4,41 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strconv"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
+// CONCORDANCES_TABLE_NAME is the name of the concordances table.
 const CONCORDANCES_TABLE_NAME string = "concordances"
 
+// ConcordancesTable indexes the `wof:concordances` of Who's On First records.
 type ConcordancesTable struct {
+	// stmts caches prepared statements for the current transaction.
+	stmts stmtCache
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
+	// name is the table name.
 	name string
 }
 
+// ConcordancesRow is a row in the concordances table.
 type ConcordancesRow struct {
-	Id           int64
-	OtherID      string
-	OtherSource  string
+	// Id is the Who's On First ID of the record.
+	Id int64
+	// OtherID is the identifier of the record in the other source.
+	OtherID string
+	// OtherSource is the name of the other source.
+	OtherSource string
+	// LastModified is the Unix timestamp when the record was last modified.
 	LastModified int64
 }
 
+// NewConcordancesTableWithDatabase returns a new concordances table and creates it in db if necessary.
 func NewConcordancesTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	t, err := NewConcordancesTable(ctx)
@@ -42,6 +56,7 @@ func NewConcordancesTableWithDatabase(ctx context.Context, db *sql.DB) (database
 	return t, nil
 }
 
+// NewConcordancesTable returns a new concordances table without touching any database.
 func NewConcordancesTable(ctx context.Context) (database_sql.Table, error) {
 
 	t := ConcordancesTable{
@@ -51,22 +66,27 @@ func NewConcordancesTable(ctx context.Context) (database_sql.Table, error) {
 	return &t, nil
 }
 
+// Name returns the name of the concordances table.
 func (t *ConcordancesTable) Name() string {
 	return t.name
 }
 
+// Schema returns the concordances table schema for the driver of db.
 func (t *ConcordancesTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, CONCORDANCES_TABLE_NAME)
 }
 
+// InitializeTable creates the concordances table in db if it does not already exist.
 func (t *ConcordancesTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *ConcordancesTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature replaces the rows for the record f with one row per entry in its `wof:concordances`. Alt files are ignored.
 func (t *ConcordancesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	if alt.IsAlt(f) {
@@ -90,13 +110,11 @@ func (t *ConcordancesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sq
 		delete_q = fmt.Sprintf(`DELETE FROM %s WHERE id = ?`, t.Name())
 	}
 
-	stmt, err := tx.Prepare(delete_q)
+	stmt, err := t.stmts.prepare(tx, delete_q)
 
 	if err != nil {
 		return database_sql.PrepareStatementError(t, err)
 	}
-
-	defer stmt.Close()
 
 	_, err = stmt.Exec(id)
 
@@ -108,6 +126,11 @@ func (t *ConcordancesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sq
 	lastmod := properties.LastModified(f)
 
 	for other_source, other_id := range concordances {
+
+		// other_id is stored as text. Format numbers so they aren't written as "12345.0" or in scientific notation.
+		if n, ok := other_id.(float64); ok {
+			other_id = strconv.FormatFloat(n, 'f', -1, 64)
+		}
 
 		var insert_q string
 
@@ -124,20 +147,18 @@ func (t *ConcordancesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sq
 
 		default:
 
-			insert_q = fmt.Sprintf(`INSERT OR REPLACE INTO %s (
+			insert_q = fmt.Sprintf(`%s INTO %s (
 				id, other_id, other_source, lastmodified
 			) VALUES (
 			  	 ?, ?, ?, ?
-			)`, t.Name())
+			)`, replaceVerb(db_driver), t.Name())
 		}
 
-		stmt, err := tx.Prepare(insert_q)
+		stmt, err := t.stmts.prepare(tx, insert_q)
 
 		if err != nil {
 			return database_sql.PrepareStatementError(t, err)
 		}
-
-		defer stmt.Close()
 
 		_, err = stmt.Exec(id, other_id, other_source, lastmod)
 

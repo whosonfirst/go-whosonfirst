@@ -1,16 +1,18 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"io/fs"
 	"net/http"
 	"os"
 	"strings"
 	"sync"
 
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/slog"
 )
 
+// ListHandler returns an http.Handler that responds with a JSON array of the paths of the files in 'data_root'
+// (excluding those beginning with "."). The list is computed once, on the first request.
 func ListHandler(data_root *os.Root) http.Handler {
 
 	once := sync.OnceValues(func() ([]string, error) {
@@ -49,8 +51,7 @@ func ListHandler(data_root *os.Root) http.Handler {
 
 		rsp.Header().Set("Content-type", "application/json")
 
-		enc := json.NewEncoder(rsp)
-		err = enc.Encode(paths)
+		err = json.MarshalWrite(rsp, paths, json.Deterministic(true))
 
 		if err != nil {
 			logger.Error("Failed to encode paths", "error", err)

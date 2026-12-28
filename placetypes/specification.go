@@ -3,7 +3,7 @@ package placetypes
 import (
 	"bytes"
 	"embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	_ "log"
@@ -12,13 +12,13 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 
 	"github.com/dominikbraun/graph"
 	"github.com/dominikbraun/graph/draw"
 )
 
 // FS contains the embedded default placetype specification.
+//
 //go:embed placetypes.json
 var FS embed.FS
 
@@ -26,14 +26,16 @@ var FS embed.FS
 
 // WOFPlacetypeSpecification holds placetype definitions and their hierarchical relationships.
 type WOFPlacetypeSpecification struct {
-	catalog                map[string]WOFPlacetype
-	mu                     *sync.RWMutex
-	relationships          *sync.Map
-	indexing_relationships int32
-	indexing_channel       chan bool
+	// catalog maps string-encoded placetype IDs to placetypes.
+	catalog map[string]WOFPlacetype
+	// mu serializes writes to catalog in AppendPlacetype.
+	mu *sync.RWMutex
+	// relationships caches the results of relationship queries.
+	relationships *sync.Map
 }
 
-// DefaultWOFPlacetypeSpecification loads the embedded placetype specification and starts indexing its relationships.
+// DefaultWOFPlacetypeSpecification loads the embedded placetype specification. Relationships are computed, and
+// cached, the first time they are queried.
 func DefaultWOFPlacetypeSpecification() (*WOFPlacetypeSpecification, error) {
 
 	r, err := FS.Open("placetypes.json")
@@ -50,17 +52,15 @@ func DefaultWOFPlacetypeSpecification() (*WOFPlacetypeSpecification, error) {
 		return nil, fmt.Errorf("Failed to load placetypes, %w", err)
 	}
 
-	go spec.indexRelationships()
-
 	return spec, nil
 }
 
+// NewWOFPlacetypeSpecificationWithReader returns a `WOFPlacetypeSpecification` decoded from the JSON in 'r'.
 func NewWOFPlacetypeSpecificationWithReader(r io.Reader) (*WOFPlacetypeSpecification, error) {
 
 	var catalog map[string]WOFPlacetype
 
-	dec := json.NewDecoder(r)
-	err := dec.Decode(&catalog)
+	err := json.UnmarshalRead(r, &catalog)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to decode reader, %w", err)
@@ -70,37 +70,31 @@ func NewWOFPlacetypeSpecificationWithReader(r io.Reader) (*WOFPlacetypeSpecifica
 
 	relationships := new(sync.Map)
 
-	indexing_channel := make(chan bool)
-
-	go func() {
-		indexing_channel <- true
-	}()
-
 	spec := &WOFPlacetypeSpecification{
-		catalog:          catalog,
-		mu:               mu,
-		relationships:    relationships,
-		indexing_channel: indexing_channel,
+		catalog:       catalog,
+		mu:            mu,
+		relationships: relationships,
 	}
 
 	return spec, nil
 }
 
-// NewWOFPlacetypeSpecification returns a `WOFPlacetypeSpecification` derived from 'body'.
+// NewWOFPlacetypeSpecification returns a `WOFPlacetypeSpecification` decoded from the JSON in 'body'.
 func NewWOFPlacetypeSpecification(body []byte) (*WOFPlacetypeSpecification, error) {
 
 	r := bytes.NewReader(body)
 	return NewWOFPlacetypeSpecificationWithReader(r)
 }
 
-// Placetypes returns all the known placetypes which are descendants of "planet" for the 'common', 'optional', 'common_optional', and 'custom' roles.
+// Placetypes returns "planet" followed by all its descendants with the 'common', 'optional', 'common_optional', or 'custom' roles.
 func (spec *WOFPlacetypeSpecification) Placetypes() ([]*WOFPlacetype, error) {
 
 	roles := AllRoles()
 	return spec.PlacetypesForRoles(roles)
 }
 
-// PlacetypesForRoles returns all the known placetypes which are descendants of "planet" whose role match any of those defined in 'roles'.
+// PlacetypesForRoles returns "planet" (regardless of its role) followed by its descendants whose role matches
+// any of those in 'roles'. It returns an error if 'spec' has no "planet" placetype.
 func (spec *WOFPlacetypeSpecification) PlacetypesForRoles(roles []string) ([]*WOFPlacetype, error) {
 
 	/*
@@ -125,7 +119,7 @@ func (spec *WOFPlacetypeSpecification) PlacetypesForRoles(roles []string) ([]*WO
 	return pt_list, nil
 }
 
-// GetPlacetypeByName returns the `WOFPlacetype` instance associated with 'name'.
+// GetPlacetypeByName returns a copy of the `WOFPlacetype` associated with 'name', or an error if there is none.
 func (spec *WOFPlacetypeSpecification) GetPlacetypeByName(name string) (*WOFPlacetype, error) {
 
 	for str_id, pt := range spec.catalog {
@@ -148,7 +142,7 @@ func (spec *WOFPlacetypeSpecification) GetPlacetypeByName(name string) (*WOFPlac
 	return nil, fmt.Errorf("Invalid placetype")
 }
 
-// GetPlacetypeById returns the `WOFPlacetype` instance associated with 'id'.
+// GetPlacetypeById returns a copy of the `WOFPlacetype` associated with 'id', or an error if there is none.
 func (spec *WOFPlacetypeSpecification) GetPlacetypeById(id int64) (*WOFPlacetype, error) {
 
 	for str_id, pt := range spec.catalog {
@@ -170,10 +164,10 @@ func (spec *WOFPlacetypeSpecification) GetPlacetypeById(id int64) (*WOFPlacetype
 	return nil, fmt.Errorf("Invalid placetype")
 }
 
-// AppendPlacetypeSpecification appends the placetypes defined in 'other_spec' to the catalog of available placetypes in 'spec'.
+// AppendPlacetypeSpecification appends the placetypes defined in 'other_spec' to the catalog of available
+// placetypes in 'spec' and then clears cached relationships. It returns an error if any ID or name is already
+// registered; placetypes appended before the error remain in the catalog.
 func (spec *WOFPlacetypeSpecification) AppendPlacetypeSpecification(other_spec *WOFPlacetypeSpecification) error {
-
-	spec.ensureIndexingRelationshipsComplete()
 
 	for _, pt := range other_spec.Catalog() {
 
@@ -184,16 +178,14 @@ func (spec *WOFPlacetypeSpecification) AppendPlacetypeSpecification(other_spec *
 		}
 	}
 
-	// Note the way we are not doing this in a Go routine; we want to block
-	// until things the relationships between the two specifications have been
-	// updated.
-
-	spec.indexRelationships()
+	// Cached relationships no longer account for the new placetypes
+	spec.relationships.Clear()
 
 	return nil
 }
 
-// AppendPlacetype appends 'pt' to the catalog of available placetypes.
+// AppendPlacetype appends 'pt' to the catalog of available placetypes. It returns an error if the ID or name
+// of 'pt' is already registered. Cached relationships are not cleared.
 func (spec *WOFPlacetypeSpecification) AppendPlacetype(pt WOFPlacetype) error {
 
 	spec.mu.Lock()
@@ -279,13 +271,10 @@ func (spec *WOFPlacetypeSpecification) IsAncestor(a *WOFPlacetype, b *WOFPlacety
 	str_roles := strings.Join(roles, "-")
 	key := fmt.Sprintf("%d_%d_%s_is_ancestor", a.Id, b.Id, str_roles)
 
-	if !spec.isIndexingRelationships() {
+	v, ok := spec.relationships.Load(key)
 
-		v, ok := spec.relationships.Load(key)
-
-		if ok {
-			return v.(bool)
-		}
+	if ok {
+		return v.(bool)
 	}
 
 	is_ancestor := false
@@ -304,8 +293,6 @@ func (spec *WOFPlacetypeSpecification) IsAncestor(a *WOFPlacetype, b *WOFPlacety
 
 // IsDescendant reports whether b is a descendant of a.
 func (spec *WOFPlacetypeSpecification) IsDescendant(a *WOFPlacetype, b *WOFPlacetype) bool {
-
-	spec.ensureIndexingRelationshipsComplete()
 
 	roles := AllRoles()
 
@@ -332,10 +319,9 @@ func (spec *WOFPlacetypeSpecification) IsDescendant(a *WOFPlacetype, b *WOFPlace
 	return is_descendant
 }
 
-// Children returns the immediate child placetype of 'pt'.
+// Children returns the immediate child placetypes of 'pt', of any role. Children which are also descended
+// from one of their siblings are ordered after those that are not, and are otherwise ordered by name.
 func (spec *WOFPlacetypeSpecification) Children(pt *WOFPlacetype) []*WOFPlacetype {
-
-	spec.ensureIndexingRelationshipsComplete()
 
 	key := fmt.Sprintf("%d_children", pt.Id)
 
@@ -358,6 +344,11 @@ func (spec *WOFPlacetypeSpecification) Children(pt *WOFPlacetype) []*WOFPlacetyp
 		}
 	}
 
+	// The catalog is a map so sort the children to give them a stable order, which sortChildren preserves
+	slices.SortFunc(children, func(a *WOFPlacetype, b *WOFPlacetype) int {
+		return strings.Compare(a.Name, b.Name)
+	})
+
 	sorted := sortChildren(pt, children)
 
 	spec.relationships.Store(key, sorted)
@@ -369,10 +360,9 @@ func (spec *WOFPlacetypeSpecification) Ancestors(pt *WOFPlacetype) []*WOFPlacety
 	return spec.AncestorsForRoles(pt, []string{COMMON_ROLE})
 }
 
-// AncestorsForRoles returns the ancestors matching any role in 'roles' for 'pt'.
+// AncestorsForRoles returns the ancestors matching any role in 'roles' for 'pt', including those only
+// reachable through a parent whose role is not in 'roles'.
 func (spec *WOFPlacetypeSpecification) AncestorsForRoles(pt *WOFPlacetype, roles []string) []*WOFPlacetype {
-
-	spec.ensureIndexingRelationshipsComplete()
 
 	str_roles := strings.Join(roles, "-")
 	key := fmt.Sprintf("%d_ancestors_%s", pt.Id, str_roles)
@@ -383,11 +373,54 @@ func (spec *WOFPlacetypeSpecification) AncestorsForRoles(pt *WOFPlacetype, roles
 		return v.([]*WOFPlacetype)
 	}
 
-	ancestors := make([]*WOFPlacetype, 0)
-	ancestors = spec.fetchAncestors(pt, roles, ancestors)
+	// Walk the whole tree before filtering by role so that nothing is pruned along the way
+	ancestors := spec.fetchAncestors(pt, make([]*WOFPlacetype, 0))
+
+	ancestors = slices.DeleteFunc(ancestors, func(p *WOFPlacetype) bool {
+		return !slices.Contains(roles, p.Role)
+	})
 
 	spec.relationships.Store(key, ancestors)
 	return ancestors
+}
+
+// Parents returns the direct parents of 'pt' of role "common", in the specification's order of preference.
+func (spec *WOFPlacetypeSpecification) Parents(pt *WOFPlacetype) []*WOFPlacetype {
+	return spec.ParentsForRoles(pt, []string{COMMON_ROLE})
+}
+
+// ParentsForRoles returns the direct parents of 'pt' (one step up, not the full ancestry) matching any role in 'roles'.
+// Order follows the `Parent` property of 'pt', which is a preference order (for example a neighbourhood's
+// parents are macrohood, borough, locality). Parent IDs that are not in the specification are skipped.
+func (spec *WOFPlacetypeSpecification) ParentsForRoles(pt *WOFPlacetype, roles []string) []*WOFPlacetype {
+
+	key := fmt.Sprintf("%d_parents_%s", pt.Id, strings.Join(roles, "-"))
+
+	v, ok := spec.relationships.Load(key)
+
+	if ok {
+		return v.([]*WOFPlacetype)
+	}
+
+	parents := make([]*WOFPlacetype, 0)
+
+	for _, id := range pt.Parent {
+
+		parent, err := spec.GetPlacetypeById(id)
+
+		if err != nil || parent == nil {
+			continue
+		}
+
+		if !slices.Contains(roles, parent.Role) {
+			continue
+		}
+
+		parents = append(parents, parent)
+	}
+
+	spec.relationships.Store(key, parents)
+	return parents
 }
 
 // Descendants returns the descendants of role "common" for 'pt'.
@@ -395,10 +428,9 @@ func (spec *WOFPlacetypeSpecification) Descendants(pt *WOFPlacetype) []*WOFPlace
 	return spec.DescendantsForRoles(pt, []string{COMMON_ROLE})
 }
 
-// DescendantsForRoles returns the descendants matching any role in 'roles' for 'pt'.
+// DescendantsForRoles returns the descendants matching any role in 'roles' for 'pt', including those only
+// reachable through a placetype whose role is not in 'roles'.
 func (spec *WOFPlacetypeSpecification) DescendantsForRoles(pt *WOFPlacetype, roles []string) []*WOFPlacetype {
-
-	spec.ensureIndexingRelationshipsComplete()
 
 	str_roles := strings.Join(roles, "-")
 	key := fmt.Sprintf("%d_descendants_%s", pt.Id, str_roles)
@@ -409,8 +441,12 @@ func (spec *WOFPlacetypeSpecification) DescendantsForRoles(pt *WOFPlacetype, rol
 		return v.([]*WOFPlacetype)
 	}
 
-	descendants := make([]*WOFPlacetype, 0)
-	descendants = spec.fetchDescendants(pt, roles, descendants)
+	// Walk the whole tree before filtering by role so that nothing is pruned along the way
+	descendants := spec.fetchDescendants(pt, make([]*WOFPlacetype, 0))
+
+	descendants = slices.DeleteFunc(descendants, func(p *WOFPlacetype) bool {
+		return !slices.Contains(roles, p.Role)
+	})
 
 	spec.relationships.Store(key, descendants)
 	return descendants
@@ -543,36 +579,43 @@ func (spec *WOFPlacetypeSpecification) GraphPlacetypes() (graph.Graph[string, *W
 	return gr, nil
 }
 
-func (spec *WOFPlacetypeSpecification) fetchDescendants(pt *WOFPlacetype, roles []string, descendants []*WOFPlacetype) []*WOFPlacetype {
+// fetchDescendants appends to 'descendants' the descendants of 'pt', of any role, skipping duplicates, and
+// returns the result. It descends two levels at a time.
+func (spec *WOFPlacetypeSpecification) fetchDescendants(pt *WOFPlacetype, descendants []*WOFPlacetype) []*WOFPlacetype {
 
 	grandkids := make([]*WOFPlacetype, 0)
 
 	for _, kid := range spec.Children(pt) {
 
-		descendants = spec.appendPlacetype(kid, roles, descendants)
+		descendants = spec.appendPlacetype(kid, descendants)
 
 		for _, grandkid := range spec.Children(kid) {
-			grandkids = spec.appendPlacetype(grandkid, roles, grandkids)
+			grandkids = spec.appendPlacetype(grandkid, grandkids)
 		}
 	}
 
+	// Add all the grandchildren before descending into any of them, otherwise one of them may
+	// end up listed after the entire subtree of its siblings
 	for _, k := range grandkids {
-		descendants = spec.appendPlacetype(k, roles, descendants)
-		descendants = spec.fetchDescendants(k, roles, descendants)
+		descendants = spec.appendPlacetype(k, descendants)
+	}
+
+	for _, k := range grandkids {
+		descendants = spec.fetchDescendants(k, descendants)
 	}
 
 	return descendants
 }
 
-func (spec *WOFPlacetypeSpecification) fetchAncestors(pt *WOFPlacetype, roles []string, ancestors []*WOFPlacetype) []*WOFPlacetype {
+// fetchAncestors recursively adds to 'ancestors' the ancestors of 'pt', of any role, skipping duplicates, and
+// returns the result.
+func (spec *WOFPlacetypeSpecification) fetchAncestors(pt *WOFPlacetype, ancestors []*WOFPlacetype) []*WOFPlacetype {
 
 	for _, id := range pt.Parent {
 
-		parent, _ := spec.GetPlacetypeById(id)
+		parent, err := spec.GetPlacetypeById(id)
 
-		role_ok := slices.Contains(roles, parent.Role)
-
-		if !role_ok {
+		if err != nil {
 			continue
 		}
 
@@ -627,38 +670,27 @@ func (spec *WOFPlacetypeSpecification) fetchAncestors(pt *WOFPlacetype, roles []
 			}
 		}
 
-		ancestors = spec.fetchAncestors(parent, roles, ancestors)
+		ancestors = spec.fetchAncestors(parent, ancestors)
 	}
 
 	return ancestors
 }
 
-func (spec *WOFPlacetypeSpecification) appendPlacetype(pt *WOFPlacetype, roles []string, others []*WOFPlacetype) []*WOFPlacetype {
-
-	do_append := true
+// appendPlacetype appends 'pt' to 'others' if no element of 'others' has the same ID.
+func (spec *WOFPlacetypeSpecification) appendPlacetype(pt *WOFPlacetype, others []*WOFPlacetype) []*WOFPlacetype {
 
 	for _, o := range others {
 
 		if pt.Id == o.Id {
-			do_append = false
-			break
+			return others
 		}
 	}
 
-	if !do_append {
-		return others
-	}
-
-	has_role := slices.Contains(roles, pt.Role)
-
-	if !has_role {
-		return others
-	}
-
-	others = append(others, pt)
-	return others
+	return append(others, pt)
 }
 
+// sortChildren orders 'all' so that placetypes with no parent in 'all' come first, followed by the remainder
+// sorted the same way. The 'pt' argument is not used other than being passed to recursive calls.
 func sortChildren(pt *WOFPlacetype, all []*WOFPlacetype) []*WOFPlacetype {
 
 	kids := make([]*WOFPlacetype, 0)
@@ -699,59 +731,4 @@ func sortChildren(pt *WOFPlacetype, all []*WOFPlacetype) []*WOFPlacetype {
 	}
 
 	return kids
-}
-
-func (spec *WOFPlacetypeSpecification) ensureIndexingRelationshipsComplete() {
-
-	if !spec.isIndexingRelationships() {
-		return
-	}
-
-	<-spec.indexing_channel
-
-	go func() {
-		spec.indexing_channel <- true
-	}()
-}
-
-func (spec *WOFPlacetypeSpecification) isIndexingRelationships() bool {
-
-	if atomic.LoadInt32(&spec.indexing_relationships) > 0 {
-		return true
-	}
-
-	return false
-}
-
-func (spec *WOFPlacetypeSpecification) indexRelationships() {
-
-	<-spec.indexing_channel
-
-	atomic.AddInt32(&spec.indexing_relationships, 1)
-
-	defer func() {
-
-		atomic.AddInt32(&spec.indexing_relationships, -1)
-
-		go func() {
-			spec.indexing_channel <- true
-		}()
-	}()
-
-	spec.relationships = new(sync.Map)
-
-	roles := AllRoles()
-	count_roles := len(roles)
-
-	for i := range count_roles {
-
-		pt_roles := roles[0:i]
-
-		for _, pt := range spec.catalog {
-			go spec.Children(&pt)
-			go spec.DescendantsForRoles(&pt, pt_roles)
-			go spec.AncestorsForRoles(&pt, pt_roles)
-		}
-	}
-
 }

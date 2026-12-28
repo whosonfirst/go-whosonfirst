@@ -6,6 +6,7 @@ import (
 
 // PropertyNotFoundErr identifies a property that is absent from a feature.
 type PropertyNotFoundErr struct {
+	// property is the name of the missing property.
 	property string
 }
 

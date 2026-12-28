@@ -1,11 +1,10 @@
 # wasm
 
-The `wof-edit.wasm` binary is built using the `wasmjs` Makefile target.
+To rebuild the `wof_edit.wasm` binary run the following from the root of this repository:
 
 ```
-$> make wasmjs
-GOOS=js GOARCH=wasm \
-		go build -mod readonly -ldflags="-s -w" -tags wasmjs \
-		-o edit/static/wasm/wof_edit.wasm \
-		cmd/wof-edit-wasm/main.go
+$> GOOS=js GOARCH=wasm \
+	go build -mod vendor -ldflags="-s -w" -tags wasmjs \
+	-o wof/edit/static/wasm/wof_edit.wasm \
+	cmd/wof-edit-wasm/main.go
 ```

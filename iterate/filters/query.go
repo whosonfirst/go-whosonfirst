@@ -11,6 +11,7 @@ import (
 
 // QueryFilters implements the `Filters` interface for filtering documents using `aaronland/go-json-query` query strings.
 type QueryFilters struct {
+	// Filters is the embedded interface; it is left nil and its methods are implemented by QueryFilters.
 	Filters
 	// Include is a `aaronland/go-json-query.QuerySet` instance containing rules that must match for a document to be considered for further processing.
 	Include *query.QuerySet
@@ -49,37 +50,15 @@ func NewQueryFiltersFromURI(ctx context.Context, uri string) (Filters, error) {
 //   - `?exclude=` Zero or more `aaronland/go-json-query`	query strings containing rules that if matched will prevent a document from being considered for further processing.
 //   - `?include_mode=` A valid `aaronland/go-json-query` query mode string for testing inclusion rules.
 //   - `?exclude_mode=` A valid `aaronland/go-json-query` query mode string for testing exclusion rules.
+//
+// Both modes default to "ALL", which is also used if the value is not recognized. It returns an error if a
+// query string can not be parsed. Values in 'q' are expected to have already been URL-decoded.
 func NewQueryFiltersFromQuery(ctx context.Context, q url.Values) (Filters, error) {
 
 	f := &QueryFilters{}
 
-	q_includes := q["include"]
-	q_excludes := q["exclude"]
-
-	includes := make([]string, len(q_includes))
-	excludes := make([]string, len(q_excludes))
-
-	for idx, q_enc := range q_includes {
-
-		q, err := url.QueryUnescape(q_enc)
-
-		if err != nil {
-			return nil, fmt.Errorf("Failed to unescape '%s' include parameter, %w", q_enc, err)
-		}
-
-		includes[idx] = q
-	}
-
-	for idx, q_enc := range q_excludes {
-
-		q, err := url.QueryUnescape(q_enc)
-
-		if err != nil {
-			return nil, fmt.Errorf("Failed to unescape '%s' exclude parameter, %w", q_enc, err)
-		}
-
-		excludes[idx] = q
-	}
+	includes := q["include"]
+	excludes := q["exclude"]
 
 	if len(includes) > 0 {
 
@@ -108,7 +87,7 @@ func NewQueryFiltersFromQuery(ctx context.Context, q url.Values) (Filters, error
 	return f, nil
 }
 
-// querySetFromStrings() will return a `query.QuerySet` instance derive from 'mode' and 'flags'.
+// querySetFromStrings() will return a `query.QuerySet` instance derived from 'mode' and 'flags'.
 func querySetFromStrings(ctx context.Context, mode string, flags ...string) (*query.QuerySet, error) {
 
 	var query_flags query.QueryFlags

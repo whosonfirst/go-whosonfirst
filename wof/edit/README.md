@@ -12,7 +12,11 @@ Usage:
   -ensure-relative-path
     	Boolean flag signaling that each URI should be expanded to its fully-quality WOF-style relative path. This flag is only processed if the -reader-uri flag is not-empty.
   -gh-access-token-uri string
-    	A valid GitHub API access token. This is only necessary if -writer-uri is "wof-pr://".
+    	A gocloud.dev/runtimevar URI (or the path to a file) containing a GitHub API access token. Required if a writer URI is "wof-pr://".
+  -gh-fork
+    	Create any fork needed by "wof-pr://" without asking. Otherwise you are asked first.
+  -gh-pr-owner string
+    	A GitHub organization whose fork "wof-pr://" pull requests are made from. If empty, branches are created in the target repository, or in your own fork if you don't have push access.
   -map-provider string
     	Valid options are: leaflet, protomaps (default "leaflet")
   -map-tile-uri string
@@ -75,7 +79,7 @@ Or by manually editing a record's geometry in the "data" view:
 
 When manually editing geometries their coordinate values will be updated in the graphical interface when the record in question is saved or validated, but not formatted. The application does _NOT_ provide any facilities for automatically updating parent or hierarchy information because it still lacks built-in point-in-polygon functionality. Support for that functionality is on the list but I haven't quite figured out how best to implement it yet.
 
-_As of this writing map tiles default to [OpenStreetMap](https://openstreetmap.org) which has a maximum zoom level of 18. The map itself has a maximum zoom level of 22 to account for detailed geometries but this, in turn, means that map tiles are not visible between zoom levels 19-22. Once support for the use of [Protomaps](https://protomaps.com) map tiles is enable this problem should go away._
+_As of this writing map tiles default to [OpenStreetMap](https://openstreetmap.org) which has a maximum zoom level of 18. The map itself has a maximum zoom level of 22 to account for detailed geometries but this, in turn, means that map tiles are not visible between zoom levels 19-22. Using [Protomaps](#protomaps-tiles) map tiles avoids this._
 
 #### Reading and writing from alternates source and targets
 
@@ -89,7 +93,8 @@ The `-reader-uri` and `-writer-uri` flags define URIs for instantiating instance
 $> ./bin/wof edit \
 	-reader-uri https://data.whosonfirst.org \
 	-writer-uri stdout:// \
-	102/527/513/102527513.geojson
+	-ensure-relative-path \
+	102527513
 ```
 
 Or to read a WOF from a specific GitHub repository (and write changes to STDOUT):
@@ -129,7 +134,7 @@ Support for the following reader and writer implementations is enabled by defaul
 
 #### Reading and writing from Who's On First (.org) specific source and targets
 
-The `wof-cli edit` command ships with two "shortcut" reader and writer URIs, one for reading the most recent data for WOF records directly from the GitHub repository they are stored in and one for writing changes to a record as pull request again the GitHub repository they are stored in.
+The `wof edit` command ships with two "shortcut" reader and writer URIs, one for reading the most recent data for WOF records directly from the GitHub repository they are stored in and one for writing changes to a record as pull request again the GitHub repository they are stored in.
 
 ##### wof-findingaid://
 
@@ -147,7 +152,7 @@ _Remember that when you specify a custom `-reader-uri` flag you must also specif
 
 ##### wof-pr://
 
-The `wof-pr://` writer URI is also just syntactic sugar to automatically assign a `githubapi-pr://` writer-uri (and ensure-relative-path) flag. Under the hood this is using [whosonfirst/go-writer-github](https://github.com/whosonfirst/go-writer-github?tab=readme-ov-file#githubapi-pr) package to build and submit a PR when a WOF document is saved.
+The `wof-pr://` writer URI submits each saved record as a pull request against the repository named in its `wof:repo` property, using that repository's default branch. See [Editing records](../../docs/cookbook/cli/edit-properties.md#pull-requests) for details of tokens, push access and forks.
 
 ```
 $> ./bin/wof edit \
@@ -158,9 +163,9 @@ $> ./bin/wof edit \
 	102527513
 ```
 
-By default the `githubapi-pr://` writer URI requires a lot of configuration options. Most of these are handled automatically by the `wof-cli edit` tool but you still need to specify a valid GitHub API token for submitting the PR.
+Access tokens are defined as [gocloud.dev/runtimevar](https://gocloud.dev/howto/runtimevar/) URIs (in order that the tokens themselves don't need to be exposed on the command line or in process lists). The `wof edit` tool uses the [aaronland/gocloud/runtimevar](https://github.com/aaronland/gocloud/tree/main/runtimevar) package to derive string values from `runtimevar` URIs. Please consult the documentation for those packages for details.
 
-These access tokens are expected to be defined as valid [gocloud.dev/runtimevar](https://gocloud.dev/howto/runtimevar/) URIs (in order that the tokens themselves don't need to be exposed on the command line or in process lists). The `wof-cli edit` tool uses the [aaronland/gocloud/runtimevar](https://github.com/aaronland/gocloud/tree/main/runtimevar) package to derive string values from `runtimevar` URIs. Please consult the documentation for those packages for details.
+If you do not have push access to the repository the pull request is submitted from your own fork. If you don't have one yet you are asked, in the terminal where `wof edit` is running, before it is created; add `-gh-fork` to create it without being asked. To submit pull requests from an organization's fork add `-gh-pr-owner {ORGANIZATION}`.
 
 #### Base map tiles
 
@@ -249,7 +254,7 @@ The goal is to define modular components which can be used in a mix-and-match st
 
 The source code for the web application, including the WASM binary, can be viewed in the [edit/static](static) folder.
 
-The source code for building the WASM binary can be viewed in the [cmd/wof-edit-wasm](../cmd/wof-edit-wasm) folder.
+The source code for building the WASM binary can be viewed in the [cmd/wof-edit-wasm](../../cmd/wof-edit-wasm) folder.
 
 The source code for the API methods can be viewed in the [edit/http](http) folder.
 
@@ -273,23 +278,14 @@ If you are writing a custom implementation you should take care to both validate
 
 ### WASM
 
-The `wof edit` tool is bundled with a pre-built WASM binary for performing edit-related functions. If you need or want to rebuild the binary the easiest way to do that is to run the `wasmjs` Makefile target from the root of the `wof-cli` project. For example:
-
-```
-$> make wasmjs
-GOOS=js GOARCH=wasm \
-		go build -mod vendor -ldflags="-s -w" -tags wasmjs \
-		-o edit/static/wasm/wof_edit.wasm \
-		cmd/wof-edit-wasm/main.go
-```
+The `wof edit` tool is bundled with a pre-built WASM binary for performing edit-related functions. If you need or want to rebuild the binary see [static/wasm](static/wasm).
 
 ## Dates
 
 Who's On First uses the Library of Congress' [Extended Date/Time Format](https://www.loc.gov/standards/datetime/) syntax for encoding dates. The syntax for unknown or "open" dates was changes in 2019 after initial values had been assigned to many WOF records.
 
-The `wof-cli edit` tool will, when possible, update those values when a record is loaded. Those values will not be persisted unless and until that record is explictly saved.
+The `wof edit` tool will, when possible, update those values when a record is loaded. Those values will not be persisted unless and until that record is explictly saved.
 
 ## See also
 
 * https://github.com/iandees/wof-editor
-* https://github.com/yairEO/tagify

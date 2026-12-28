@@ -1,6 +1,7 @@
 package image
 
 import (
+	"fmt"
 	"image"
 	"image/png"
 	"io"
@@ -9,16 +10,25 @@ import (
 
 	"github.com/srwiley/oksvg"
 	"github.com/srwiley/rasterx"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives/svg"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives/svg"
 )
 
+// maxImageDimension is the largest width or height, in pixels, that FeatureToImage will rasterize.
+const maxImageDimension = 16384
+
+// Options defines options for rendering a feature as an image.
 type Options struct {
-	Width         int
-	Height        int
-	Writer        io.Writer
+	// Width is the maximum width of the rendered image in pixels.
+	Width int
+	// Height is the maximum height of the rendered image in pixels.
+	Height int
+	// Writer receives the encoded PNG output.
+	Writer io.Writer
+	// StyleFunction returns the SVG style properties for a feature.
 	StyleFunction svg.StyleFunction
 }
 
+// NewDefaultOptions returns Options for a 1024x1024 image written to os.Stdout using the default (empty) style function.
 func NewDefaultOptions() *Options {
 
 	f := svg.NewDefaultStyleFunction()
@@ -33,6 +43,7 @@ func NewDefaultOptions() *Options {
 	return &opts
 }
 
+// FeatureToPNG renders the Who's On First feature 'f' as a PNG image and writes it to opts.Writer.
 func FeatureToPNG(f []byte, opts *Options) error {
 
 	img, err := FeatureToImage(f, opts)
@@ -50,6 +61,8 @@ func FeatureToPNG(f []byte, opts *Options) error {
 	return nil
 }
 
+// FeatureToImage renders the Who's On First feature 'f' as an image by writing it to a temporary SVG file and rasterizing
+// that file. The image dimensions come from the SVG view box, which is scaled to the feature's aspect ratio.
 func FeatureToImage(f []byte, opts *Options) (image.Image, error) {
 
 	tmpfile, err := os.CreateTemp("", "svg")
@@ -78,6 +91,13 @@ func FeatureToImage(f []byte, opts *Options) (image.Image, error) {
 	err = svg.FeatureToSVG(f, svg_opts)
 
 	if err != nil {
+		tmpfile.Close()
+		return nil, err
+	}
+
+	err = tmpfile.Close()
+
+	if err != nil {
 		return nil, err
 	}
 
@@ -88,6 +108,11 @@ func FeatureToImage(f []byte, opts *Options) (image.Image, error) {
 	}
 
 	w, h := int(icon.ViewBox.W), int(icon.ViewBox.H)
+
+	if w <= 0 || h <= 0 || w > maxImageDimension || h > maxImageDimension {
+		return nil, fmt.Errorf("Invalid image dimensions: %dx%d", w, h)
+	}
+
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 
 	scanner := rasterx.NewScannerGV(w, h, img, img.Bounds())

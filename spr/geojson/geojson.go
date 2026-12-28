@@ -14,23 +14,35 @@ import (
 
 	orb_geojson "github.com/paulmach/orb/geojson"
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 	"github.com/whosonfirst/go-writer/v3"
 )
 
+// AsFeatureCollectionOptions defines options for writing results as a GeoJSON FeatureCollection.
+// Reader is used to read each record, Writer receives the FeatureCollection and the path resolvers
+// determine which record paths to read.
 type AsFeatureCollectionOptions struct {
-	Reader           reader.Reader
-	Writer           io.Writer
-	SPRPathResolver  SPRPathResolver
+	// Reader is used to read each record.
+	Reader reader.Reader
+	// Writer is where the FeatureCollection is written.
+	Writer io.Writer
+	// SPRPathResolver derives the path to read for a result. If nil, the result's Path method is used.
+	SPRPathResolver SPRPathResolver
+	// JSONPathResolver derives the paths to read from a JSON document. It is required by AsFeatureCollectionWithJSON.
 	JSONPathResolver JSONPathResolver
 }
 
+// ToFeatureCollectionOptions defines options for deriving an in-memory GeoJSON FeatureCollection.
 type ToFeatureCollectionOptions struct {
-	SPRPathResolver  SPRPathResolver
+	// SPRPathResolver derives the path to read for a result. If nil, the result's Path method is used.
+	SPRPathResolver SPRPathResolver
+	// JSONPathResolver derives the paths to read from a JSON document. It is required by ToFeatureCollectionWithJSON.
 	JSONPathResolver JSONPathResolver
-	Reader           reader.Reader
+	// Reader is used to read each record.
+	Reader reader.Reader
 }
 
+// ToFeatureCollection reads the records for each result in 'rsp' (see AsFeatureCollection) and returns them as an in-memory FeatureCollection.
 func ToFeatureCollection(ctx context.Context, rsp spr.StandardPlacesResults, opts *ToFeatureCollectionOptions) (*orb_geojson.FeatureCollection, error) {
 
 	var buf bytes.Buffer
@@ -54,6 +66,7 @@ func ToFeatureCollection(ctx context.Context, rsp spr.StandardPlacesResults, opt
 	return orb_geojson.UnmarshalFeatureCollection(buf.Bytes())
 }
 
+// ToFeatureCollectionWithJSON reads the records at the paths derived from 'body' (see AsFeatureCollectionWithJSON) and returns them as an in-memory FeatureCollection.
 func ToFeatureCollectionWithJSON(ctx context.Context, body []byte, opts *ToFeatureCollectionOptions) (*orb_geojson.FeatureCollection, error) {
 
 	var buf bytes.Buffer
@@ -77,6 +90,9 @@ func ToFeatureCollectionWithJSON(ctx context.Context, body []byte, opts *ToFeatu
 	return orb_geojson.UnmarshalFeatureCollection(buf.Bytes())
 }
 
+// AsFeatureCollection reads the record for each result in 'rsp' using opts.Reader, at the path from opts.SPRPathResolver
+// (or the result's Path if unset), and writes them as a FeatureCollection to opts.Writer. It returns an error if a path
+// can not be determined or a record can not be read or written.
 func AsFeatureCollection(ctx context.Context, rsp spr.StandardPlacesResults, opts *AsFeatureCollectionOptions) error {
 
 	r := opts.Reader
@@ -135,6 +151,9 @@ func AsFeatureCollection(ctx context.Context, rsp spr.StandardPlacesResults, opt
 	return nil
 }
 
+// AsFeatureCollectionWithJSON reads the records at the paths returned by opts.JSONPathResolver for 'body' and writes them
+// as a FeatureCollection to opts.Writer. It returns an error if the resolver is nil or fails or a record can not be read
+// or written.
 func AsFeatureCollectionWithJSON(ctx context.Context, body []byte, opts *AsFeatureCollectionOptions) error {
 
 	r := opts.Reader
@@ -152,13 +171,13 @@ func AsFeatureCollectionWithJSON(ctx context.Context, body []byte, opts *AsFeatu
 	ctx, err = writer.SetIOWriterWithContext(ctx, opts.Writer)
 
 	if err != nil {
-		return nil
+		return err
 	}
 
-	wr, err := writer.NewWriter(ctx, "featurecollection://?writer=io")
+	wr, err := writer.NewWriter(ctx, "featurecollection://?writer=io://")
 
 	if err != nil {
-		return nil
+		return err
 	}
 
 	defer wr.Close(ctx)

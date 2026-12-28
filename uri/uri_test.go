@@ -1,7 +1,7 @@
 package uri
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	_ "fmt"
 	"testing"
 )
@@ -112,12 +112,30 @@ func TestURIArgsJSON(t *testing.T) {
 		t.Fatalf("Unexpected alternate geometry extras")
 	}
 
-	enc_args2, err := json.Marshal(uri_args)
+	enc_args2, err := json.Marshal(uri_args, json.Deterministic(true))
 
 	if string(enc_args2) != enc_args {
 		t.Fatalf("Unexpected alternate geometry marshaling")
 	}
 
+}
+
+func TestId2FnameAltPathSeparators(t *testing.T) {
+
+	for _, label := range []string{"a-../../../etc", `a-..\..\etc`, "a-b\x00"} {
+
+		uri_args, err := NewAlternateURIArgsFromAltLabel(label)
+
+		if err != nil {
+			t.Fatalf("Failed to derive URI args from '%s', %v", label, err)
+		}
+
+		_, err = Id2RelPath(1527911959, uri_args)
+
+		if err == nil {
+			t.Errorf("Expected an error for alt label %q", label)
+		}
+	}
 }
 
 func TestNewAlternateURIArgsFromAltLabel(t *testing.T) {

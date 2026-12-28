@@ -7,23 +7,35 @@ import (
 
 	"github.com/sfomuseum/go-flags/flagset"
 	"github.com/whosonfirst/go-reader/v2"
-	iter_flags "github.com/whosonfirst/go-whosonfirst/v4/iterate/flags"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/database"
+	iter_flags "github.com/whosonfirst/go-whosonfirst/v5/iterate/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 )
 
+// host is the value of the -host flag.
 var host string
+
+// port is the value of the -port flag.
 var port int
 
+// spatial_database_uri is the value of the -spatial-database-uri flag.
 var spatial_database_uri string
+
+// properties_reader_uri is the value of the -properties-reader-uri flag.
 var properties_reader_uri string
 
+// is_wof is the value behind RunOptions.IsWhosOnFirst. DefaultFlagSet registers it as the -is-wof flag.
 var is_wof bool
 
+// enable_custom_placetypes is the value of the -enable-custom-placetypes flag.
 var enable_custom_placetypes bool
+
+// custom_placetypes is the value of the -custom-placetypes flag.
 var custom_placetypes string
 
+// iterator_uris holds the values of the -iterator-uri flag.
 var iterator_uris iter_flags.MultiCSVIteratorURIFlag
 
+// DefaultFlagSet returns a new flag set defining the flags used by the gRPC spatial server. The returned error is always nil.
 func DefaultFlagSet() (*flag.FlagSet, error) {
 
 	fs := flagset.NewFlagSet("server")
@@ -32,7 +44,7 @@ func DefaultFlagSet() (*flag.FlagSet, error) {
 	fs.IntVar(&port, "port", 8082, "The port to listen for requests on")
 
 	available_databases := database.Schemes()
-	desc_databases := fmt.Sprintf("A valid whosonfirst/go-whosonfirst/v4/spatial/data.SpatialDatabase URI. options are: %s", available_databases)
+	desc_databases := fmt.Sprintf("A valid whosonfirst/go-whosonfirst/v5/spatial/data.SpatialDatabase URI. options are: %s", available_databases)
 
 	fs.StringVar(&spatial_database_uri, "spatial-database-uri", "rtree://", desc_databases)
 

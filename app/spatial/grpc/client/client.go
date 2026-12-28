@@ -9,13 +9,14 @@ import (
 	"os"
 
 	"github.com/paulmach/orb/geojson"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/geo"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/grpc/request"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/grpc/spatial"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/geo"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc/request"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
 	"google.golang.org/grpc"
 )
 
+// Run performs a point-in-polygon query against a gRPC spatial server using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 
 	fs, err := DefaultFlagSet()
@@ -27,6 +28,7 @@ func Run(ctx context.Context) error {
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives a RunOptions from fs and calls RunWithOptions.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(ctx, fs)
@@ -38,6 +40,9 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions sends a point-in-polygon request for opts.Latitude and opts.Longitude to the gRPC server
+// at opts.Host and opts.Port, over an insecure connection, and writes the JSON-encoded response to STDOUT and/or io.Discard
+// depending on opts.Stdout and opts.Null.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	pt, err := geo.NewCoordinate(opts.Longitude, opts.Latitude)
@@ -46,7 +51,7 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		return err
 	}
 
-	geom := geojson.NewGeometry(pt)
+	geom := geojson.NewGeometry(*pt)
 
 	pip_q := &query.SpatialQuery{
 		Geometry:            geom,

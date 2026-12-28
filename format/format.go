@@ -2,14 +2,14 @@ package format
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 
 	"github.com/paulmach/orb/geojson"
 	"github.com/tidwall/pretty"
 )
 
-// two space indent
+// indent is the two space indent used in formatted documents.
 const indent = "  "
 
 // FormatBytes formats a Who's On First GeoJSON document.
@@ -24,7 +24,7 @@ func FormatBytes(b []byte) ([]byte, error) {
 	return FormatFeature(f)
 }
 
-// FormatFeature transforms a Feature into a correctly formatted WOF file
+// FormatFeature transforms a Feature into a correctly formatted WOF file.
 func FormatFeature(feature *geojson.Feature) ([]byte, error) {
 	var buf bytes.Buffer
 
@@ -69,8 +69,11 @@ func FormatFeature(feature *geojson.Feature) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// writeKey writes 'key' and the JSON encoding of 'value' to buf as an indented object member. The value is
+// pretty-printed with sorted keys if usePretty is true and compacted otherwise. Unless lastLine is true the member is
+// followed by a comma and newline.
 func writeKey(buf *bytes.Buffer, key string, value any, usePretty, lastLine bool) error {
-	valueJSON, err := json.Marshal(value)
+	valueJSON, err := json.Marshal(value, json.Deterministic(true))
 	if err != nil {
 		return err
 	}

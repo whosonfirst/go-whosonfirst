@@ -1,25 +1,41 @@
 package parquet
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/geojson"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/geojson"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 
 	"github.com/paulmach/orb/encoding/wkb"
 	"github.com/paulmach/orb/geojson"
 )
 
+// Record is a Parquet row for a Who's On First feature. Geometry is WKB-encoded and Properties is the JSON-encoded
+// properties dictionary.
 type Record struct {
-	Id         int64  `parquet:"id"`
-	ParentId   int64  `parquet:"parent_id"`
-	Placetype  string `parquet:"placetype,dict,zstd"`
-	Country    string `parquet:"country,dict,zstd"`
-	Geometry   []byte `parquet:"geometry,geometry"`
-	Properties []byte `parquet:"properties,json,zstd"`
+	// Id is the wof:id of the feature.
+	Id int64 `parquet:"id" description:"The wof:id of the feature."`
+	// ParentId is the wof:parent_id of the feature.
+	ParentId int64 `parquet:"parent_id" description:"The wof:parent_id of the feature."`
+	// Placetype is the wof:placetype of the feature.
+	Placetype string `parquet:"placetype,dict,zstd" description:"The wof:placetype of the feature. An alternate geometry in a placetype file has the placetype of its record."`
+	// Country is the wof:country of the feature.
+	Country string `parquet:"country,dict,zstd" description:"The wof:country of the feature."`
+	// Geometry is the WKB-encoded geometry of the feature.
+	Geometry []byte `parquet:"geometry,geometry,zstd" description:"The geometry of the feature, encoded as WKB."`
+	// Properties is the JSON-encoded properties dictionary of the feature.
+	Properties []byte `parquet:"properties,json,zstd" description:"The properties of the feature, encoded as JSON."`
+	// URI is the Who's On First filename of the feature, for example "123.geojson" or, for an alternate
+	// geometry, "123-alt-{label}.geojson". Unlike Id it distinguishes a record from its alternate geometries.
+	// It is empty when reading files written before this column was added. It needs to remain the last field
+	// since FindRecord matches columns by position.
+	URI string `parquet:"uri,zstd" description:"The filename of the feature: {id}.geojson or, for an alternate geometry, {id}-alt-{label}.geojson."`
 }
 
+// AsGeoJSON returns the record as a GeoJSON feature built from its geometry and properties.
+// It returns an error if either can't be unmarshaled.
 func (r *Record) AsGeoJSON() (*geojson.Feature, error) {
 
 	geom, err := wkb.Unmarshal(r.Geometry)
@@ -42,6 +58,7 @@ func (r *Record) AsGeoJSON() (*geojson.Feature, error) {
 	return f, nil
 }
 
+// AsGeoJSONBytes returns the JSON-encoded GeoJSON feature for the record (see AsGeoJSON).
 func (r *Record) AsGeoJSONBytes() ([]byte, error) {
 
 	f, err := r.AsGeoJSON()
@@ -50,9 +67,10 @@ func (r *Record) AsGeoJSONBytes() ([]byte, error) {
 		return nil, err
 	}
 
-	return json.Marshal(f)
+	return json.Marshal(f, json.Deterministic(true))
 }
 
+// RecordFromGeoJSONReader reads all of 'r' and returns a Record for the GeoJSON feature it contains (see RecordFromGeoJSONBytes).
 func RecordFromGeoJSONReader(r io.Reader) (*Record, error) {
 
 	body, err := io.ReadAll(r)
@@ -64,6 +82,7 @@ func RecordFromGeoJSONReader(r io.Reader) (*Record, error) {
 	return RecordFromGeoJSONBytes(body)
 }
 
+// RecordFromGeoJSONBytes unmarshals 'body' as a GeoJSON feature and returns a Record for it (see RecordFromGeoJSONFeature).
 func RecordFromGeoJSONBytes(body []byte) (*Record, error) {
 
 	f, err := geojson.UnmarshalFeature(body)
@@ -75,6 +94,11 @@ func RecordFromGeoJSONBytes(body []byte) (*Record, error) {
 	return RecordFromGeoJSONFeature(f)
 }
 
+// RecordFromGeoJSONFeature returns a Record for 'f'. The geometry is WKB-encoded and the properties JSON-encoded.
+// The URI is derived from "wof:id" and, for alternate geometries, "src:alt_label".
+// It returns an error if the geometry can't be marshaled or "wof:id" is missing. A missing "wof:parent_id" becomes -1,
+// a missing "wof:placetype" becomes "custom" and a missing "wof:country" becomes "XX". It panics if one of these
+// properties has a value of an unexpected type.
 func RecordFromGeoJSONFeature(f *geojson.Feature) (*Record, error) {
 
 	geom, err := wkb.Marshal(f.Geometry, wkb.DefaultByteOrder)
@@ -97,10 +121,29 @@ func RecordFromGeoJSONFeature(f *geojson.Feature) (*Record, error) {
 	pt := f.Properties.MustString("wof:placetype", "custom")
 	co := f.Properties.MustString("wof:country", "XX")
 
-	props, err := json.Marshal(f.Properties)
+	uri_args := uri.NewDefaultURIArgs()
+	alt_label := f.Properties.MustString("src:alt_label", "")
+
+	if alt_label != "" {
+
+		uri_args, err = uri.NewAlternateURIArgsFromAltLabel(alt_label)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to parse alt label, %w", err)
+		}
+	}
+
+	fname, err := uri.Id2Fname(id, uri_args)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to derive URI for %d, %w", id, err)
+	}
+
+	props, err := json.Marshal(f.Properties, json.Deterministic(true))
 
 	record := &Record{
 		Id:         id,
+		URI:        fname,
 		ParentId:   pid,
 		Placetype:  pt,
 		Country:    co,

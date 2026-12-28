@@ -12,17 +12,24 @@ $> curl -s -X POST http://localhost:8080/api/point-in-polygon-with-tile \
 */
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"log/slog"
 	"net/http"
 
-	spatial_app "github.com/whosonfirst/go-whosonfirst/v4/spatial/application"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/maptile"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
+	spatial_app "github.com/whosonfirst/go-whosonfirst/v5/spatial/application"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/maptile"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
 )
 
-type PointInPolygonTileHandlerOptions struct{}
+// PointInPolygonTileHandlerOptions defines options for PointInPolygonTileHandler.
+type PointInPolygonTileHandlerOptions struct {
+	// MaxRequestBodyBytes is the maximum size of a request body. If 0 DefaultMaxRequestBodyBytes is used; if negative there is no limit.
+	MaxRequestBodyBytes int64
+}
 
+// PointInPolygonTileHandler returns an http.Handler that accepts a POSTed JSON-encoded MapTileSpatialQuery and
+// returns a GeoJSON FeatureCollection of the candidate point-in-polygon features for the tile. Other methods return 405,
+// requests made while the application is indexing return 503, oversized bodies return 413 and invalid queries return 400.
 func PointInPolygonTileHandler(app *spatial_app.SpatialApplication, opts *PointInPolygonTileHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
@@ -43,16 +50,17 @@ func PointInPolygonTileHandler(app *spatial_app.SpatialApplication, opts *PointI
 
 		var tile_query *query.MapTileSpatialQuery
 
-		dec := json.NewDecoder(req.Body)
-		err := dec.Decode(&tile_query)
+		err := json.UnmarshalRead(limitRequestBody(rsp, req, opts.MaxRequestBodyBytes), &tile_query)
 
 		if err != nil {
 			logger.Error("Failed to decode map tile spatial query", "error", err)
-			http.Error(rsp, "Bad request", http.StatusBadRequest)
+			status := StatusCodeForQueryError(err)
+			http.Error(rsp, http.StatusText(status), status)
 			return
 		}
 
-		if tile_query.Tile == nil {
+		// A request body of "null" decodes without error and leaves tile_query nil
+		if tile_query == nil || tile_query.Tile == nil {
 			logger.Debug("Tile query is missing tile.")
 			http.Error(rsp, "Bad request", http.StatusBadRequest)
 			return
@@ -78,8 +86,7 @@ func PointInPolygonTileHandler(app *spatial_app.SpatialApplication, opts *PointI
 
 		rsp.Header().Set("Content-type", GEOJSON)
 
-		enc := json.NewEncoder(rsp)
-		err = enc.Encode(fc)
+		err = json.MarshalWrite(rsp, fc, json.Deterministic(true))
 
 		if err != nil {
 			logger.Error("Failed to marshal FeatureCollection results", "error", err)

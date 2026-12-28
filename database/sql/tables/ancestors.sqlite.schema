@@ -6,3 +6,4 @@ CREATE TABLE {{ .Name }} (
 );
 
 CREATE UNIQUE INDEX `{{ .Name }}_by_ancestor` ON {{ .Name }} (`id`, `ancestor_id`);
+CREATE INDEX `{{ .Name }}_by_ancestor_id` ON {{ .Name }} (`ancestor_id`, `id`);

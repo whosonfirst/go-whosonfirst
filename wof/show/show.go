@@ -9,18 +9,24 @@ import (
 
 	"github.com/paulmach/orb/geojson"
 	sfom_show "github.com/sfomuseum/go-geojson-show"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
 )
 
+// style_json is the embedded contents of style.json. It is currently unused.
+//
 //go:embed style.json
 var style_json string
 
+// point_style_json is the embedded contents of point_style.json. It is currently unused.
+//
 //go:embed point_style.json
 var point_style_json string
 
+// ShowCommand is the wof.Command that displays records on a map.
 type ShowCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by ShowCommand.
 	wof.Command
 }
 
@@ -29,12 +35,15 @@ func init() {
 	wof.RegisterCommand(ctx, "show", NewShowCommand)
 }
 
+// NewShowCommand returns a new ShowCommand; 'cmd' is ignored.
 func NewShowCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &ShowCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using the go-geojson-show flag set (plus -featurecollection), reads the GeoJSON features named by the
+// remaining arguments and displays them on a map labelled with, at least, wof:id, wof:name, wof:placetype, mz:is_current and src:geom.
 func (c *ShowCommand) Run(ctx context.Context, args []string) error {
 
 	var is_featurecollection bool

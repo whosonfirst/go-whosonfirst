@@ -13,25 +13,25 @@ import (
 
 	"github.com/whosonfirst/go-ioutil"
 	"github.com/whosonfirst/go-reader/v2"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/uri"
 	"github.com/whosonfirst/go-writer/v3"
 )
 
-// Options is a struct containing configuration options for fetching Who's On First record
+// Options is a struct containing configuration options for fetching Who's On First records.
 type Options struct {
-	// Timings is a boolean flag to indicate whether timings should be recorded.
+	// Timings is a boolean flag to indicate whether the time taken to process each ID should be logged (at debug level).
 	Timings bool
-	// MaxClients is the number of simultaneous clients in use to fetch Who's On First records.
+	// MaxClients is the maximum number of records read and written concurrently. It must be greater than zero.
 	MaxClients int
-	// Retries is the number of times to retry a failed attemp to fetch a Who's On First record.
+	// Retries is the number of times to retry a failed attempt to read a Who's On First record.
 	Retries int
-	// Throw errors when any given record can not be fetched.
+	// Strict, if true, causes FetchIDs to return an error when any given record can not be fetched. Otherwise errors are only logged.
 	Strict bool
 }
 
-// DefaultOptions returns a `Options` instance with: timings and retries disabled, the maximum number of simultaneous
-// clients set to 10 and a `log.Default` logging instance.
+// DefaultOptions returns an `Options` instance with timings and retries disabled, the maximum number of simultaneous
+// clients set to 10 and strict mode enabled. The error is always nil.
 func DefaultOptions() (*Options, error) {
 
 	o := Options{
@@ -44,18 +44,34 @@ func DefaultOptions() (*Options, error) {
 	return &o, nil
 }
 
-// Fetcher is a struct for retrieving Who's On First documents.
-type Fetcher struct {
-	reader     reader.Reader
-	writer     writer.Writer
-	processing *sync.Map
-	processed  *sync.Map
-	throttle   chan bool
-	options    *Options
+// inflight tracks a record that is being fetched so that other callers can wait for its result.
+type inflight struct {
+	// done is closed when the record has been copied or the attempt has failed.
+	done chan struct{}
+	// err is the error from copying the record, if any. It may only be read once done is closed.
+	err error
+	// cancelled reports whether the attempt failed and its context was done. It may only be read once done is closed.
+	cancelled bool
 }
 
-// NewFetcher returns a new `Fecther` instance configured to read Who's On First documents using 'rdr' and to store
-// them using 'wr'. Additional configuration options are defined by 'opts'
+// Fetcher is a struct for retrieving Who's On First documents.
+type Fetcher struct {
+	// reader is the source of records.
+	reader reader.Reader
+	// writer is the destination for records.
+	writer writer.Writer
+	// processing maps the IDs currently being fetched to their *inflight state.
+	processing *sync.Map
+	// processed holds the IDs that have been successfully copied.
+	processed *sync.Map
+	// throttle holds the tokens that limit the number of concurrent copies.
+	throttle chan bool
+	// options is the Fetcher's configuration.
+	options *Options
+}
+
+// NewFetcher returns a new `Fetcher` instance configured to read Who's On First documents using 'rdr' and to store
+// them using 'wr'. Additional configuration options are defined by 'opts'. The error is always nil.
 func NewFetcher(ctx context.Context, rdr reader.Reader, wr writer.Writer, opts *Options) (*Fetcher, error) {
 
 	processing := new(sync.Map)
@@ -82,37 +98,45 @@ func NewFetcher(ctx context.Context, rdr reader.Reader, wr writer.Writer, opts *
 
 // FetchIDs retrieves Who's On First documents matching 'ids'. If 'belongs_to' is non-empty it is assumed to be
 // a list of valid Who's On First placetypes and used to determine additional ancestor records listed in each
-// record retrieved that will subsequently be fetched.
+// record's hierarchies that will subsequently be fetched; the single value "all" selects every ID in the record's
+// wof:belongsto property. Negative IDs are skipped. It returns, in no particular order, all the IDs successfully
+// processed by f so far, including those from earlier calls.
 func (f *Fetcher) FetchIDs(ctx context.Context, ids []int64, belongs_to ...string) ([]int64, error) {
 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	done_ch := make(chan bool)
-	err_ch := make(chan error)
+	results := make(chan error, len(ids))
 
 	for _, id := range ids {
 		slog.Debug("Schedule ID for fetching", "id", id)
-		go f.FetchID(ctx, id, belongs_to, done_ch, err_ch)
+
+		go func() {
+			results <- f.fetchID(ctx, id, belongs_to...)
+		}()
 	}
 
-	remaining := len(ids)
+	var fetch_err error
 
-	for remaining > 0 {
+	for remaining := len(ids); remaining > 0; remaining-- {
 
-		select {
-		case <-done_ch:
-			remaining -= 1
-		case err := <-err_ch:
-			slog.Error("Failed to fetch ID", "error", err)
+		err := <-results
 
-			if f.options.Strict {
-				return nil, fmt.Errorf("Failed to fetch ID (%d remaining), %w", remaining, err)
-			}
-
-		default:
-			//
+		if err == nil {
+			continue
 		}
+
+		slog.Error("Failed to fetch ID", "error", err)
+
+		// Keep draining results so that no fetches are still running when we return
+		if f.options.Strict && fetch_err == nil {
+			fetch_err = fmt.Errorf("Failed to fetch ID (%d remaining), %w", remaining-1, err)
+			cancel()
+		}
+	}
+
+	if fetch_err != nil {
+		return nil, fetch_err
 	}
 
 	processed := make([]int64, 0)
@@ -127,10 +151,9 @@ func (f *Fetcher) FetchIDs(ctx context.Context, ids []int64, belongs_to ...strin
 	return processed, nil
 }
 
-// FetchID will retrieve the Who's On First record for 'id'. If 'belongs_to' is non-empty it is assumed to be
-// a list of valid Who's On First placetypes and used to determine additional ancestor records listed in each
-// record retrieved that will subsequently be fetched. This method is designed to be run in a Go routine and
-// signals the 'done_ch' and 'err_ch' channels with it is complete or an error is triggered.
+// FetchID will retrieve the Who's On First record for 'id'. 'fetch_belongsto' determines which ancestor records are
+// also fetched, as described in FetchIDs. This method is designed to be run in a Go routine: any error is sent to
+// 'err_ch' and then 'done_ch' is always signalled. Nothing is fetched if 'ctx' is already done.
 func (f *Fetcher) FetchID(ctx context.Context, id int64, fetch_belongsto []string, done_ch chan bool, err_ch chan error) {
 
 	defer func() {
@@ -152,9 +175,8 @@ func (f *Fetcher) FetchID(ctx context.Context, id int64, fetch_belongsto []strin
 	}
 }
 
-// fetchID will retrieve the Who's On First record for 'id'. If 'belongs_to' is non-empty it is assumed to be
-// a list of valid Who's On First placetypes and used to determine additional ancestor records listed in each
-// record retrieved that will subsequently be fetched.
+// fetchID will retrieve the Who's On First record for 'id', waiting for any fetch of it already in progress, and then
+// the ancestors selected by 'belongs_to' as described in FetchIDs.
 func (f *Fetcher) fetchID(ctx context.Context, id int64, belongs_to ...string) error {
 
 	logger := slog.Default()
@@ -164,18 +186,38 @@ func (f *Fetcher) fetchID(ctx context.Context, id int64, belongs_to ...string) e
 		return nil
 	}
 
-	_, ok := f.processed.Load(id)
+	var current *inflight
 
-	if ok {
-		logger.Debug("ID has already been processed, skipping")
-		return nil
-	}
+	for {
 
-	_, ok = f.processing.LoadOrStore(id, true)
+		_, ok := f.processed.Load(id)
 
-	if ok {
-		logger.Debug("ID is being processed, skipping")
-		return nil
+		if ok {
+			logger.Debug("ID has already been processed, skipping")
+			return nil
+		}
+
+		v, loaded := f.processing.LoadOrStore(id, &inflight{done: make(chan struct{})})
+		current = v.(*inflight)
+
+		if !loaded {
+			break
+		}
+
+		logger.Debug("ID is being processed, waiting")
+
+		select {
+		case <-current.done:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+
+		// Try again if whoever was fetching this ID gave up but we haven't
+		if current.cancelled && ctx.Err() == nil {
+			continue
+		}
+
+		return current.err
 	}
 
 	if f.options.Timings {
@@ -187,69 +229,16 @@ func (f *Fetcher) fetchID(ctx context.Context, id int64, belongs_to ...string) e
 		}()
 	}
 
-	<-f.throttle
+	body, err := f.copyRecord(ctx, id)
 
-	logger.Debug("Processing ID")
-
-	defer func() {
-		f.throttle <- true
-		f.processing.Delete(id)
-	}()
-
-	path, err := uri.Id2RelPath(id)
+	current.err = err
+	current.cancelled = err != nil && ctx.Err() != nil
+	f.processing.Delete(id)
+	close(current.done)
 
 	if err != nil {
-		logger.Error("Failed to derive path", "error", err)
-		return fmt.Errorf("Failed to derive path for ID, %w", err)
+		return err
 	}
-
-	var infile io.ReadCloser
-	var read_err error
-
-	attempts := f.options.Retries + 1
-
-	for attempts > 0 {
-
-		infile, read_err = f.reader.Read(ctx, path)
-
-		attempts = attempts - 1
-
-		if read_err == nil {
-			break
-		}
-	}
-
-	if read_err != nil {
-		logger.Error("Failed to open record for reading", "error", read_err)
-		return fmt.Errorf("Failed to open record for reading for ID, %w", read_err)
-	}
-
-	defer func() {
-		infile.Close()
-	}()
-
-	body, err := io.ReadAll(infile)
-
-	if err != nil {
-		logger.Error("Failed to read body", "error", err)
-		return fmt.Errorf("Failed to read body, %w", err)
-	}
-
-	br := bytes.NewReader(body)
-	fh, err := ioutil.NewReadSeekCloser(br)
-
-	if err != nil {
-		return fmt.Errorf("Failed to create ReadSeekCloser, %w", err)
-	}
-
-	_, write_err := f.writer.Write(ctx, path, fh)
-
-	if write_err != nil {
-		logger.Error("Failed to write record", "path", path, "error", err)
-		return fmt.Errorf("Failed to write record, %w", write_err)
-	}
-
-	f.processed.Store(id, true)
 
 	count_belongs_to := len(belongs_to)
 
@@ -291,10 +280,97 @@ func (f *Fetcher) fetchID(ctx context.Context, id int64, belongs_to ...string) e
 			_, err = f.FetchIDs(ctx, ids)
 
 			if err != nil {
-				// return err
+				return fmt.Errorf("Failed to fetch ancestors for %d, %w", id, err)
 			}
 		}
 	}
 
 	return nil
+}
+
+// copyRecord reads the record for 'id', writes it and returns its body. It holds a throttle token
+// only for its own duration so that fetching ancestors can't deadlock waiting for one. The body is nil if 'id' has
+// already been processed.
+func (f *Fetcher) copyRecord(ctx context.Context, id int64) ([]byte, error) {
+
+	logger := slog.Default()
+	logger = logger.With("id", id)
+
+	// Another caller may have finished with this ID since we last checked
+	if _, ok := f.processed.Load(id); ok {
+		return nil, nil
+	}
+
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+
+	select {
+	case <-f.throttle:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+
+	defer func() {
+		f.throttle <- true
+	}()
+
+	logger.Debug("Processing ID")
+
+	path, err := uri.Id2RelPath(id)
+
+	if err != nil {
+		logger.Error("Failed to derive path", "error", err)
+		return nil, fmt.Errorf("Failed to derive path for ID, %w", err)
+	}
+
+	var infile io.ReadCloser
+	var read_err error
+
+	attempts := f.options.Retries + 1
+
+	for attempts > 0 {
+
+		infile, read_err = f.reader.Read(ctx, path)
+
+		attempts = attempts - 1
+
+		if read_err == nil {
+			break
+		}
+	}
+
+	if read_err != nil {
+		logger.Error("Failed to open record for reading", "error", read_err)
+		return nil, fmt.Errorf("Failed to open record for reading for ID, %w", read_err)
+	}
+
+	defer func() {
+		infile.Close()
+	}()
+
+	body, err := io.ReadAll(infile)
+
+	if err != nil {
+		logger.Error("Failed to read body", "error", err)
+		return nil, fmt.Errorf("Failed to read body, %w", err)
+	}
+
+	br := bytes.NewReader(body)
+	fh, err := ioutil.NewReadSeekCloser(br)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to create ReadSeekCloser, %w", err)
+	}
+
+	_, write_err := f.writer.Write(ctx, path, fh)
+
+	if write_err != nil {
+		logger.Error("Failed to write record", "path", path, "error", err)
+		return nil, fmt.Errorf("Failed to write record, %w", write_err)
+	}
+
+	f.processed.Store(id, true)
+
+	return body, nil
 }

@@ -4,19 +4,23 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
-	app "github.com/whosonfirst/go-whosonfirst/v4/spatial/application"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/grpc/request"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/grpc/spatial"
-	"github.com/whosonfirst/go-whosonfirst/v4/spatial/query"
-	"github.com/whosonfirst/go-whosonfirst/v4/spr"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
+	app "github.com/whosonfirst/go-whosonfirst/v5/spatial/application"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc/request"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/grpc/spatial"
+	"github.com/whosonfirst/go-whosonfirst/v5/spatial/query"
+	"github.com/whosonfirst/go-whosonfirst/v5/spr"
 )
 
+// SpatialServer implements the gRPC spatial.SpatialServer interface using a SpatialApplication.
 type SpatialServer struct {
-	spatial.UnimplementedSpatialServer // Go is weird...
-	app                                *app.SpatialApplication
+	// UnimplementedSpatialServer provides the default gRPC method implementations.
+	spatial.UnimplementedSpatialServer
+	// app is the application whose spatial database is queried.
+	app *app.SpatialApplication
 }
 
+// NewSpatialServer returns a new SpatialServer for the application. The error is always nil.
 func NewSpatialServer(app *app.SpatialApplication) (*SpatialServer, error) {
 
 	s := &SpatialServer{
@@ -26,6 +30,8 @@ func NewSpatialServer(app *app.SpatialApplication) (*SpatialServer, error) {
 	return s, nil
 }
 
+// PointInPolygon performs a point-in-polygon query and returns all the results. It returns an error if the
+// application is still indexing or the query fails.
 func (s *SpatialServer) PointInPolygon(ctx context.Context, req *spatial.PointInPolygonRequest) (*spatial.StandardPlacesResults, error) {
 
 	if s.app.IsIndexing() {
@@ -63,7 +69,13 @@ func (s *SpatialServer) PointInPolygon(ctx context.Context, req *spatial.PointIn
 	return grpc_rsp, nil
 }
 
+// PointInPolygonStream performs a point-in-polygon query and sends each result on the stream as it is found.
+// It returns an error if the application is still indexing, otherwise the first error encountered.
 func (s *SpatialServer) PointInPolygonStream(req *spatial.PointInPolygonRequest, stream spatial.Spatial_PointInPolygonStreamServer) error {
+
+	if s.app.IsIndexing() {
+		return fmt.Errorf("Indexing")
+	}
 
 	coord, err := request.CoordsFromPointInPolygonRequest(req)
 
@@ -77,7 +89,7 @@ func (s *SpatialServer) PointInPolygonStream(req *spatial.PointInPolygonRequest,
 		return fmt.Errorf("Failed to derive filter from request, %w", err)
 	}
 
-	ctx := context.Background()
+	ctx := stream.Context()
 
 	spatial_db := s.app.SpatialDatabase
 
@@ -98,6 +110,8 @@ func (s *SpatialServer) PointInPolygonStream(req *spatial.PointInPolygonRequest,
 	return nil
 }
 
+// sprResponseToGRPCResponse converts a StandardPlacesResult to its protobuf representation. Coordinates are
+// narrowed to float32.
 func sprResponseToGRPCResponse(spr_result spr.StandardPlacesResult) *spatial.StandardPlaceResponse {
 
 	is_current := existentialFlagToProtobufExistentialFlag(spr_result.IsCurrent())
@@ -130,6 +144,10 @@ func sprResponseToGRPCResponse(spr_result spr.StandardPlacesResult) *spatial.Sta
 		Uri:           spr_result.URI(),
 		Latitude:      lat32,
 		Longitude:     lon32,
+		MinLatitude:   float32(spr_result.MinLatitude()),
+		MinLongitude:  float32(spr_result.MinLongitude()),
+		MaxLatitude:   float32(spr_result.MaxLatitude()),
+		MaxLongitude:  float32(spr_result.MaxLongitude()),
 		IsCurrent:     is_current,
 		IsCeased:      is_ceased,
 		IsDeprecated:  is_deprecated,
@@ -147,6 +165,7 @@ func sprResponseToGRPCResponse(spr_result spr.StandardPlacesResult) *spatial.Sta
 	return grpc_rsp
 }
 
+// existentialFlagToProtobufExistentialFlag converts an ExistentialFlag to its protobuf equivalent.
 func existentialFlagToProtobufExistentialFlag(fl flags.ExistentialFlag) spatial.ExistentialFlag {
 
 	if !fl.IsKnown() {

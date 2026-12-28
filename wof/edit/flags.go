@@ -5,24 +5,45 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/aaronland/go-http-maps/v2"
+	"github.com/aaronland/go-http/v5/maps"
 	"github.com/sfomuseum/go-flags/flagset"
+	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
 )
 
+// reader_uri is the value of the -reader-uri flag.
 var reader_uri string
+
+// writer_uri is the value of the -writer-uri flag.
 var writer_uri string
 
+// access_token_uri is the value of the -gh-access-token-uri flag.
 var access_token_uri string
 
+// pr_owner is the value of the -gh-pr-owner flag.
+var pr_owner string
+
+// gh_fork is the value of the -gh-fork flag.
+var gh_fork bool
+
+// ensure_rel_path is the value of the -ensure-relative-path flag.
 var ensure_rel_path bool
 
+// verbose is the value of the -verbose flag.
 var verbose bool
 
+// map_provider is the value of the -map-provider flag.
 var map_provider string
+
+// map_tile_uri is the value of the -map-tile-uri flag.
 var map_tile_uri string
+
+// protomaps_theme is the value of the -protomaps-theme flag.
 var protomaps_theme string
+
+// protomaps_max_data_zoom is the value of the -protomaps-max-data-zoom flag.
 var protomaps_max_data_zoom int
 
+// DefaultFlagSet returns the flag.FlagSet for the "edit" command.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("edit")
@@ -37,7 +58,7 @@ func DefaultFlagSet() *flag.FlagSet {
 	fs.StringVar(&protomaps_theme, "protomaps-theme", "light", "A valid Protomaps theme label.")
 	fs.IntVar(&protomaps_max_data_zoom, "protomaps-max-data-zoom", 15, "The maximum zoom (tile) level for data in a PMTiles database. Necessary for \"over-zooming\".")
 
-	fs.StringVar(&access_token_uri, "gh-access-token-uri", "", "A valid GitHub API access token. This is only necessary if -writer-uri is \"wof-pr://\".")
+	wof_writer.AddPullRequestFlags(fs, &access_token_uri, &pr_owner, &gh_fork)
 	fs.BoolVar(&verbose, "verbose", false, "Enable verbose (debug) logging.")
 
 	fs.Usage = func() {

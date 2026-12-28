@@ -4,7 +4,7 @@ import (
 	"context"
 	"log"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/app/derivatives/server"
+	"github.com/whosonfirst/go-whosonfirst/v5/app/derivatives/server"
 )
 
 func main() {

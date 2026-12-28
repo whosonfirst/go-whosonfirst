@@ -3,10 +3,12 @@ package properties
 import (
 	"github.com/sfomuseum/go-edtf"
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags"
-	"github.com/whosonfirst/go-whosonfirst/v4/flags/existential"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags"
+	"github.com/whosonfirst/go-whosonfirst/v5/flags/existential"
 )
 
+// IsCurrent returns an existential flag for whether 'body' is current. It uses "properties.mz:is_current" if it is 0 or 1;
+// otherwise the flag is false if the feature is deprecated, ceased or superseded, and unknown (-1) if not.
 func IsCurrent(body []byte) (flags.ExistentialFlag, error) {
 
 	rsp := gjson.GetBytes(body, "properties.mz:is_current")
@@ -53,9 +55,16 @@ func IsCurrent(body []byte) (flags.ExistentialFlag, error) {
 	return existential.NewKnownUnknownFlag(-1)
 }
 
+// IsDeprecated returns an existential flag derived from "properties.edtf:deprecated". Only deprecated records have
+// this property so a missing one is false. It is also false for "-", unknown for edtf.UNKNOWN, "u" or "uuuu", and
+// true for any other value.
 func IsDeprecated(body []byte) (flags.ExistentialFlag, error) {
 
 	rsp := gjson.GetBytes(body, "properties.edtf:deprecated")
+
+	if !rsp.Exists() {
+		return existential.NewKnownUnknownFlag(0)
+	}
 
 	// "-" is not part of the EDTF spec it's just a default
 	// string that we define for use in the switch statements
@@ -92,6 +101,8 @@ func IsDeprecated(body []byte) (flags.ExistentialFlag, error) {
 	return existential.NewKnownUnknownFlag(1)
 }
 
+// IsCeased returns an existential flag derived from "properties.edtf:cessation": false for edtf.OPEN, unknown for
+// edtf.UNKNOWN (an empty or missing value), "u" or "uuuu", and true for any other value.
 func IsCeased(body []byte) (flags.ExistentialFlag, error) {
 
 	rsp := gjson.GetBytes(body, "properties.edtf:cessation")
@@ -127,6 +138,7 @@ func IsCeased(body []byte) (flags.ExistentialFlag, error) {
 	return existential.NewKnownUnknownFlag(1)
 }
 
+// IsSuperseded returns a true existential flag if "properties.wof:superseded_by" is a non-empty array, and false otherwise.
 func IsSuperseded(body []byte) (flags.ExistentialFlag, error) {
 
 	rsp := gjson.GetBytes(body, "properties.wof:superseded_by")
@@ -138,6 +150,7 @@ func IsSuperseded(body []byte) (flags.ExistentialFlag, error) {
 	return existential.NewKnownUnknownFlag(0)
 }
 
+// IsSuperseding returns a true existential flag if "properties.wof:supersedes" is a non-empty array, and false otherwise.
 func IsSuperseding(body []byte) (flags.ExistentialFlag, error) {
 
 	rsp := gjson.GetBytes(body, "properties.wof:supersedes")

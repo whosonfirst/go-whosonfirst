@@ -9,15 +9,17 @@ import (
 	"time"
 
 	"github.com/aaronland/gocloud/runtimevar"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 	wof_writer "github.com/whosonfirst/go-writer/v3"
 )
 
+// Run copies records emitted by an iterator to one or more writers using the default flag set, parsed from the command line.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives a RunOptions from fs (which must not yet have been parsed) and calls RunWithOptions.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := DefaultOptionsFromFlagSet(fs, false)
@@ -29,6 +31,9 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions iterates opts.IteratorPaths using opts.IteratorURI and passes each record to opts.CallbackFunc
+// along with a writer. That writer is opts.Writer if set, otherwise a multi-writer created from the writer-uri flag values.
+// It returns on the first iterator or callback error and closes the writer and iterator on success.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {
@@ -85,6 +90,12 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	for rec, err := range iter.Iterate(ctx, opts.IteratorPaths...) {
 
 		if err != nil {
+
+			if opts.Forgiving {
+				slog.Error("Iterator returned an error but forgiving mode enabled, continuing", "error", err)
+				continue
+			}
+
 			return err
 		}
 
@@ -93,6 +104,12 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		rec.Body.Close()
 
 		if err != nil {
+
+			if opts.Forgiving {
+				slog.Error("Callback returned an error but forgiving mode enabled, continuing", "path", rec.Path, "error", err)
+				continue
+			}
+
 			return err
 		}
 	}

@@ -6,9 +6,12 @@ import (
 
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
-	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
+// EnsureBelongsTo sets the wof:belongsto property of feature to the IDs found in its wof:hierarchy (excluding its own
+// wof:id and IDs not greater than zero) plus any wof:timezones. If feature has a wof:hierarchy, existing wof:belongsto
+// IDs not found in it are dropped. It returns an error if wof:id is missing.
 func EnsureBelongsTo(ctx context.Context, feature []byte) ([]byte, error) {
 
 	belongsto := make([]int64, 0)
@@ -68,8 +71,7 @@ func EnsureBelongsTo(ctx context.Context, feature []byte) ([]byte, error) {
 
 		// Remove all the IDs we no longer want in the list - in reverse,
 		// because Golang.
-		for i := len(belongsto) - 1; i >= 0; i-- {
-			id := belongsto[i]
+		for i, id := range slices.Backward(belongsto) {
 
 			if !slices.Contains(ids, id) {
 				belongsto = append(belongsto[:i], belongsto[i+1:]...)

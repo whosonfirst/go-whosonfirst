@@ -15,47 +15,49 @@ import (
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/plumbing/storer"
 	"github.com/go-git/go-git/v5/storage/memory"
 	"github.com/whosonfirst/go-ioutil"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate/filters"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
 )
 
 func init() {
-	ctx := context.Background()
-	iterate.RegisterIterator(ctx, "git", NewGitIterator)
+	iterate.MustRegisterIterator(context.Background(), "git", NewGitIterator)
 }
 
 // GitIterator implements the `Iterator` interface for crawling records in a Git repository.
 type GitIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by GitIterator.
 	iterate.Iterator
-	// An optional path on disk where Git respositories will be cloned.
+	// target is an optional path on disk where Git repositories will be cloned.
 	target string
-	// A boolean value indicating whether a Git repository (cloned to disk) should not be removed after processing.
+	// preserve is a boolean value indicating whether a Git repository (cloned to disk) should not be removed after processing.
 	preserve bool
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
-	// The branch of the Git repository to clone.
+	// branch is the branch of the Git repository to clone.
 	branch string
-	// Limit fetching to the specified number of commits.
+	// depth limits fetching to the specified number of commits.
 	depth int
-	// The count of documents that have been processed so far.
+	// seen is the count of documents that have been processed so far.
 	seen int64
-	// Boolean value indicating whether records are still being iterated.
+	// iterating is a boolean value indicating whether records are still being iterated.
 	iterating *atomic.Bool
 }
 
-// NewGitIterator() returns a new `GitIterator` instance configured by 'uri' in the form of:
+// NewGitIterator returns a new `GitIterator` instance configured by 'uri' in the form of:
 //
 //	git://{PATH}?{PARAMETERS}
 //
-// Where {PATH} is an optional path on disk where a repository will be clone to (default is to clone repository in memory) and {PARAMETERS} may be:
+// Where {PATH} is an optional path on disk where a repository will be cloned to (default is to clone repository in memory) and {PARAMETERS} may be:
 //
 //   - `?include=` Zero or more `aaronland/go-json-query` query strings containing rules that must match for a document to be considered for further processing.
 //   - `?exclude=` Zero or more `aaronland/go-json-query`	query strings containing rules that if matched will prevent a document from being considered for further processing.
 //   - `?include_mode=` A valid `aaronland/go-json-query` query mode string for testing inclusion rules.
 //   - `?exclude_mode=` A valid `aaronland/go-json-query` query mode string for testing exclusion rules.
 //   - `?preserve=` A boolean value indicating whether a Git repository (cloned to disk) should not be removed after processing.
+//   - `?branch=` The name of the branch to clone. Default is the remote's default branch.
 //   - `?depth=` An integer value indicating the number of commits to fetch. Default is 1.
 func NewGitIterator(ctx context.Context, uri string) (iterate.Iterator, error) {
 
@@ -115,7 +117,7 @@ func NewGitIterator(ctx context.Context, uri string) (iterate.Iterator, error) {
 	return em, nil
 }
 
-// Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in 'uris'.
+// Iterate will return an `iter.Seq2[*Record, error]` for each ".geojson" file in the Git repositories identified by 'uris'.
 func (it *GitIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*iterate.Record, error] {
 
 	return func(yield func(rec *iterate.Record, err error) bool) {
@@ -229,6 +231,8 @@ func (it *GitIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*i
 				continue
 			}
 
+			stopped := false
+
 			err = tree.Files().ForEach(func(f *object.File) error {
 
 				logger := slog.Default()
@@ -244,6 +248,8 @@ func (it *GitIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*i
 					// logger.Debug("Not a .geojson file, skipping.")
 					return nil
 				}
+
+				atomic.AddInt64(&it.seen, 1)
 
 				r, err := f.Reader()
 
@@ -287,7 +293,11 @@ func (it *GitIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*i
 
 				rec := iterate.NewRecord(f.Name, rsc)
 
-				yield(rec, nil)
+				if !yield(rec, nil) {
+					stopped = true
+					return storer.ErrStop
+				}
+
 				return nil
 			})
 
@@ -297,16 +307,20 @@ func (it *GitIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*i
 				return
 			}
 
+			if stopped {
+				return
+			}
+
 		}
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *GitIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *GitIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

@@ -8,13 +8,15 @@ import (
 
 	"github.com/sfomuseum/go-csvdict/v2"
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/reader"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
 	"os"
 )
 
+// PropertyCommand is the wof.Command that prints properties of records.
 type PropertyCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by PropertyCommand.
 	wof.Command
 }
 
@@ -23,12 +25,15 @@ func init() {
 	wof.RegisterCommand(ctx, "property", NewPropertyCommand)
 }
 
+// NewPropertyCommand returns a new PropertyCommand; 'cmd' is ignored.
 func NewPropertyCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &PropertyCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and prints the requested properties of each record named by the remaining arguments,
+// either one value per line or, if the format is "csv", as CSV rows to STDOUT.
 func (c *PropertyCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

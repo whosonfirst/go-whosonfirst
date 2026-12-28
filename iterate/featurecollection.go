@@ -3,27 +3,23 @@ package iterate
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"iter"
 	"sync/atomic"
 
 	"github.com/whosonfirst/go-ioutil"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate/filters"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
 )
 
 func init() {
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "featurecollection", NewFeatureCollectionIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "featurecollection", NewFeatureCollectionIterator)
 }
 
 // FeatureCollectionIterator implements the `Iterator` interface for crawling features in a GeoJSON FeatureCollection record.
 type FeatureCollectionIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by FeatureCollectionIterator.
 	Iterator
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
@@ -33,7 +29,7 @@ type FeatureCollectionIterator struct {
 	iterating *atomic.Bool
 }
 
-// NewFeatureCollectionIterator() returns a new `FeatureCollectionIterator` instance configured by 'uri' in the form of:
+// NewFeatureCollectionIterator returns a new `FeatureCollectionIterator` instance configured by 'uri' in the form of:
 //
 //	featurecollection://?{PARAMETERS}
 //
@@ -94,8 +90,8 @@ func (it *FeatureCollectionIterator) Iterate(ctx context.Context, uris ...string
 			}
 
 			type FC struct {
-				Type     string
-				Features []any
+				Type     string `json:"type"`
+				Features []any  `json:"features"`
 			}
 
 			var collection FC
@@ -114,14 +110,14 @@ func (it *FeatureCollectionIterator) Iterate(ctx context.Context, uris ...string
 
 				select {
 				case <-ctx.Done():
-					break
+					return
 				default:
 					// pass
 				}
 
 				path := fmt.Sprintf("%s#%d", uri, i)
 
-				feature, err := json.Marshal(f)
+				feature, err := json.Marshal(f, json.Deterministic(true))
 
 				if err != nil {
 					if !yield(nil, fmt.Errorf("Failed to marshal feature for '%s', %w", path, err)) {
@@ -130,6 +126,8 @@ func (it *FeatureCollectionIterator) Iterate(ctx context.Context, uris ...string
 
 					continue
 				}
+
+				atomic.AddInt64(&it.seen, 1)
 
 				br := bytes.NewReader(feature)
 				rsc, err := ioutil.NewReadSeekCloser(br)
@@ -172,12 +170,12 @@ func (it *FeatureCollectionIterator) Iterate(ctx context.Context, uris ...string
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *FeatureCollectionIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *FeatureCollectionIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

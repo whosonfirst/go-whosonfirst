@@ -7,22 +7,25 @@ import (
 	"log/slog"
 	"os"
 
-	_ "github.com/whosonfirst/go-whosonfirst/v4/iterate/reader"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/reader"
 
 	"github.com/paulmach/orb/encoding/wkt"
 	"github.com/paulmach/orb/geojson"
 	"github.com/sfomuseum/go-flags/multi"
 	"github.com/tidwall/gjson"
-	export "github.com/whosonfirst/go-whosonfirst/v4/export"
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate"
-	uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
-	wof_writer "github.com/whosonfirst/go-whosonfirst/v4/writer"
-	"github.com/whosonfirst/go-writer/v3"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/internal/update"
+	export "github.com/whosonfirst/go-whosonfirst/v5/export"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
+	uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/internal/update"
+	cli_reader "github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	cli_writer "github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
+	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/writer"
 )
 
+// EnsurePropertyCommand is the wof.Command that ensures records have specific property values (and optionally a geometry).
 type EnsurePropertyCommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by EnsurePropertyCommand.
 	wof.Command
 }
 
@@ -31,12 +34,15 @@ func init() {
 	wof.RegisterCommand(ctx, "ensure-property", NewEnsurePropertyCommand)
 }
 
+// NewEnsurePropertyCommand returns a new EnsurePropertyCommand; 'cmd' is ignored.
 func NewEnsurePropertyCommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &EnsurePropertyCommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and, for each non-alternate record yielded by the iterator, assigns the
+// configured string, integer, float and boolean properties (and geometry), writing the exported record only if it changed.
 func (c *EnsurePropertyCommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()
@@ -55,13 +61,14 @@ func (c *EnsurePropertyCommand) Run(ctx context.Context, args []string) error {
 		return fmt.Errorf("Failed to create exporter for '%s', %v", exporter_uri, err)
 	}
 
-	wr, err := writer.NewWriter(ctx, writer_uri)
+	writers := cli_writer.NewWriterSet(access_token_uri, pr_owner, gh_fork)
+	wr, err := writers.Writer(ctx, writer_uri)
 
 	if err != nil {
 		return fmt.Errorf("Failed to create writer for '%s', %v", writer_uri, err)
 	}
 
-	iter, err := iterate.NewIterator(ctx, iterator_uri)
+	iter, err := iterate.NewIterator(ctx, cli_reader.IteratorURI(iterator_uri, reader_uri))
 
 	if err != nil {
 		return fmt.Errorf("Failed to create new iterator, %w", err)
@@ -258,11 +265,17 @@ func (c *EnsurePropertyCommand) Run(ctx context.Context, args []string) error {
 			continue
 		}
 
-		_, new_body, err = ex.Export(ctx, new_body)
+		_, new_body, err = export.ExportEdited(ctx, ex, body, new_body)
 
 		if err != nil {
 			logger.Error("Failed to export updated record", "error", err)
 			return err
+		}
+
+		err = cli_writer.SetOriginal(ctx, wr, body)
+
+		if err != nil {
+			return fmt.Errorf("Failed to prepare writer for %s, %w", rec.Path, err)
 		}
 
 		_, err = wof_writer.WriteBytes(ctx, wr, new_body)
@@ -275,5 +288,6 @@ func (c *EnsurePropertyCommand) Run(ctx context.Context, args []string) error {
 		logger.Info("Updated record")
 	}
 
-	return nil
+	// Writers are only closed on success so that a failure does not open a partial pull request
+	return writers.Close(ctx)
 }

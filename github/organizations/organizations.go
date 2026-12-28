@@ -8,29 +8,45 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/go-github/v88/github"
-	"github.com/whosonfirst/go-whosonfirst/v4/github/client"
+	"github.com/google/go-github/v93/github"
+	"github.com/whosonfirst/go-whosonfirst/v5/github/client"
 )
 
+// ListOptions defines the filters applied when listing the repositories in an organization.
 type ListOptions struct {
-	Prefix          []string
-	Exclude         []string
-	Forked          bool
-	NotForked       bool
+	// Prefix limits results to repositories whose names start with one of these prefixes.
+	Prefix []string
+	// Exclude omits repositories whose names start with one of these prefixes.
+	Exclude []string
+	// Forked limits results to forked repositories.
+	Forked bool
+	// NotForked omits forked repositories.
+	NotForked bool
+	// ExcludeArchived omits archived repositories.
 	ExcludeArchived bool
-	AccessToken     string
-	PushedSince     *time.Time
-	Debug           bool
-	EnsureCommits   bool
-}
-
-type CreateOptions struct {
+	// AccessToken is an optional GitHub access token.
 	AccessToken string
-	Name        string
-	Description string
-	Private     bool
+	// PushedSince omits repositories not pushed to since this time.
+	PushedSince *time.Time
+	// Debug enables additional logging.
+	Debug bool
+	// EnsureCommits omits repositories with no commits (since PushedSince, if set) or whose most recent such commit has no files.
+	EnsureCommits bool
 }
 
+// CreateOptions defines the properties of a repository to create with CreateRepo.
+type CreateOptions struct {
+	// AccessToken is the GitHub access token used to create the repository.
+	AccessToken string
+	// Name is the name of the repository.
+	Name string
+	// Description is the description of the repository.
+	Description string
+	// Private indicates whether the repository is private.
+	Private bool
+}
+
+// NewDefaultListOptions returns ListOptions with no filters applied.
 func NewDefaultListOptions() *ListOptions {
 
 	opts := ListOptions{
@@ -47,7 +63,7 @@ func NewDefaultListOptions() *ListOptions {
 	return &opts
 }
 
-// CreateRepo is a helper method for creating a new
+// CreateRepo creates a new repository in the GitHub organization 'org_name' as described by 'opts'.
 func CreateRepo(org_name string, opts *CreateOptions) error {
 
 	// https://docs.github.com/en/rest/reference/repos#create-an-organization-repository
@@ -59,11 +75,11 @@ func CreateRepo(org_name string, opts *CreateOptions) error {
 	cl, err := client.NewClient(ctx, opts.AccessToken)
 
 	if err != nil {
-		return fmt.Errorf("Failed to create new client, %w", err)
+		return fmt.Errorf("failed to create new client: %w", err)
 	}
 
-	r := &github.Repository{
-		Name:        &opts.Name,
+	r := github.CreateRepositoryRequest{
+		Name:        opts.Name,
 		Private:     &opts.Private,
 		Description: &opts.Description,
 	}
@@ -77,6 +93,7 @@ func CreateRepo(org_name string, opts *CreateOptions) error {
 	return nil
 }
 
+// ListRepos returns the names of the repositories in the organization 'org' that match 'opts'.
 func ListRepos(org string, opts *ListOptions) ([]string, error) {
 
 	repos := make([]string, 0)
@@ -91,6 +108,8 @@ func ListRepos(org string, opts *ListOptions) ([]string, error) {
 	return repos, err
 }
 
+// ListReposWithCallback invokes 'cb' for each repository in the organization 'org' that matches 'opts'. It stops and
+// returns the first error encountered, including any returned by 'cb'.
 func ListReposWithCallback(org string, opts *ListOptions, cb func(repo *github.Repository) error) error {
 
 	ctx := context.Background()
@@ -102,14 +121,14 @@ func ListReposWithCallback(org string, opts *ListOptions, cb func(repo *github.R
 	}
 
 	gh_opts := &github.RepositoryListByOrgOptions{
-		ListOptions: github.ListOptions{PerPage: 100},
+		PerPage: 100,
 	}
 
 	for {
 
 		select {
 		case <-ctx.Done():
-			break
+			return ctx.Err()
 		default:
 			// pass
 		}
@@ -209,6 +228,10 @@ func ListReposWithCallback(org string, opts *ListOptions, cb func(repo *github.R
 
 				list_opts := new(github.ListOptions)
 				c, _, err := cl.Repositories.GetCommit(ctx, org, *r.Name, *last_commit.SHA, list_opts)
+
+				if err != nil {
+					return fmt.Errorf("Failed to get commit %s for %s, %w", *last_commit.SHA, *r.Name, err)
+				}
 
 				if len(c.Files) == 0 {
 					slog.Info("No files in last commit", "org", org, "repo", *r.Name, "sha", *last_commit.SHA)

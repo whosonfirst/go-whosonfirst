@@ -1,21 +1,24 @@
 package api
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"net/http"
 
-	"github.com/aaronland/go-http/v4/slog"
+	"github.com/aaronland/go-http/v5/slog"
 	"github.com/paulmach/orb/encoding/wkt"
 	"github.com/paulmach/orb/geojson"
-	"github.com/whosonfirst/go-whosonfirst/v4/derivatives"
-	derivatives_http "github.com/whosonfirst/go-whosonfirst/v4/derivatives/http"
-	wof_http "github.com/whosonfirst/go-whosonfirst/v4/http"
+	"github.com/whosonfirst/go-whosonfirst/v5/derivatives"
+	derivatives_http "github.com/whosonfirst/go-whosonfirst/v5/derivatives/http"
+	wof_http "github.com/whosonfirst/go-whosonfirst/v5/http"
 )
 
+// WKTHandlerOptions defines configuration options for WKTHandler.
 type WKTHandlerOptions struct {
+	// Provider is used to retrieve Who's On First records.
 	Provider derivatives.Provider
 }
 
+// WKTHandler returns an http.Handler that serves the geometry of the requested record as well-known text (text/plain).
 func WKTHandler(opts *WKTHandlerOptions) (http.Handler, error) {
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
@@ -56,6 +59,13 @@ func WKTHandler(opts *WKTHandlerOptions) (http.Handler, error) {
 		}
 
 		geom := f.Geometry
+
+		if geom == nil {
+			logger.Error("Feature has no geometry")
+			http.Error(rsp, "Record has no geometry", http.StatusNotFound)
+			return
+		}
+
 		wkt := wkt.Marshal(geom)
 
 		rsp.Header().Set("Content-Type", "text/plain")

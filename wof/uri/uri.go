@@ -6,12 +6,14 @@ import (
 	_ "log/slog"
 	"path/filepath"
 
-	wof_uri "github.com/whosonfirst/go-whosonfirst/v4/uri"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof"
-	"github.com/whosonfirst/go-whosonfirst/v4/wof/uris"
+	wof_uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
 )
 
+// URICommand is the wof.Command that prints the relative (nested) path for Who's On First IDs.
 type URICommand struct {
+	// Command is the embedded interface; it is never assigned and Run is implemented by URICommand.
 	wof.Command
 }
 
@@ -20,12 +22,14 @@ func init() {
 	wof.RegisterCommand(ctx, "uri", NewURICommand)
 }
 
+// NewURICommand returns a new URICommand; 'cmd' is ignored.
 func NewURICommand(ctx context.Context, cmd string) (wof.Command, error) {
 
 	c := &URICommand{}
 	return c, nil
 }
 
+// Run parses 'args' using DefaultFlagSet and prints the relative path (optionally joined to a prefix) for each ID or URI named by the remaining arguments.
 func (c *URICommand) Run(ctx context.Context, args []string) error {
 
 	fs := DefaultFlagSet()

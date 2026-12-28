@@ -6,7 +6,7 @@ import (
 	"github.com/tidwall/gjson"
 )
 
-// Type() returns the `geometry.type` property for 'body'.
+// Type returns the `geometry.type` value in 'body', or an error if it is missing.
 func Type(body []byte) (string, error) {
 
 	rsp := gjson.GetBytes(body, "geometry.type")

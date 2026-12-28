@@ -3,5 +3,5 @@
 package wof
 
 import (
-	_ "github.com/whosonfirst/go-whosonfirst/v4/wof/hierarchy/rebuild"
+	_ "github.com/whosonfirst/go-whosonfirst/v5/wof/hierarchy/rebuild"
 )

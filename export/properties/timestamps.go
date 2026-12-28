@@ -5,6 +5,7 @@ import (
 	"fmt"
 )
 
+// EnsureTimestamps calls EnsureCreated and then EnsureLastModified on feature.
 func EnsureTimestamps(ctx context.Context, feature []byte) ([]byte, error) {
 
 	feature, err := EnsureCreated(ctx, feature)
@@ -22,6 +23,7 @@ func EnsureTimestamps(ctx context.Context, feature []byte) ([]byte, error) {
 	return feature, nil
 }
 
+// RemoveTimestamps removes the wof:lastmodified property from feature. The wof:created property is left in place.
 func RemoveTimestamps(ctx context.Context, feature []byte) ([]byte, error) {
 
 	feature, err := RemoveLastModified(ctx, feature)

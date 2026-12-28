@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net/http"
 	"net/url"
 	"path/filepath"
 	"strconv"
@@ -13,9 +14,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/google/go-github/v74/github"
+	"github.com/google/go-github/v93/github"
 	wof_writer "github.com/whosonfirst/go-writer/v3"
-	"golang.org/x/oauth2"
 )
 
 const GITHUBAPI_SCHEME string = "githubapi"
@@ -63,32 +63,25 @@ func NewGitHubAPIWriter(ctx context.Context, uri string) (wof_writer.Writer, err
 	}
 
 	repo := parts[0]
-	branch := DEFAULT_BRANCH
 
 	q := u.Query()
 
-	token := q.Get("access_token")
-
 	prefix := q.Get("prefix")
-	q_branch := q.Get("branch")
 
-	if token == "" {
-		return nil, errors.New("Missing access token")
+	client, err := newClient(ctx, q)
+
+	if err != nil {
+		return nil, err
 	}
-
-	if q_branch != "" {
-		branch = q_branch
-	}
-
-	ts := oauth2.StaticTokenSource(
-		&oauth2.Token{AccessToken: token},
-	)
-
-	tc := oauth2.NewClient(ctx, ts)
-	client := github.NewClient(tc)
 
 	users := client.Users
 	user, _, err := users.Get(ctx, "")
+
+	if err != nil {
+		return nil, err
+	}
+
+	branch, err := resolveBranch(ctx, client, u.Host, repo, q.Get("branch"))
 
 	if err != nil {
 		return nil, err
@@ -208,7 +201,9 @@ func (wr *GitHubAPIWriter) Write(ctx context.Context, uri string, fh io.ReadSeek
 
 	get_rsp, _, _, err := wr.client.Repositories.GetContents(ctx, wr.owner, wr.repo, url, get_opts)
 
-	if err == nil {
+	// get_rsp is nil, without an error, if url is a directory.
+
+	if err == nil && get_rsp != nil {
 		commit_msg = fmt.Sprintf(wr.templates.Update, url)
 		update_opts.Message = github.String(commit_msg)
 		update_opts.SHA = get_rsp.SHA
@@ -218,9 +213,12 @@ func (wr *GitHubAPIWriter) Write(ctx context.Context, uri string, fh io.ReadSeek
 
 	if err != nil {
 
+		// There is no response if, for example, the request never reached GitHub.
+		is_conflict := update_rsp != nil && update_rsp.Response != nil && update_rsp.StatusCode == http.StatusConflict
+
 		try_to_recover := false
 
-		if update_rsp.StatusCode == 409 && wr.retry_on_conflict {
+		if is_conflict && wr.retry_on_conflict {
 			try_to_recover = true
 		}
 
@@ -253,7 +251,7 @@ func (wr *GitHubAPIWriter) Write(ctx context.Context, uri string, fh io.ReadSeek
 
 		// 409 error
 
-		if update_rsp.StatusCode == 409 {
+		if is_conflict {
 			return wr.Write(ctx, uri, fh)
 		}
 

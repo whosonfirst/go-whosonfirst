@@ -3,5 +3,6 @@ CREATE TABLE {{ .Name }} (
 	ancestor_id BIGINT(20) UNSIGNED NOT NULL,
 	ancestor_placetype VARCHAR(255),
 	lastmodified BIGINT(20),
-	UNIQUE KEY {{ .Name }}_by_ancestor (id, ancestor_id)
+	UNIQUE KEY {{ .Name }}_by_ancestor (id, ancestor_id),
+	KEY {{ .Name }}_by_ancestor_id (ancestor_id, id)
 );

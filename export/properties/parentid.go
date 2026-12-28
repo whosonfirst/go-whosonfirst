@@ -5,9 +5,10 @@ import (
 
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
-	wof_properties "github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
+	wof_properties "github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
+// EnsureParentId sets the wof:parent_id property of feature to -1 if it is not already present.
 func EnsureParentId(ctx context.Context, feature []byte) ([]byte, error) {
 
 	rsp := gjson.GetBytes(feature, wof_properties.PATH_WOF_PARENTID)

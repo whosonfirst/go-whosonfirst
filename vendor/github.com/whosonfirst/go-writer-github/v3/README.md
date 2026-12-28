@@ -52,6 +52,10 @@ _Error handling has been omitted for brevity._
 
 ## URIs
 
+All the schemes below need an access token. It can be passed literally, as `access_token`, or as `access_token_uri`: a [gocloud.dev/runtimevar](https://gocloud.dev/howto/runtimevar/) URI, for example `file:///path/to/token`, whose value is the token. The URI needs to be URL-encoded. `access_token_uri` is only used if `access_token` is empty (or `{access_token}`).
+
+If `branch` is empty the repository's default branch, as reported by GitHub, is used.
+
 Note: The `githubapi-pr`, `githubapi-tree` and `githubapi-branch` URI schemes (and packages) developed independently to address specific needs. It is possible (desirable) that these three packages get merged in to a single scheme with specific query parameters. That has not happened yet.
 
 ### githubapi
@@ -71,8 +75,9 @@ The following query parameters are supported for `go-writer-github` writers:
 
 | Name | Value | Required | Notes |
 | --- | --- | --- | --- |
-| access_token | string | yes | A valid GitHub API access token |
-| branch | string | no | A valid Git repository branch. Default is `main`. |
+| access_token | string | yes, unless `access_token_uri` is set | A valid GitHub API access token |
+| access_token_uri | string | no | A runtimevar URI whose value is the access token |
+| branch | string | no | A valid Git repository branch. Default is the repository's default branch. |
 | prefix | string | no | An optional path to prepend URIs (for writing) with. |
 | new | string | no | A valid string for formatting new file commit messages. Default is `Created %s`. |
 | update | string | no | A valid string for formatting updated file commit messages. Default is `Updated %s`. |
@@ -85,7 +90,7 @@ For example:
 ```
 githubapi://whosonfirst-data/whosonfirst-data-admin-us \
 	?access_token={access_token} \
-	&branch=main
+	&branch=master
 ```
 
 ### githubapi-pr
@@ -105,8 +110,9 @@ The following query parameters are supported for `githubapi-pr` writers:
 
 | Name | Value | Required | Notes |
 | --- | --- | --- | --- |
-| access_token | string | yes | A valid GitHub API access token |
-| branch | string | no | A valid Git repository branch. Default is `main`. |
+| access_token | string | yes, unless `access_token_uri` is set | A valid GitHub API access token |
+| access_token_uri | string | no | A runtimevar URI whose value is the access token |
+| branch | string | no | A valid Git repository branch. Default is the repository's default branch. |
 | prefix | string | no | An optional path to prepend URIs (for writing) with. |
 | pr-owner | string | no | The user or organization name where the pull request will be created. If empty will default to GitHub owner or organization defined in URI host field. |
 | pr-repo | string | no | The repository name where the pull request will be created. If empty will default to GitHub owner or organization defined in URI path field. |
@@ -115,7 +121,17 @@ The following query parameters are supported for `githubapi-pr` writers:
 | pr-description | string | yes | The description of the pull request being created. |
 | pr-author | string | no | The author of the pull request being created. If empty the name associated with the GitHub access token will be used (must not be empty). |
 | pr-email | string | no | The email address associated with the pull request being created. If empty the email address associated with the GitHub access token will be used (must not be empty). |
-| pr-ensure-repo | bool | no | If true then the existence of {pr_owner}/{pr_repo} will be checked. If it does not exist then it will be forked (and if necessary renamed) from the organization and repo defined in the URI Host and Path fields. |
+| ensure-repo | bool | no | If true then the existence of {pr_owner}/{pr_repo} will be checked. If it does not exist then it will be forked (and if necessary renamed) from the organization and repo defined in the URI Host and Path fields. `pr_owner` may be an organization or the account the token belongs to. `pr-ensure-repo` is accepted as an alias. |
+
+The PR branch is created from the head of `branch` in the repository named in the URI, even when writing to a fork. After `Close()` the URL of the pull request is logged and is also available from the writer's `PullRequestURL()` method:
+
+```
+if pr_wr, ok := wr.(*writer.GitHubAPIPullRequestWriter); ok {
+	fmt.Println(pr_wr.PullRequestURL())
+}
+```
+
+Here `writer` is this package (`github.com/whosonfirst/go-writer-github/v3`).
 
 For example:
 
@@ -154,8 +170,9 @@ The following query parameters are supported for `githubapi-tree` writers:
 
 | Name | Value | Required | Notes |
 | --- | --- | --- | --- |
-| access_token | string | yes | A valid GitHub API access token |
-| branch | string | no | A valid Git repository branch. Default is `main`. |
+| access_token | string | yes, unless `access_token_uri` is set | A valid GitHub API access token |
+| access_token_uri | string | no | A runtimevar URI whose value is the access token |
+| branch | string | no | A valid Git repository branch. Default is the repository's default branch. |
 | prefix | string | no | An optional path to prepend URIs (for writing) with. |
 | to-branch | string | yes | The name of branch that the pull request will be created for. _If `to-branch` starts with the value of the `writer.BRANCH_UUID_PREFIX` constant ("{prefix}-") then that string will be replaced with the value of the current Unix timestamp followed by "-" followed by a new UUID (v4) string. For example if `to-branch` is "{prefix}-test" it would become "{TIMESTAMP}-{UUID}-test"._ |
 | description | string | yes | The description of the pull request being created. |
@@ -191,8 +208,9 @@ The following query parameters are supported for `githubapi-branch` writers:
 
 | Name | Value | Required | Notes |
 | --- | --- | --- | --- |
-| access_token | string | yes | A valid GitHub API access token |
-| branch | string | no | A valid Git repository branch. Default is `main`. |
+| access_token | string | yes, unless `access_token_uri` is set | A valid GitHub API access token |
+| access_token_uri | string | no | A runtimevar URI whose value is the access token |
+| branch | string | no | A valid Git repository branch. Default is the repository's default branch. |
 | prefix | string | no | An optional path to prepend URIs (for writing) with. |
 | to-branch | string | yes | The name of branch that the pull request will be created for. _If `to-branch` starts with the value of the `writer.BRANCH_UUID_PREFIX` constant ("{prefix}-") then that string will be replaced with the value of the current Unix timestamp followed by "-" followed by a new UUID (v4) string. For example if `to-branch` is "{prefix}-test" it would become "{TIMESTAMP}-{UUID}-test"._ |
 | description | string | yes | The description of the pull request being created. |

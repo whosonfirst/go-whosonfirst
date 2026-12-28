@@ -3,7 +3,6 @@ package iterate
 import (
 	"context"
 	"fmt"
-	"io"
 	"io/fs"
 	"iter"
 	"log/slog"
@@ -11,20 +10,16 @@ import (
 	"path/filepath"
 	"sync/atomic"
 
-	"github.com/whosonfirst/go-whosonfirst/v4/iterate/filters"
+	"github.com/whosonfirst/go-whosonfirst/v5/iterate/filters"
 )
 
 func init() {
-	ctx := context.Background()
-	err := RegisterIterator(ctx, "directory", NewDirectoryIterator)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterIterator(context.Background(), "directory", NewDirectoryIterator)
 }
 
 // DirectoryIterator implements the `Iterator` interface for crawling records in a directory.
 type DirectoryIterator struct {
+	// Iterator is the embedded interface; it is left nil and its methods are implemented by DirectoryIterator.
 	Iterator
 	// filters is a `filters.Filters` instance used to include or exclude specific records from being crawled.
 	filters filters.Filters
@@ -34,7 +29,7 @@ type DirectoryIterator struct {
 	iterating *atomic.Bool
 }
 
-// NewDirectoryIterator() returns a new `DirectoryIterator` instance configured by 'uri' in the form of:
+// NewDirectoryIterator returns a new `DirectoryIterator` instance configured by 'uri' in the form of:
 //
 //	directory://?{PARAMETERS}
 //
@@ -58,7 +53,7 @@ func NewDirectoryIterator(ctx context.Context, uri string) (Iterator, error) {
 		iterating: new(atomic.Bool),
 	}
 
-	return it, nil
+	return NewConcurrentIterator(ctx, uri, it)
 }
 
 // Iterate will return an `iter.Seq2[*Record, error]` for each record encountered in 'uris'.
@@ -97,6 +92,7 @@ func (it *DirectoryIterator) Iterate(ctx context.Context, uris ...string) iter.S
 			}
 
 			root_fs := root.FS()
+			stopped := false
 
 			err = fs.WalkDir(root_fs, ".", func(path string, d fs.DirEntry, err error) error {
 
@@ -110,7 +106,8 @@ func (it *DirectoryIterator) Iterate(ctx context.Context, uris ...string) iter.S
 				if err != nil {
 
 					if !yield(nil, err) {
-						return err
+						stopped = true
+						return fs.SkipAll
 					}
 
 					return nil
@@ -129,7 +126,8 @@ func (it *DirectoryIterator) Iterate(ctx context.Context, uris ...string) iter.S
 					r.Close()
 
 					if !yield(nil, fmt.Errorf("Failed to create reader for '%s', %w", abs_path, err)) {
-						return err
+						stopped = true
+						return fs.SkipAll
 					}
 
 					return nil
@@ -142,7 +140,8 @@ func (it *DirectoryIterator) Iterate(ctx context.Context, uris ...string) iter.S
 					if err != nil {
 						r.Close()
 						if !yield(nil, fmt.Errorf("Failed to apply filters for '%s', %w", path, err)) {
-							return err
+							stopped = true
+							return fs.SkipAll
 						}
 
 						return nil
@@ -157,25 +156,30 @@ func (it *DirectoryIterator) Iterate(ctx context.Context, uris ...string) iter.S
 				rec := NewRecord(path, r)
 
 				if !yield(rec, nil) {
-					return io.EOF
+					stopped = true
+					return fs.SkipAll
 				}
 
 				return nil
 			})
 
-			if err != nil && err != io.EOF {
+			if err != nil {
 				logger.Error("Failed to walk dir", "error", err)
+			}
+
+			if stopped {
+				return
 			}
 		}
 	}
 }
 
-// Seen() returns the total number of records processed so far.
+// Seen returns the total number of records processed so far.
 func (it *DirectoryIterator) Seen() int64 {
 	return atomic.LoadInt64(&it.seen)
 }
 
-// IsIterating() returns a boolean value indicating whether 'it' is still processing documents.
+// IsIterating returns a boolean value indicating whether 'it' is still processing documents.
 func (it *DirectoryIterator) IsIterating() bool {
 	return it.iterating.Load()
 }

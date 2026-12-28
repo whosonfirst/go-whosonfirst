@@ -6,34 +6,53 @@ import (
 	"fmt"
 
 	database_sql "github.com/sfomuseum/go-database/sql"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v4/feature/properties"
-	"github.com/whosonfirst/go-whosonfirst/v4/names/tags"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
+	"github.com/whosonfirst/go-whosonfirst/v5/names/tags"
 )
 
+// NAMES_TABLE_NAME is the name of the names table.
 const NAMES_TABLE_NAME string = "names"
 
+// NamesTable indexes the names (`name:*` properties) of Who's On First records, split into language tag components.
 type NamesTable struct {
+	// Table is embedded to declare the database_sql.Table interface; it is left nil.
 	database_sql.Table
+	// FeatureTable is embedded to declare the FeatureTable interface; it is left nil.
 	FeatureTable
+	// name is the table name.
 	name string
 }
 
+// NamesRow is a row in the names table.
 type NamesRow struct {
-	Id           int64
-	Placetype    string
-	Country      string
-	Language     string
-	ExtLang      string
-	Script       string
-	Region       string
-	Variant      string
-	Extension    string
-	PrivateUse   string
-	Name         string
+	// Id is the Who's On First ID of the record.
+	Id int64
+	// Placetype is the placetype of the record.
+	Placetype string
+	// Country is the country code of the record.
+	Country string
+	// Language is the language subtag of the name's language tag.
+	Language string
+	// ExtLang is the extended language subtag of the name's language tag.
+	ExtLang string
+	// Script is the script subtag of the name's language tag.
+	Script string
+	// Region is the region subtag of the name's language tag.
+	Region string
+	// Variant is the variant subtag of the name's language tag.
+	Variant string
+	// Extension is the extension subtag of the name's language tag.
+	Extension string
+	// PrivateUse is the private use subtag of the name's language tag, for example "x_preferred".
+	PrivateUse string
+	// Name is a single name value.
+	Name string
+	// LastModified is the Unix timestamp when the record was last modified.
 	LastModified int64
 }
 
+// NewNamesTableWithDatabase returns a new names table and creates it in db if necessary.
 func NewNamesTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Table, error) {
 
 	t, err := NewNamesTable(ctx)
@@ -51,6 +70,7 @@ func NewNamesTableWithDatabase(ctx context.Context, db *sql.DB) (database_sql.Ta
 	return t, nil
 }
 
+// NewNamesTable returns a new names table without touching any database.
 func NewNamesTable(ctx context.Context) (database_sql.Table, error) {
 
 	t := NamesTable{
@@ -60,23 +80,28 @@ func NewNamesTable(ctx context.Context) (database_sql.Table, error) {
 	return &t, nil
 }
 
+// Name returns the name of the names table.
 func (t *NamesTable) Name() string {
 	return t.name
 }
 
+// Schema returns the names table schema for the driver of db.
 func (t *NamesTable) Schema(db *sql.DB) (string, error) {
 	return LoadSchema(db, NAMES_TABLE_NAME)
 }
 
+// InitializeTable creates the names table in db if it does not already exist.
 func (t *NamesTable) InitializeTable(ctx context.Context, db *sql.DB) error {
 
 	return database_sql.CreateTableIfNecessary(ctx, db, t)
 }
 
+// IndexRecord indexes i, which must be a []byte GeoJSON record, by calling IndexFeature. It panics if i is not a []byte.
 func (t *NamesTable) IndexRecord(ctx context.Context, db *sql.DB, tx *sql.Tx, i any) error {
 	return t.IndexFeature(ctx, db, tx, i.([]byte))
 }
 
+// IndexFeature replaces the rows for the record f with one row per name value in its `name:*` properties. Alt files are ignored.
 func (t *NamesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f []byte) error {
 
 	if alt.IsAlt(f) {
@@ -143,7 +168,7 @@ func (t *NamesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f
 				insert_q = fmt.Sprintf(`INSERT INTO %s (
 	    				id, placetype, country,
 					language, extlang,
-					region, script, variant,
+					script, region, variant,
 	    				extension, privateuse,
 					name,
 	    				lastmodified
@@ -161,7 +186,7 @@ func (t *NamesTable) IndexFeature(ctx context.Context, db *sql.DB, tx *sql.Tx, f
 				insert_q = fmt.Sprintf(`INSERT INTO %s (
 	    				id, placetype, country,
 					language, extlang,
-					region, script, variant,
+					script, region, variant,
 	    				extension, privateuse,
 					name,
 	    				lastmodified

@@ -45,6 +45,7 @@ cli:
 	@make cli-properties
 	@make cli-spr
 	@make cli-spatial
+	@make cli-tippecanoe
 
 spec:
 	@make spec-placetypes
@@ -108,6 +109,9 @@ cli-properties:
 
 cli-spr:
 	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-spr-as-geojson cmd/wof-spr-as-geojson/main.go
+
+cli-tippecanoe:
+	go build -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/wof-tippecanoe-features cmd/wof-tippecanoe-features/main.go
 
 cli-spatial-sqlite:
 	@make cli-spatial

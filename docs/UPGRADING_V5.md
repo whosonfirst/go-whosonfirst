@@ -15,6 +15,7 @@ The principal API changes in v5 are:
 | [`findingaid`](#findingaid) | A resolver type is renamed and the HTTP resolver validates responses. |
 | [`iterate/parquet`](#iterateparquet) | Merged into `iterate` and removed. |
 | [`spelunker`](#spelunker) | The `whosonfirst/spelunker` code is now part of this module. |
+| [`tippecanoe`](#go-whosonfirst-tippecanoe) | The `whosonfirst/go-whosonfirst-tippecanoe` code is now part of this module. |
 | [`database/sql/tables`](#spelunker-database-table) | The `spelunker` table has been removed. |
 
 Most other packages require only an import path update. Review the [export behaviour](#export), [dependency changes](#dependencies) and [retired commands and application packages](#command-line-tools) before migrating.
@@ -545,6 +546,26 @@ The code from [whosonfirst/spelunker](https://github.com/whosonfirst/spelunker) 
 
 See [SPELUNKER.md](SPELUNKER.md) for how to run it.
 
+## `go-whosonfirst-tippecanoe`
+
+The code from [whosonfirst/go-whosonfirst-tippecanoe](https://github.com/whosonfirst/go-whosonfirst-tippecanoe) has been merged in to this module. Update your imports:
+
+| Before | v5 |
+| --- | --- |
+| `github.com/whosonfirst/go-whosonfirst-tippecanoe` | `github.com/whosonfirst/go-whosonfirst/v5/tippecanoe` |
+| `github.com/whosonfirst/go-whosonfirst-tippecanoe/app/features` | `github.com/whosonfirst/go-whosonfirst/v5/app/tippecanoe/features` |
+
+`IterwriterCallbackFuncBuilderOptions.IncludeAltFiles` is now `IncludeAltGeoms`.
+
+The `features` command is now [`wof-tippecanoe-features`](../cmd/wof-tippecanoe-features/), built with `make cli-tippecanoe`. It is a separate tool, not a `wof` subcommand. Update your scripts:
+
+* `-writer-uri` takes a single, plain value rather than one or more `runtimevar` URIs. It defaults to `jsonl://?writer=stdout://`, so `-writer-uri 'constant://?val=jsonl://?writer=stdout://'` can be removed.
+* `-include-alt-files` is now `-include-alt-geoms`.
+* `-monitor-uri` has been removed.
+* The `-query`, `-query-mode`, `-git-*` and `-verbose` flags are new.
+
+The standard places results which it writes follow v5 rules. In particular `mz:is_deprecated` is now `0`, rather than `-1`, for records without an `edtf:deprecated` property.
+
 ## Spelunker database table
 
 The `spelunker` SQL table has been removed. The SQL Spelunker never read it: record pages are derived from the `geojson` table.
@@ -635,6 +656,7 @@ Several standalone commands have been retired. Not all have direct replacements.
 | `wof-parquet-export` | `wof iter-writer -iterator-uri git:// -writer-uri 'parquet://{ROOT}/{repo}.parquet'`, replacing `-writer-root {ROOT}`. The `-git-*` flags are unchanged. `-iterator-uri` defaults to `repo://`, so pass `git://` explicitly to clone repositories. There is no default `-writer-uri`. |
 | `wof-parquet-write` | `wof iter-writer -writer-uri parquet://{PATH}`, or `parquet://-` for STDOUT. |
 | `wof-inner-point`, `wof-spatial-inner-point` | `wof label-centroid -geojson`. It takes one path per invocation, so use a shell loop for several. The point is rounded and has `lbl:latitude` and `lbl:longitude` properties instead of `hello`. |
+| `features` (from `go-whosonfirst-tippecanoe`) | [`wof-tippecanoe-features`](#go-whosonfirst-tippecanoe) |
 | `wof-sql-iterwriter` | No direct CLI replacement. Use `wof index sql` for bulk indexing or `database/sql/writer` in Go for streaming writes. |
 | `wof-spatial-pip` | `wof pip` resolves `wof:parent_id`, `wof:hierarchy` and `wof:country`, not the list of spatial matches. Use `spatial/query` in Go for query results. |
 | `wof-spatial-update-hierarchies` | `wof repip` writes changed records to STDOUT. Use `-stdout=false` to update files in place. |

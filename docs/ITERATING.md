@@ -369,5 +369,6 @@ func (it *CustomIterator) Close() error {
 
 * [wof emit](../wof/emit) writes records as GeoJSON, CSV, SPR or Parquet data.
 * [wof iter-writer](../wof/iterwriter) copies records to a [go-writer](https://github.com/whosonfirst/go-writer) target.
+* [wof-tippecanoe-features](../cmd/wof-tippecanoe-features) writes records as input for [tippecanoe](https://github.com/felt/tippecanoe).
 * [iterate/writer](../iterate/writer) provides the callbacks used to send iterator records to a writer.
 * [iterate/flags](../iterate/flags) provides command line flags whose values take the form `{ITERATOR_URI}#{SOURCE}|{SOURCE}`.

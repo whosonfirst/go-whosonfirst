@@ -86,6 +86,7 @@ Run `make cli` to build `wof` and the standalone tools included in the Makefile'
 | [`spatial`](spatial/) | Defines spatial indexing and filtering interfaces. `spatial/application` configures indexes, `spatial/database` registers backends, and `spatial/filter`, `spatial/query`, `spatial/geo`, and `spatial/maptile` support spatial lookups. `spatial/hierarchy` and `spatial/hierarchy/strategy` resolve hierarchies from query results. `spatial/pmtiles` uses PMTiles with a cache subpackage; `spatial/sqlite` uses SQLite and includes a Well-Known Text parser. Under `spatial/grpc` are request helpers, server code, and generated bindings; under `spatial/www` are HTTP middleware, API handlers, and web assets. `spatial/fixtures` and `spatial/fixtures/microhoods` support tests. See [SPATIAL.md](docs/SPATIAL.md) for the databases and tools. |
 | [`spelunker`](spelunker/) | Defines interfaces and types for querying Who's On First records. `spelunker/sql` and `spelunker/opensearch` implement the SQL and OpenSearch backends. See [SPELUNKER.md](docs/SPELUNKER.md) for the Spelunker web application. |
 | [`spr`](spr/) | Defines standard places results (SPRs), compact summaries of Who's On First records. `spr/geojson` converts results to GeoJSON, `spr/sort` orders them, `spr/sqlite` queries them from SQLite, and `spr/util` converts a result to a string-valued map. |
+| [`tippecanoe`](tippecanoe/) | Filters and transforms records into input for [tippecanoe](https://github.com/felt/tippecanoe). See [`wof-tippecanoe-features`](cmd/wof-tippecanoe-features/). |
 | [`travel`](travel/) | Follows record links such as parents, hierarchy entries, and supersession links. `travel/traveler` provides handlers for individual relationship types. |
 | [`uri`](uri/) | Parses and constructs record paths and URIs for primary records and alternate geometries. |
 | [`validate`](validate/) | Checks record properties and GeoJSON syntax. |
@@ -150,6 +151,7 @@ For Go imports, prefix the paths below with `github.com/whosonfirst/go-whosonfir
 | [whosonfirst/go-whosonfirst-spr](https://github.com/whosonfirst/go-whosonfirst-spr) | [`spr`](spr/) |
 | [whosonfirst/go-whosonfirst-spr-geojson](https://github.com/whosonfirst/go-whosonfirst-spr-geojson) | [`spr/geojson`](spr/geojson/) |
 | [whosonfirst/go-whosonfirst-sqlite-spr](https://github.com/whosonfirst/go-whosonfirst-sqlite-spr) | [`spr/sqlite`](spr/sqlite/) |
+| [whosonfirst/go-whosonfirst-tippecanoe](https://github.com/whosonfirst/go-whosonfirst-tippecanoe) | [`tippecanoe`](tippecanoe/), [`cmd/wof-tippecanoe-features`](cmd/wof-tippecanoe-features/) |
 | [whosonfirst/go-whosonfirst-travel](https://github.com/whosonfirst/go-whosonfirst-travel) | [`travel`](travel/) |
 | [whosonfirst/go-whosonfirst-uri](https://github.com/whosonfirst/go-whosonfirst-uri) | [`uri`](uri/) |
 | [whosonfirst/go-whosonfirst-validate](https://github.com/whosonfirst/go-whosonfirst-validate) | [`validate`](validate/) |

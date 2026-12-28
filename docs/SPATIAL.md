@@ -135,14 +135,17 @@ The file in [`spatial/pmtiles/fixtures`](../spatial/pmtiles/fixtures/) is stored
 
 #### Producing a PMTiles file
 
-Stream line-separated GeoJSON to [tippecanoe](https://github.com/felt/tippecanoe), for example using the `features` tool in [go-whosonfirst-tippecanoe](https://github.com/whosonfirst/go-whosonfirst-tippecanoe):
+Stream line-separated GeoJSON to [tippecanoe](https://github.com/felt/tippecanoe) using [`wof-tippecanoe-features`](../cmd/wof-tippecanoe-features/):
 
 ```
-features \
-	-writer-uri 'constant://?val=jsonl://?writer=stdout://' \
+wof-tippecanoe-features \
+	-require-polygons \
+	-spr-append-property wof:hierarchy \
 	/usr/local/data/sfomuseum-data-whosonfirst/ \
 	| tippecanoe -P -z 12 -pf -pk -o wof.pmtiles
 ```
+
+Properties are replaced with each record's standard places result, which does not include `wof:hierarchy`. Append it, as above, if you need it, for example to resolve hierarchies.
 
 The `-pf` and `-pk` flags ensure that no features are dropped. Storing everything at zoom 12 is a good trade-off between the number of features in each tile and the total number of tiles.
 

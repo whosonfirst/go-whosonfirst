@@ -41,6 +41,7 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-spr-as-geojson`](wof-spr-as-geojson/README.md) | Reads features referenced by a standard places response and outputs a GeoJSON FeatureCollection. |
 | [`wof-sql-create`](wof-sql-create/README.md) | Creates SQL tables for Who's On First data. |
 | [`wof-sql-prune`](wof-sql-prune/README.md) | Removes selected Who's On First records from SQL tables. |
+| [`wof-tippecanoe-features`](wof-tippecanoe-features/README.md) | Writes Who's On First records as input for tippecanoe. |
 | [`wof-validate-wasi`](wof-validate-wasi/README.md) | WASI module for the Who's On First record validator. |
 | [`wof-validate-wasm`](wof-validate-wasm/README.md) | Registers the Who's On First record validator as a JavaScript function. |
 | [`wof-wasi`](wof-wasi/README.md) | WASI module with all of the export, format, placetypes and validate functions. |

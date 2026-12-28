@@ -6,17 +6,13 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"os"
-	"strings"
 	"sync"
 	"time"
 
-	_ "github.com/whosonfirst/go-reader-github/v2"
-	_ "github.com/whosonfirst/go-whosonfirst/v5/findingaid/reader"
+	_ "github.com/whosonfirst/go-writer-github/v3"
 
 	"github.com/aaronland/go-http/v5/maps"
-	"github.com/aaronland/gocloud/runtimevar"
 	"github.com/sfomuseum/go-www-show/v2"
 	go_reader "github.com/whosonfirst/go-reader/v2"
 	wof_uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
@@ -27,14 +23,13 @@ import (
 	edit_reader "github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
 	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
 	edit_writer "github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
-	gh_writer "github.com/whosonfirst/go-writer-github/v3"
 )
 
 // WOF_FINDINGAID_READER_URI is a special -reader-uri value that is replaced with a reader for data.whosonfirst.org using the finding aid.
-const WOF_FINDINGAID_READER_URI string = "wof-findingaid://"
+const WOF_FINDINGAID_READER_URI string = edit_reader.FINDINGAID_READER_URI
 
-// WOF_PR_WRITER_URI is a special -writer-uri value that is replaced with a GitHub API pull request writer for the whosonfirst-data organization.
-const WOF_PR_WRITER_URI string = "wof-pr://"
+// WOF_PR_WRITER_URI is a special -writer-uri value that opens pull requests against the whosonfirst-data organization.
+const WOF_PR_WRITER_URI string = edit_writer.PR_SCHEME + "://"
 
 // RunOptions defines options for RunWithOptions.
 type RunOptions struct {
@@ -95,43 +90,21 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 		logger.Debug("Automatically configuring data.whosonfirst.org reader URI")
 
-		reader_uri = "findingaid://https/data.whosonfirst.org/findingaid?template=https://raw.githubusercontent.com/whosonfirst-data/{repo}/master/data/"
+		reader_uri = edit_reader.ExpandReaderURI(reader_uri)
 		ensure_rel_path = true
 	}
 
-	if writer_uri == WOF_PR_WRITER_URI {
+	resolved_writer_uri, err := edit_writer.ResolveWriterURI(writer_uri, access_token_uri, pr_owner, gh_fork)
 
-		logger.Debug("Automatically configuring whosonfirst-data Github API PR writer URI")
+	if err != nil {
+		return err
+	}
 
-		if access_token_uri == "" {
-			return fmt.Errorf("-gh-access-token-uri may not be empty if -writer-uri flag is '%s'", WOF_PR_WRITER_URI)
-		}
+	if resolved_writer_uri != writer_uri {
 
-		pr_access_token, err := runtimevar.StringVar(ctx, access_token_uri)
+		logger.Debug("Automatically configuring whosonfirst-data Github API PR writer")
 
-		if err != nil {
-			return fmt.Errorf("Failed to derive access token for use with %s writer, %w", WOF_PR_WRITER_URI, err)
-		}
-
-		pr_access_token = strings.TrimSpace(pr_access_token)
-
-		// Remember: Anything with "{...}" strings gets rewritten on the fly in http/api/save.go
-
-		wr_q := url.Values{}
-		wr_q.Set("access_token", pr_access_token)
-		wr_q.Set("prefix", "data")
-		wr_q.Set("pr-branch", "wof-cli-edit-{UUID}")
-		wr_q.Set("pr-title", "Update {PLACETYPE} {NAME}")
-		wr_q.Set("pr-description", "Updating {URI} using wof-cli edit")
-		wr_q.Set("pr-ensure-repo", "true")
-
-		wr_u := url.URL{}
-		wr_u.Scheme = gh_writer.GITHUBAPI_PR_SCHEME
-		wr_u.Host = "whosonfirst-data"
-		wr_u.Path = "{REPO}"
-		wr_u.RawQuery = wr_q.Encode()
-
-		writer_uri = wr_u.String()
+		writer_uri = resolved_writer_uri
 		ensure_rel_path = true
 	}
 

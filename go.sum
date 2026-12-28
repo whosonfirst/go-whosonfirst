@@ -263,8 +263,6 @@ github.com/google/go-cmp v0.5.5/go.mod h1:v8dTdLbMG2kIc/vJvl+f65V22dbkXbowE6jgT/
 github.com/google/go-cmp v0.6.0/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
-github.com/google/go-github/v74 v74.0.0 h1:yZcddTUn8DPbj11GxnMrNiAnXH14gNs559AsUpNpPgM=
-github.com/google/go-github/v74 v74.0.0/go.mod h1:ubn/YdyftV80VPSI26nSJvaEsTOnsjrxG3o9kJhcyak=
 github.com/google/go-github/v93 v93.0.0 h1:qElXPLv+XbSz1qrLdWyb0t3gSYGsWBTzr9T4/PZTCfk=
 github.com/google/go-github/v93 v93.0.0/go.mod h1:l8I3rt4/mdjANKpg4Y84LEy9HJQCetUkZ8WTl2bPU8M=
 github.com/google/go-querystring v1.2.0 h1:yhqkPbu2/OH+V9BfpCVPZkNmUXhb2gBxJArfhIxNtP0=
@@ -523,8 +521,8 @@ github.com/whosonfirst/go-whosonfirst/v4 v4.13.1 h1:FaqTY6rc69LsTYkU59/SLmm0p6wX
 github.com/whosonfirst/go-whosonfirst/v4 v4.13.1/go.mod h1:SsiW0aZjRgWYvGQlDnCiFA1sWyHCYqaFBj5lTAxXOoM=
 github.com/whosonfirst/go-writer-featurecollection/v3 v3.0.2 h1:dc1bZol+QPMjTY5rd+5p2YLh4lMjXIDdV3okJ+lUI6s=
 github.com/whosonfirst/go-writer-featurecollection/v3 v3.0.2/go.mod h1:Tl37NlsjW+Abb5EghgUhs2l9uUygL7g1Pd+b+odGx+8=
-github.com/whosonfirst/go-writer-github/v3 v3.1.2 h1:ebF1z5zYrmIYYLf/dHGeC6IlZbvh6R/W9M7KGHaFWjM=
-github.com/whosonfirst/go-writer-github/v3 v3.1.2/go.mod h1:jd6JtSIQVmYcgU2o0AENBSvFwfcJjnQXFUpx4Rkw0QQ=
+github.com/whosonfirst/go-writer-github/v3 v3.1.3 h1:FIb68IVBVZ8UVXIZyPuW781omGCgRd44bPagKMGpZMI=
+github.com/whosonfirst/go-writer-github/v3 v3.1.3/go.mod h1:Hs2XRczwEPsyBjD0Rq/AndBgBQczOeRkJ/ZlV09hKU0=
 github.com/whosonfirst/go-writer-jsonl/v3 v3.0.2 h1:q+YYHMku4palxkoiTwjzvrXijjRg/9PmSDCkTLm3vSE=
 github.com/whosonfirst/go-writer-jsonl/v3 v3.0.2/go.mod h1:7WnVa3SFlOW2/kMf/BMD4uDaEhnlROHTxtMY7Qqo43w=
 github.com/whosonfirst/go-writer/v3 v3.1.1 h1:YFG/LUzqr8tNNV/rqqvACrMT2jaoXMEecjVusRE06jI=

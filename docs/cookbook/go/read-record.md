@@ -46,7 +46,12 @@ func main() {
 }
 ```
 
-From that module, run `go run . < /path/to/go-whosonfirst/export/fixtures/no-changes.geojson`. Expect `LA18 4ED data/393/121/89/39312189.geojson`.
+From that module, run:
+
+```sh
+curl -s https://data.whosonfirst.org/101/736/545/101736545.geojson | go run .
+# Montreal data/101/736/545/101736545.geojson
+```
 
 ## Alternate geometries
 

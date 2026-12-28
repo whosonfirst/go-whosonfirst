@@ -16,6 +16,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	"github.com/whosonfirst/go-whosonfirst/v5/validate"
+	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
 	gh_writer "github.com/whosonfirst/go-writer-github/v3"
 	"github.com/whosonfirst/go-writer/v3"
 )
@@ -26,6 +27,9 @@ import (
 // repository are derived from the record. The updated record is also written back to 'data_root' and returned as JSON.
 // An unchanged record is returned without being written.
 func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.Handler {
+
+	// originals holds each record as it was before its first save, keyed by file name
+	originals := new(sync.Map)
 
 	fn := func(rsp http.ResponseWriter, req *http.Request) {
 
@@ -206,6 +210,15 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 
 		logger.Debug("Write record", "uri", uri)
 
+		original, _ := originals.LoadOrStore(fname, old_body)
+		err = wof_writer.SetOriginal(ctx, wr, original.([]byte))
+
+		if err != nil {
+			logger.Error("Failed to prepare writer", "error", err)
+			http.Error(rsp, "Internal server error", http.StatusInternalServerError)
+			return
+		}
+
 		_, err = wr.Write(ctx, uri, bytes.NewReader(new_body))
 
 		if err != nil {
@@ -214,7 +227,7 @@ func SaveHandler(data_root *os.Root, uri_map *sync.Map, writer_uri string) http.
 			return
 		}
 
-		err = wr.Close(ctx)
+		err = wof_writer.CloseWriter(ctx, wr)
 
 		if err != nil {
 			logger.Error("Failed to close writer after writing", "error", err)

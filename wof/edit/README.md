@@ -12,7 +12,11 @@ Usage:
   -ensure-relative-path
     	Boolean flag signaling that each URI should be expanded to its fully-quality WOF-style relative path. This flag is only processed if the -reader-uri flag is not-empty.
   -gh-access-token-uri string
-    	A valid GitHub API access token. This is only necessary if -writer-uri is "wof-pr://".
+    	A gocloud.dev/runtimevar URI (or the path to a file) containing a GitHub API access token. Required if a writer URI is "wof-pr://".
+  -gh-fork
+    	Create any fork needed by "wof-pr://" without asking. Otherwise you are asked first.
+  -gh-pr-owner string
+    	A GitHub organization whose fork "wof-pr://" pull requests are made from. If empty, branches are created in the target repository, or in your own fork if you don't have push access.
   -map-provider string
     	Valid options are: leaflet, protomaps (default "leaflet")
   -map-tile-uri string
@@ -148,7 +152,7 @@ _Remember that when you specify a custom `-reader-uri` flag you must also specif
 
 ##### wof-pr://
 
-The `wof-pr://` writer URI is also just syntactic sugar to automatically assign a `githubapi-pr://` writer-uri (and ensure-relative-path) flag. Under the hood this is using [whosonfirst/go-writer-github](https://github.com/whosonfirst/go-writer-github?tab=readme-ov-file#githubapi-pr) package to build and submit a PR when a WOF document is saved.
+The `wof-pr://` writer URI submits each saved record as a pull request against the repository named in its `wof:repo` property, using that repository's default branch. See [Editing records](../../docs/cookbook/cli/edit-properties.md#pull-requests) for details of tokens, push access and forks.
 
 ```
 $> ./bin/wof edit \
@@ -159,9 +163,9 @@ $> ./bin/wof edit \
 	102527513
 ```
 
-By default the `githubapi-pr://` writer URI requires a lot of configuration options. Most of these are handled automatically by the `wof edit` tool but you still need to specify a valid GitHub API token for submitting the PR.
+Access tokens are defined as [gocloud.dev/runtimevar](https://gocloud.dev/howto/runtimevar/) URIs (in order that the tokens themselves don't need to be exposed on the command line or in process lists). The `wof edit` tool uses the [aaronland/gocloud/runtimevar](https://github.com/aaronland/gocloud/tree/main/runtimevar) package to derive string values from `runtimevar` URIs. Please consult the documentation for those packages for details.
 
-These access tokens are expected to be defined as valid [gocloud.dev/runtimevar](https://gocloud.dev/howto/runtimevar/) URIs (in order that the tokens themselves don't need to be exposed on the command line or in process lists). The `wof edit` tool uses the [aaronland/gocloud/runtimevar](https://github.com/aaronland/gocloud/tree/main/runtimevar) package to derive string values from `runtimevar` URIs. Please consult the documentation for those packages for details.
+If you do not have push access to the repository the pull request is submitted from your own fork. If you don't have one yet you are asked, in the terminal where `wof edit` is running, before it is created; add `-gh-fork` to create it without being asked. To submit pull requests from an organization's fork add `-gh-pr-owner {ORGANIZATION}`.
 
 #### Base map tiles
 

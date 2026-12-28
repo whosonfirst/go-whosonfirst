@@ -4,7 +4,7 @@
 
 Supersede one or more Who's On First record and update the records superseding them.
 
-Each record being superseded has `mz:is_current` set to 0, `edtf:cessation` set to today's date and the superseding ID added to `wof:superseded_by`. It is updated **in place**.
+Each record being superseded has `mz:is_current` set to 0, `edtf:cessation` set to today's date and the superseding ID added to `wof:superseded_by`. It is updated **in place** unless `-writer-uri` is set. To supersede records in whosonfirst-data with a pull request see [Supersede a record](../../docs/cookbook/cli/supersede-record.md).
 
 Without `-superseding-id` each record is cloned. The clone is assigned a new ID, `edtf:inception` of today, `edtf:cessation` of "..", `mz:is_current` of 1 and `wof:supersedes` of the old ID. If `-parent-id` is set the clone's `wof:parent_id`, `wof:hierarchy` and `wof:country` are taken from that parent. The `-parent-id` flag is ignored when `-superseding-id` is set.
 
@@ -15,16 +15,26 @@ Usage:
 	 ./bin/wof [options] path(N) path(N)
   -deprecated
     	Each record being superseded should also be marked as deprecated.
+  -gh-access-token-uri string
+    	A gocloud.dev/runtimevar URI (or the path to a file) containing a GitHub API access token. Required if a writer URI is "wof-pr://".
+  -gh-fork
+    	Create any fork needed by "wof-pr://" without asking. Otherwise you are asked first.
+  -gh-pr-owner string
+    	A GitHub organization whose fork "wof-pr://" pull requests are made from. If empty, branches are created in the target repository, or in your own fork if you don't have push access.
   -parent-id int
     	The parent ID to assign to the new record. (default -1)
-  -parent-reader-uri string
-    	A valid whosonfirst/go-reader URI used to load parent records if -superseded-id is -1. Required if -parent-id is not `-1`. (default "null://")
-  -superseding-id int
+  -parent-reader-uri -1
+    	A valid whosonfirst/go-reader URI used to load parent records if -superseding-id is -1. Defaults to -reader-uri. Required if -parent-id is not `-1`.
+  -reader-uri string
+    	An optional whosonfirst/go-reader URI used to read the records being superseded, which are then named by ID or URI rather than local path. "wof-findingaid://" reads from whosonfirst-data. Requires -writer-uri.
+  -superseding-id -1
     	The ID to supersede each record with. If -1 then each record will be cloned and the new ID of the clone will be used as the superseding_id. (default -1)
-  -superseding-reader-uri string
-    	A valid whosonfirst/go-reader URI used to load records that are doing the superseding. Required if -superseding-id is not -1.
+  -superseding-reader-uri -1
+    	A valid whosonfirst/go-reader URI used to load records that are doing the superseding. Defaults to -reader-uri. Required if -superseding-id is not -1.
   -superseding-writer-uri string
-    	A valid whosonfirst/go-writer URI used to write new or updated records that are doing the superseding. Required.
+    	A valid whosonfirst/go-writer URI used to write new or updated records that are doing the superseding. Defaults to -writer-uri. Required.
+  -writer-uri string
+    	An optional whosonfirst/go-writer URI used to write the records being superseded. "wof-pr://" opens a pull request. The default is to update local files in place.
 ```
 
 ### Examples

@@ -10,6 +10,7 @@ import (
 	"io"
 	"log"
 	"log/slog"
+	"net/http"
 	"net/url"
 	"path/filepath"
 	"strconv"
@@ -17,12 +18,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/go-github/v74/github"
+	"github.com/google/go-github/v93/github"
 	wof_writer "github.com/whosonfirst/go-writer/v3"
-	"golang.org/x/oauth2"
 )
 
 const GITHUBAPI_PR_SCHEME string = "githubapi-pr"
+
+// A new fork is created asynchronously by GitHub so operations against it may need to be retried.
+const fork_retry_attempts = 30
+
+var fork_retry_delay = 2 * time.Second
 
 // base_ is the thing a PR is being created "against"
 // pr_ is the thing where the PR is being created
@@ -41,6 +46,8 @@ type GitHubAPIPullRequestWriter struct {
 	pr_description string
 	pr_entries     []*github.TreeEntry
 	pr_ensure_repo bool
+	pr_new_fork    bool
+	pr_url         string
 	prefix         string
 	client         *github.Client
 	user           *github.User
@@ -72,29 +79,16 @@ func NewGitHubAPIPullRequestWriter(ctx context.Context, uri string) (wof_writer.
 	}
 
 	base_repo := parts[0]
-	base_branch := DEFAULT_BRANCH
 
 	q := u.Query()
 
-	token := q.Get("access_token")
-
 	prefix := q.Get("prefix")
-	branch := q.Get("branch")
 
-	if token == "" {
-		return nil, errors.New("Missing access token")
+	client, err := newClient(ctx, q)
+
+	if err != nil {
+		return nil, err
 	}
-
-	if branch != "" {
-		base_branch = branch
-	}
-
-	ts := oauth2.StaticTokenSource(
-		&oauth2.Token{AccessToken: token},
-	)
-
-	tc := oauth2.NewClient(ctx, ts)
-	client := github.NewClient(tc)
 
 	users := client.Users
 	user, _, err := users.Get(ctx, "")
@@ -102,6 +96,13 @@ func NewGitHubAPIPullRequestWriter(ctx context.Context, uri string) (wof_writer.
 	if err != nil {
 		return nil, fmt.Errorf("Unable to retrieve user for token, %w", err)
 	}
+
+	base_branch, err := resolveBranch(ctx, client, base_owner, base_repo, q.Get("branch"))
+
+	if err != nil {
+		return nil, err
+	}
+
 	pr_owner := q.Get("pr-owner")
 
 	if pr_owner == "" {
@@ -120,7 +121,7 @@ func NewGitHubAPIPullRequestWriter(ctx context.Context, uri string) (wof_writer.
 		return nil, fmt.Errorf("Invalid pr-branch")
 	}
 
-	if pr_branch == branch {
+	if pr_branch == base_branch {
 		return nil, fmt.Errorf("pr-branch can not be the same as branch")
 	}
 
@@ -134,8 +135,8 @@ func NewGitHubAPIPullRequestWriter(ctx context.Context, uri string) (wof_writer.
 
 	pr_description := q.Get("pr-description")
 
-	if pr_title == "" {
-		return nil, fmt.Errorf("Invalid pr-title")
+	if pr_description == "" {
+		return nil, fmt.Errorf("Invalid pr-description")
 	}
 
 	pr_author := q.Get("pr-author")
@@ -160,6 +161,10 @@ func NewGitHubAPIPullRequestWriter(ctx context.Context, uri string) (wof_writer.
 	}
 
 	str_ensure_repo := q.Get("ensure-repo")
+
+	if str_ensure_repo == "" {
+		str_ensure_repo = q.Get("pr-ensure-repo")
+	}
 
 	pr_ensure_repo := false
 
@@ -272,7 +277,17 @@ func (wr *GitHubAPIPullRequestWriter) Flush(ctx context.Context) error {
 		return fmt.Errorf("Failed to push commit, %w", err)
 	}
 
+	wr.pr_entries = []*github.TreeEntry{}
 	return nil
+}
+
+// PullRequestURL returns the URL of the pull request created by Close, or an empty string if there isn't one.
+func (wr *GitHubAPIPullRequestWriter) PullRequestURL() string {
+
+	wr.mutex.RLock()
+	defer wr.mutex.RUnlock()
+
+	return wr.pr_url
 }
 
 func (wr *GitHubAPIPullRequestWriter) Close(ctx context.Context) error {
@@ -312,38 +327,54 @@ func (wr *GitHubAPIPullRequestWriter) ensureRepo(ctx context.Context) error {
 
 	// https://github.com/google/go-github/blob/master/github/repos_forks.go
 
-	_, _, err := wr.client.Repositories.Get(ctx, wr.pr_owner, wr.pr_repo)
+	_, rsp, err := wr.client.Repositories.Get(ctx, wr.pr_owner, wr.pr_repo)
 
 	if err == nil {
 		return nil
 	}
 
-	if wr.base_owner == wr.pr_owner {
+	if rsp == nil || rsp.StatusCode != http.StatusNotFound {
+		return fmt.Errorf("Failed to retrieve %s/%s, %w", wr.pr_owner, wr.pr_repo, err)
+	}
+
+	if strings.EqualFold(wr.base_owner, wr.pr_owner) {
 		return fmt.Errorf("Can not fork %s from %s to %s", wr.base_repo, wr.base_owner, wr.pr_owner)
 	}
 
-	fork_opts := &github.RepositoryCreateForkOptions{
-		Organization: wr.pr_owner,
+	fork_opts := github.CreateForkRequest{}
+
+	// Organization must be omitted when forking to the authenticated user's own account.
+	if !strings.EqualFold(wr.pr_owner, wr.user.GetLogin()) {
+		fork_opts.Organization = &wr.pr_owner
 	}
 
-	repo, _, err := wr.client.Repositories.CreateFork(ctx, wr.base_owner, wr.base_repo, fork_opts)
+	if wr.pr_repo != wr.base_repo {
+		fork_opts.Name = &wr.pr_repo
+	}
+
+	fork, _, err := wr.client.Repositories.CreateFork(ctx, wr.base_owner, wr.base_repo, fork_opts)
 
 	if err != nil {
 
-		_, accepted_err := err.(*github.AcceptedError)
+		var accepted_err *github.AcceptedError
 
-		if !accepted_err {
+		if !errors.As(err, &accepted_err) {
 			return fmt.Errorf("Failed to create fork, %w", err)
 		}
-
-		time.Sleep(1)
 	}
 
-	if wr.base_repo != wr.pr_repo {
+	wr.pr_new_fork = true
 
-		repo.Name = &wr.pr_repo
+	// An existing fork with a different name is returned as-is.
 
-		_, _, err := wr.client.Repositories.Edit(ctx, wr.pr_owner, wr.base_repo, repo)
+	fork_name := fork.GetName()
+
+	if fork_name != "" && fork_name != wr.pr_repo {
+
+		err := wr.retryNewFork(ctx, func() error {
+			_, _, err := wr.client.Repositories.Edit(ctx, wr.pr_owner, fork_name, &github.Repository{Name: &wr.pr_repo})
+			return err
+		})
 
 		if err != nil {
 			return fmt.Errorf("Failed to rename fork, %w", err)
@@ -364,21 +395,44 @@ func (wr *GitHubAPIPullRequestWriter) getRef(ctx context.Context) (*github.Refer
 		return pr_ref, nil
 	}
 
-	base_ref, _, err := wr.client.Git.GetRef(ctx, wr.pr_owner, wr.pr_repo, base_branch)
+	// Branch from the repository the PR is made against, since a fork's copy of that branch may be stale.
+
+	base_ref, _, err := wr.client.Git.GetRef(ctx, wr.base_owner, wr.base_repo, base_branch)
 
 	if err != nil {
-		return nil, fmt.Errorf("Failed to retrieve base branch '%s' for %s/%s, %w", base_branch, wr.pr_owner, wr.pr_repo, err)
+		return nil, fmt.Errorf("Failed to retrieve base branch '%s' for %s/%s, %w", base_branch, wr.base_owner, wr.base_repo, err)
 	}
 
-	new_ref := &github.Reference{Ref: github.String(pr_branch), Object: &github.GitObject{SHA: base_ref.Object.SHA}}
+	new_ref := github.CreateRef{Ref: pr_branch, SHA: base_ref.Object.GetSHA()}
 
-	pr_ref, _, err = wr.client.Git.CreateRef(ctx, wr.pr_owner, wr.pr_repo, new_ref)
+	err = wr.retryNewFork(ctx, func() error {
+		pr_ref, _, err = wr.client.Git.CreateRef(ctx, wr.pr_owner, wr.pr_repo, new_ref)
+		return err
+	})
 
 	if err != nil {
-		return nil, fmt.Errorf("Failed to create new ref, %w", err)
+		return nil, fmt.Errorf("Failed to create new ref in %s/%s, %w", wr.pr_owner, wr.pr_repo, err)
 	}
 
-	return pr_ref, err
+	return pr_ref, nil
+}
+
+// retryNewFork invokes 'fn', retrying it if it fails and the repository was just forked.
+func (wr *GitHubAPIPullRequestWriter) retryNewFork(ctx context.Context, fn func() error) error {
+
+	err := fn()
+
+	for i := 1; err != nil && wr.pr_new_fork && i < fork_retry_attempts; i++ {
+
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(fork_retry_delay):
+			err = fn()
+		}
+	}
+
+	return err
 }
 
 // pushCommit creates the commit in the given reference using the given tree.
@@ -401,7 +455,7 @@ func (wr *GitHubAPIPullRequestWriter) pushCommit(ctx context.Context, ref *githu
 	date := time.Now()
 
 	author := &github.CommitAuthor{
-		Date:  &github.Timestamp{date},
+		Date:  &github.Timestamp{Time: date},
 		Name:  &wr.pr_author,
 		Email: &wr.pr_email,
 	}
@@ -419,16 +473,19 @@ func (wr *GitHubAPIPullRequestWriter) pushCommit(ctx context.Context, ref *githu
 
 	commit_opts := &github.CreateCommitOptions{}
 
-	newCommit, _, err := wr.client.Git.CreateCommit(ctx, wr.pr_owner, wr.pr_repo, commit, commit_opts)
+	newCommit, _, err := wr.client.Git.CreateCommit(ctx, wr.pr_owner, wr.pr_repo, *commit, commit_opts)
 
 	if err != nil {
 		return fmt.Errorf("Failed to create commit, %w", err)
 	}
 
 	// Attach the commit to the main branch.
-	ref.Object.SHA = newCommit.SHA
+	update := github.UpdateRef{
+		SHA:   newCommit.GetSHA(),
+		Force: github.Ptr(false),
+	}
 
-	_, _, err = wr.client.Git.UpdateRef(ctx, wr.pr_owner, wr.pr_repo, ref, false)
+	_, _, err = wr.client.Git.UpdateRef(ctx, wr.pr_owner, wr.pr_repo, ref.GetRef(), update)
 
 	if err != nil {
 		return fmt.Errorf("Failed to update ref, %w", err)
@@ -446,21 +503,24 @@ func (wr *GitHubAPIPullRequestWriter) createPR(ctx context.Context) error {
 		head = fmt.Sprintf("%s:%s", wr.pr_owner, wr.pr_branch)
 	}
 
-	new_pr := &github.NewPullRequest{
+	new_pr := github.CreatePullRequest{
 		Title:               &wr.pr_title,
-		Head:                &head, // &wr.pr_branch,
-		Base:                &wr.base_branch,
+		Head:                head, // &wr.pr_branch,
+		Base:                wr.base_branch,
 		Body:                &wr.pr_description,
-		MaintainerCanModify: github.Bool(true),
+		MaintainerCanModify: github.Ptr(true),
 	}
 
-	// Maybe capture (new) pr here and store in ctx if an application wants to retrieve it later?
-
-	_, _, err := wr.client.PullRequests.Create(ctx, wr.base_owner, wr.base_repo, new_pr)
+	pr, _, err := wr.client.PullRequests.Create(ctx, wr.base_owner, wr.base_repo, new_pr)
 
 	if err != nil {
 		return fmt.Errorf("Failed to create pull request, %w", err)
 	}
 
+	wr.mutex.Lock()
+	wr.pr_url = pr.GetHTMLURL()
+	wr.mutex.Unlock()
+
+	wr.logger.Printf("Created pull request %s\n", pr.GetHTMLURL())
 	return nil
 }

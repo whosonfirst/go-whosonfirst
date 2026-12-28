@@ -4,7 +4,11 @@ A Who's On First (WOF) record is a GeoJSON Feature. Its geometry tells you where
 
 ## Command line
 
-Run these recipes from the root of this checkout. The record lookup, relationship and validation examples use a British postal code from the [test fixtures](../../export/fixtures/no-changes.geojson). The extraction and spatial examples use a local WOF data repository.
+Run these recipes from the root of this checkout. The examples use records from the Canadian administrative data, such as Montreal (`101736545`). Create a checkout with:
+
+```sh
+git clone https://github.com/whosonfirst-data/whosonfirst-data-admin-ca /usr/local/data/whosonfirst-data-admin-ca
+```
 
 * [Find a record and its alternate geometries](cli/find-record.md)
 * [Find a place's ancestors and successors](cli/ancestors-and-successors.md)
@@ -14,6 +18,13 @@ Run these recipes from the root of this checkout. The record lookup, relationshi
 * [Index records in a database](cli/index-database.md)
 * [Run point-in-polygon queries](cli/point-in-polygon.md)
 * [Find the parent of a point and update a hierarchy](cli/resolve-hierarchy.md)
+
+These recipes change records, either in a local Git checkout or as pull requests against [whosonfirst-data](https://github.com/whosonfirst-data):
+
+* [Edit a record's properties](cli/edit-properties.md)
+* [Deprecate a record](cli/deprecate-record.md)
+* [Supersede a record](cli/supersede-record.md)
+* [Change a record's parent and hierarchy](cli/reparent-record.md)
 
 ## Spelunker
 

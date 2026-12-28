@@ -9,15 +9,15 @@ import (
 
 	_ "github.com/whosonfirst/go-whosonfirst/v5/iterate/reader"
 
-	"github.com/whosonfirst/go-reader/v2"
 	export "github.com/whosonfirst/go-whosonfirst/v5/export"
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 	wof_reader "github.com/whosonfirst/go-whosonfirst/v5/reader"
 	uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
 	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	cli_reader "github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	cli_writer "github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
 	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/writer"
-	"github.com/whosonfirst/go-writer/v3"
 )
 
 // RebuildHierarchyCommand is the wof.Command that rebuilds the wof:hierarchy property of records from their parents.
@@ -58,19 +58,24 @@ func (c *RebuildHierarchyCommand) Run(ctx context.Context, args []string) error 
 		return fmt.Errorf("Failed to create exporter for '%s', %v", exporter_uri, err)
 	}
 
-	wr, err := writer.NewWriter(ctx, writer_uri)
+	if assign_parent && len(parent_ids) != 1 {
+		return fmt.Errorf("-assign-parent requires exactly one -parent-id flag")
+	}
+
+	writers := cli_writer.NewWriterSet(access_token_uri, pr_owner, gh_fork)
+	wr, err := writers.Writer(ctx, writer_uri)
 
 	if err != nil {
 		return fmt.Errorf("Failed to create writer for '%s', %v", writer_uri, err)
 	}
 
-	iter, err := iterate.NewIterator(ctx, iterator_uri)
+	iter, err := iterate.NewIterator(ctx, cli_reader.IteratorURI(iterator_uri, reader_uri))
 
 	if err != nil {
 		return fmt.Errorf("Failed to create new iterator, %w", err)
 	}
 
-	parent_r, err := reader.NewReader(ctx, parent_reader_uri)
+	parent_r, err := cli_reader.NewExpandedReader(ctx, parent_reader_uri)
 
 	if err != nil {
 		return fmt.Errorf("Failed to create new (parent) reader, %w", err)
@@ -160,6 +165,21 @@ func (c *RebuildHierarchyCommand) Run(ctx context.Context, args []string) error 
 			"properties.wof:hierarchy": new_hiers,
 		}
 
+		if assign_parent {
+
+			parent_body, err := wof_reader.LoadBytes(ctx, parent_r, parent_ids[0])
+
+			if err != nil {
+				return fmt.Errorf("Failed to load body for parent %d, %w", parent_ids[0], err)
+			}
+
+			updates["properties.wof:parent_id"] = parent_ids[0]
+
+			if country := properties.Country(parent_body); country != "" && country != "XX" {
+				updates["properties.wof:country"] = country
+			}
+		}
+
 		has_changes, new_body, err := export.AssignPropertiesIfChanged(ctx, body, updates)
 
 		if err != nil {
@@ -179,6 +199,12 @@ func (c *RebuildHierarchyCommand) Run(ctx context.Context, args []string) error 
 			return err
 		}
 
+		err = cli_writer.SetOriginal(ctx, wr, body)
+
+		if err != nil {
+			return fmt.Errorf("Failed to prepare writer for %s, %w", rec.Path, err)
+		}
+
 		_, err = wof_writer.WriteBytes(ctx, wr, new_body)
 
 		if err != nil {
@@ -189,5 +215,6 @@ func (c *RebuildHierarchyCommand) Run(ctx context.Context, args []string) error 
 		logger.Info("Updated record")
 	}
 
-	return nil
+	// Writers are only closed on success so that a failure does not open a partial pull request
+	return writers.Close(ctx)
 }

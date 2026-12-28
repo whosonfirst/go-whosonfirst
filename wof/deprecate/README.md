@@ -2,7 +2,7 @@
 
 ## wof deprecate
 
-Deprecate one or more Who's On First records. Each record has `edtf:deprecated` set to today's date and `mz:is_current` set to 0, and is updated **in place**.
+Deprecate one or more Who's On First records. Each record has `edtf:deprecated` set to today's date and `mz:is_current` set to 0, and is updated **in place** unless `-writer-uri` is set. To deprecate records in whosonfirst-data with a pull request see [Deprecate a record](../../docs/cookbook/cli/deprecate-record.md).
 
 If `-superseded-by-id` is set that ID is added to each record's `wof:superseded_by` property, and each record's ID is added to the `wof:supersedes` property of the superseding record.
 
@@ -11,12 +11,22 @@ $> ./bin/wof deprecate -h
 Deprecate one or more Who's On First records.
 Usage:
 	 ./bin/wof [options] path(N) path(N)
+  -gh-access-token-uri string
+    	A gocloud.dev/runtimevar URI (or the path to a file) containing a GitHub API access token. Required if a writer URI is "wof-pr://".
+  -gh-fork
+    	Create any fork needed by "wof-pr://" without asking. Otherwise you are asked first.
+  -gh-pr-owner string
+    	A GitHub organization whose fork "wof-pr://" pull requests are made from. If empty, branches are created in the target repository, or in your own fork if you don't have push access.
+  -reader-uri string
+    	An optional whosonfirst/go-reader URI used to read the records being deprecated, which are then named by ID or URI rather than local path. "wof-findingaid://" reads from whosonfirst-data. Requires -writer-uri.
   -superseded-by-id -1
     	The ID to supersede each record with. If -1 then this flag will be ignored. (default -1)
   -superseded-by-reader-uri -1
-    	A valid whosonfirst/go-reader URI used to load records that are doing the superseding. Required if -superseded-by-id is not -1.
+    	A valid whosonfirst/go-reader URI used to load records that are doing the superseding. Defaults to -reader-uri. Required if -superseded-by-id is not -1.
   -superseded-by-writer-uri -1
-    	A valid whosonfirst/go-writer URI used to update records that are doing the superseding. Required if -superseded-by-id is not -1.
+    	A valid whosonfirst/go-writer URI used to update records that are doing the superseding. Defaults to -writer-uri. Required if -superseded-by-id is not -1.
+  -writer-uri string
+    	An optional whosonfirst/go-writer URI used to write the records being deprecated. "wof-pr://" opens a pull request. The default is to update local files in place.
 ```
 
 ### Examples

@@ -4,7 +4,7 @@ Use `wof index sql` or `wof index opensearch` to index records in SQLite, MySQL,
 
 ```sh
 make cli-wof
-./bin/wof index sql -spatial-tables -database-uri 'sql://sqlite?dsn=spatial.db' /path/to/whosonfirst-data
+./bin/wof index sql -spatial-tables -database-uri 'sql://sqlite?dsn=spatial.db' /usr/local/data/whosonfirst-data-admin-ca
 ```
 
 See the [database documentation](../../DATABASES.md) for table presets, engine limitations, OpenSearch and the related tools.

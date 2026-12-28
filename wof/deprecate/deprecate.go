@@ -1,6 +1,7 @@
 package supersede
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	_ "log/slog"
@@ -46,22 +47,56 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 
 	fs_uris := fs.Args()
 
+	if reader_uri != "" && writer_uri == "" {
+		return fmt.Errorf("-writer-uri is required if -reader-uri is not-empty")
+	}
+
+	// Writers are shared by URI so that "wof-pr://" opens one pull request containing every record
+	writers := cli_writer.NewWriterSet(access_token_uri, pr_owner, gh_fork)
+
+	var target_r reader.Reader
+	var target_wr writer.Writer
 	var superseded_r reader.Reader
 	var superseded_wr writer.Writer
 
+	if reader_uri != "" {
+
+		r, err := cli_reader.NewExpandedReader(ctx, reader_uri)
+
+		if err != nil {
+			return err
+		}
+
+		target_r = r
+	}
+
+	if writer_uri != "" {
+
+		wr, err := writers.Writer(ctx, writer_uri)
+
+		if err != nil {
+			return err
+		}
+
+		target_wr = wr
+	}
+
 	if superseded_by_id != -1 {
 
-		if superseded_by_reader_uri == "" || superseded_by_writer_uri == "" {
+		r_uri := cmp.Or(superseded_by_reader_uri, reader_uri)
+		wr_uri := cmp.Or(superseded_by_writer_uri, writer_uri)
+
+		if r_uri == "" || wr_uri == "" {
 			return fmt.Errorf("-superseded-by-reader-uri and -superseded-by-writer-uri are required if -superseded-by-id is not -1")
 		}
 
-		r, err := reader.NewReader(ctx, superseded_by_reader_uri)
+		r, err := cli_reader.NewExpandedReader(ctx, r_uri)
 
 		if err != nil {
 			return fmt.Errorf("Failed to create new superseded by reader, %w", err)
 		}
 
-		wr, err := writer.NewWriter(ctx, superseded_by_writer_uri)
+		wr, err := writers.Writer(ctx, wr_uri)
 
 		if err != nil {
 			return fmt.Errorf("Failed to create new superseded by writer, %w", err)
@@ -77,12 +112,19 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 		return fmt.Errorf("Failed to create exporter, %w", err)
 	}
 
-	cb := func(ctx context.Context, cb_uri string) error {
+	// superseding_body is loaded once and then updated in memory. The reader may not see what is written, which would
+	// otherwise lose the wof:supersedes values added for earlier records.
+	var superseding_body []byte
 
-		body, err := cli_reader.BytesFromURI(ctx, cb_uri)
+	cb := func(ctx context.Context, cb_uri string, body []byte) error {
 
-		if err != nil {
-			return fmt.Errorf("Failed to open %s for reading, %w", cb_uri, err)
+		if target_wr != nil {
+
+			err := cli_writer.SetOriginal(ctx, target_wr, body)
+
+			if err != nil {
+				return fmt.Errorf("Failed to prepare writer for %s, %w", cb_uri, err)
+			}
 		}
 
 		id, err := properties.Id(body)
@@ -130,10 +172,21 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 
 		if superseded_by_id != -1 {
 
-			superseding_body, err := wof_reader.LoadBytes(ctx, superseded_r, superseded_by_id)
+			if superseding_body == nil {
 
-			if err != nil {
-				return fmt.Errorf("Failed to load data for superseded by ID %d, %w", superseded_by_id, err)
+				b, err := wof_reader.LoadBytes(ctx, superseded_r, superseded_by_id)
+
+				if err != nil {
+					return fmt.Errorf("Failed to load data for superseded by ID %d, %w", superseded_by_id, err)
+				}
+
+				err = cli_writer.SetOriginal(ctx, superseded_wr, b)
+
+				if err != nil {
+					return fmt.Errorf("Failed to prepare superseding writer for %s, %w", cb_uri, err)
+				}
+
+				superseding_body = b
 			}
 
 			supersedes := properties.Supersedes(superseding_body)
@@ -164,7 +217,13 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 
 		if has_changes {
 
-			err := cli_writer.Write(ctx, cb_uri, new_body)
+			var err error
+
+			if target_wr != nil {
+				_, err = wof_writer.WriteBytes(ctx, target_wr, new_body)
+			} else {
+				err = cli_writer.Write(ctx, cb_uri, new_body)
+			}
 
 			if err != nil {
 				return fmt.Errorf("Failed to deprecate record derived from %s, %w", cb_uri, err)
@@ -178,10 +237,19 @@ func (c *DeprecateCommand) Run(ctx context.Context, args []string) error {
 			if err != nil {
 				return fmt.Errorf("Failed to update superseding for %s, %w", cb_uri, err)
 			}
+
+			superseding_body = new_superseding_body
 		}
 
 		return nil
 	}
 
-	return uris.ExpandURIsWithCallback(ctx, cb, fs_uris...)
+	err = uris.ExpandRecordsWithCallback(ctx, target_r, cb, fs_uris...)
+
+	if err != nil {
+		return err
+	}
+
+	// Writers are only closed on success so that a failure does not open a partial pull request
+	return writers.Close(ctx)
 }

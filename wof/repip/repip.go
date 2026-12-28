@@ -7,6 +7,7 @@ import (
 
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
+	go_reader "github.com/whosonfirst/go-reader/v2"
 	"github.com/whosonfirst/go-whosonfirst/v5/export"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/database"
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/filter"
@@ -14,7 +15,10 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/spatial/hierarchy/strategy"
 	"github.com/whosonfirst/go-whosonfirst/v5/wof"
 	"github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	"github.com/whosonfirst/go-whosonfirst/v5/wof/uris"
 	"github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
+	whosonfirst_writer "github.com/whosonfirst/go-whosonfirst/v5/writer"
+	go_writer "github.com/whosonfirst/go-writer/v3"
 )
 
 // RunOptions defines options for RunWithOptions.
@@ -35,6 +39,48 @@ type RunOptions struct {
 	Strategy strategy.Strategy
 	// InputFilters are filters used to limit the point-in-polygon candidates to consider.
 	InputFilters *filter.SPRInputs
+	// Reader, if not nil, is used to read records, in which case URIs are Who's On First IDs or URIs.
+	Reader go_reader.Reader
+	// Writer, if not nil, receives updated records, which are always exported, instead of Stdout or the URI. The
+	// caller is responsible for closing it.
+	Writer go_writer.Writer
+}
+
+// readRecord returns the content of the record 'uri', read with 'r' if it is not nil and otherwise from STDIN or a local file.
+func readRecord(ctx context.Context, r go_reader.Reader, uri string) ([]byte, error) {
+
+	if r == nil {
+
+		body, err := reader.BytesFromURI(ctx, uri)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to read '%s', %w", uri, err)
+		}
+
+		return body, nil
+	}
+
+	rel_path, err := uris.RelPath(uri)
+
+	if err != nil {
+		return nil, err
+	}
+
+	fh, err := r.Read(ctx, rel_path)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to open '%s' for reading, %w", rel_path, err)
+	}
+
+	defer fh.Close()
+
+	body, err := io.ReadAll(fh)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to read '%s', %w", rel_path, err)
+	}
+
+	return body, nil
 }
 
 // RePointInPolygonCommand is the wof.Command that performs point-in-polygon and wof:hierarchy updates on records.
@@ -103,7 +149,7 @@ func (c *RePointInPolygonCommand) Run(ctx context.Context, args []string) error 
 		InputFilters: input_filters,
 	}
 
-	if exportify {
+	if exportify || writer_uri != "" {
 
 		ex, err := export.NewExporter(ctx, "whosonfirst://")
 
@@ -115,7 +161,41 @@ func (c *RePointInPolygonCommand) Run(ctx context.Context, args []string) error 
 		opts.Exporter = ex
 	}
 
-	return RunWithOptions(ctx, opts)
+	if reader_uri != "" {
+
+		if writer_uri == "" {
+			return fmt.Errorf("-writer-uri is required if -reader-uri is not-empty")
+		}
+
+		r, err := reader.NewExpandedReader(ctx, reader_uri)
+
+		if err != nil {
+			return err
+		}
+
+		opts.Reader = r
+	}
+
+	writers := writer.NewWriterSet(access_token_uri, pr_owner, gh_fork)
+
+	if writer_uri != "" {
+
+		wr, err := writers.Writer(ctx, writer_uri)
+
+		if err != nil {
+			return err
+		}
+
+		opts.Writer = wr
+	}
+
+	err = RunWithOptions(ctx, opts)
+
+	if err != nil {
+		return err
+	}
+
+	return writers.Close(ctx)
 }
 
 // RunWithOptions performs point-in-polygon operations on each record in 'opts.URIs' and, if the record changed,
@@ -137,20 +217,10 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	for _, uri := range opts.URIs {
 
-		r, is_stdin, err := reader.ReadCloserFromURI(ctx, uri)
+		body, err := readRecord(ctx, opts.Reader, uri)
 
 		if err != nil {
-			return fmt.Errorf("Failed to open '%s' for reading, %w", uri, err)
-		}
-
-		if !is_stdin {
-			defer r.Close()
-		}
-
-		body, err := io.ReadAll(r)
-
-		if err != nil {
-			return fmt.Errorf("Failed to read '%s', %w", uri, err)
+			return err
 		}
 
 		original_body := body
@@ -194,7 +264,19 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 				}
 			}
 
-			err = writer.Write(ctx, wr_uri, new_body)
+			if opts.Writer != nil {
+
+				err = writer.SetOriginal(ctx, opts.Writer, original_body)
+
+				if err != nil {
+					return fmt.Errorf("Failed to prepare writer for '%s', %w", uri, err)
+				}
+
+				_, err = whosonfirst_writer.WriteBytes(ctx, opts.Writer, new_body)
+
+			} else {
+				err = writer.Write(ctx, wr_uri, new_body)
+			}
 
 			if err != nil {
 				return fmt.Errorf("Failed to write body for '%s' ('%s'), %w", wr_uri, uri, err)

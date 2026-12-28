@@ -7,6 +7,7 @@ import (
 
 	"github.com/aaronland/go-http/v5/maps"
 	"github.com/sfomuseum/go-flags/flagset"
+	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
 )
 
 // reader_uri is the value of the -reader-uri flag.
@@ -17,6 +18,12 @@ var writer_uri string
 
 // access_token_uri is the value of the -gh-access-token-uri flag.
 var access_token_uri string
+
+// pr_owner is the value of the -gh-pr-owner flag.
+var pr_owner string
+
+// gh_fork is the value of the -gh-fork flag.
+var gh_fork bool
 
 // ensure_rel_path is the value of the -ensure-relative-path flag.
 var ensure_rel_path bool
@@ -51,7 +58,7 @@ func DefaultFlagSet() *flag.FlagSet {
 	fs.StringVar(&protomaps_theme, "protomaps-theme", "light", "A valid Protomaps theme label.")
 	fs.IntVar(&protomaps_max_data_zoom, "protomaps-max-data-zoom", 15, "The maximum zoom (tile) level for data in a PMTiles database. Necessary for \"over-zooming\".")
 
-	fs.StringVar(&access_token_uri, "gh-access-token-uri", "", "A valid GitHub API access token. This is only necessary if -writer-uri is \"wof-pr://\".")
+	wof_writer.AddPullRequestFlags(fs, &access_token_uri, &pr_owner, &gh_fork)
 	fs.BoolVar(&verbose, "verbose", false, "Enable verbose (debug) logging.")
 
 	fs.Usage = func() {

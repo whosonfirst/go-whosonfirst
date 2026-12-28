@@ -4,22 +4,22 @@ Run from the root of this checkout:
 
 ```sh
 make cli-wof
-wof=./bin/wof
-record=export/fixtures/no-changes.geojson
 ```
 
-These operations answer different questions. Run them separately on the sample record:
+These operations answer different questions. Run them separately on the record for Notre-Dame-de-Grâce (`1108955927`), a part of Montreal:
 
 ```sh
 # Does it pass the WOF property checks?
-"$wof" validate "$record"
+./bin/wof validate /usr/local/data/whosonfirst-data-admin-ca/data/110/895/592/7/1108955927.geojson
 
 # How would it look with standard WOF formatting?
-"$wof" fmt "$record" > formatted.geojson
+./bin/wof fmt /usr/local/data/whosonfirst-data-admin-ca/data/110/895/592/7/1108955927.geojson > formatted.geojson
 
 # What would the exporter prepare for storage?
-"$wof" export -stdout "$record" > exported.geojson
+./bin/wof export -stdout /usr/local/data/whosonfirst-data-admin-ca/data/110/895/592/7/1108955927.geojson > exported.geojson
 ```
+
+`validate` prints nothing if the record passes. Many older records, including Montreal's (`101736545`), have `uuuu` as an EDTF date, which `validate` currently rejects.
 
 **`wof export` overwrites the input by default.** Keep `-stdout` when previewing. Never redirect output to the file you're reading: the shell truncates it before the command runs.
 

@@ -14,8 +14,9 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/iterate"
 	uri "github.com/whosonfirst/go-whosonfirst/v5/uri"
 	"github.com/whosonfirst/go-whosonfirst/v5/wof"
+	cli_reader "github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
+	cli_writer "github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
 	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/writer"
-	"github.com/whosonfirst/go-writer/v3"
 )
 
 // RemovePropertyCommand is the wof.Command that removes properties from records.
@@ -57,13 +58,14 @@ func (c *RemovePropertyCommand) Run(ctx context.Context, args []string) error {
 		return fmt.Errorf("Failed to create exporter for '%s', %v", exporter_uri, err)
 	}
 
-	wr, err := writer.NewWriter(ctx, writer_uri)
+	writers := cli_writer.NewWriterSet(access_token_uri, pr_owner, gh_fork)
+	wr, err := writers.Writer(ctx, writer_uri)
 
 	if err != nil {
 		return fmt.Errorf("Failed to create writer for '%s', %v", writer_uri, err)
 	}
 
-	iter, err := iterate.NewIterator(ctx, iterator_uri)
+	iter, err := iterate.NewIterator(ctx, cli_reader.IteratorURI(iterator_uri, reader_uri))
 
 	if err != nil {
 		return fmt.Errorf("Failed to create new iterator, %w", err)
@@ -145,6 +147,12 @@ func (c *RemovePropertyCommand) Run(ctx context.Context, args []string) error {
 			return err
 		}
 
+		err = cli_writer.SetOriginal(ctx, wr, body)
+
+		if err != nil {
+			return fmt.Errorf("Failed to prepare writer for %s, %w", rec.Path, err)
+		}
+
 		_, err = wof_writer.WriteBytes(ctx, wr, new_body)
 
 		if err != nil {
@@ -155,5 +163,6 @@ func (c *RemovePropertyCommand) Run(ctx context.Context, args []string) error {
 		logger.Info("Updated record")
 	}
 
-	return nil
+	// Writers are only closed on success so that a failure does not open a partial pull request
+	return writers.Close(ctx)
 }

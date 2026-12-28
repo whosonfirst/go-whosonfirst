@@ -11,8 +11,8 @@ make cli-wof
 ```sh
 ./bin/wof pip \
   -spatial-database-uri 'sqlite://sqlite?dsn=spatial.db' \
-  -latitude 37.62113 \
-  -longitude -122.3842922
+  -latitude 45.467368 \
+  -longitude -73.743634
 ```
 
 Use `wof repip` to resolve hierarchies for existing records. By default it prints changed records to standard output and leaves the input files untouched:
@@ -20,7 +20,7 @@ Use `wof repip` to resolve hierarchies for existing records. By default it print
 ```sh
 ./bin/wof repip \
   -spatial-database-uri 'sqlite://sqlite?dsn=spatial.db' \
-  /path/to/record.geojson
+  /usr/local/data/whosonfirst-data-admin-ca/data/102/554/351/102554351.geojson
 ```
 
 To **update files in place**, pass `-stdout=false`:
@@ -29,7 +29,7 @@ To **update files in place**, pass `-stdout=false`:
 ./bin/wof repip \
   -stdout=false \
   -spatial-database-uri 'sqlite://sqlite?dsn=spatial.db' \
-  /path/to/record.geojson
+  /usr/local/data/whosonfirst-data-admin-ca/data/102/554/351/102554351.geojson
 ```
 
 Both `wof pip` and `wof repip` accept `-strategy`. The default, `whosonfirst://`, can merge multiple candidate hierarchies. Use `first://`, `forgiving://` or `single://` to select a single candidate instead. See [hierarchy strategies](../../SPATIAL.md#strategies) for how each handles missing or ambiguous parents.

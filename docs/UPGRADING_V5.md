@@ -13,7 +13,7 @@ The principal API changes in v5 are:
 | [WebAssembly packages](#webassembly-packages) | The `*/wasm` packages moved under [`wasm/`](../wasm/) and were renamed. |
 | [`placetypes`](#placetypes) | Ancestor and descendant lookups can return more, and differently ordered, results. |
 | [`findingaid`](#findingaid) | A resolver type is renamed and the HTTP resolver validates responses. |
-| [`iterate/parquet`](#iterateparquet) | Merged into `iterate` and removed. |
+| [`iterate/parquet`](#iterateparquet) | Merged into `parquet` and removed. |
 | [`spelunker`](#spelunker) | The `whosonfirst/spelunker` code is now part of this module. |
 | [`tippecanoe`](#go-whosonfirst-tippecanoe) | The `whosonfirst/go-whosonfirst-tippecanoe` code is now part of this module. |
 | [`database/sql/tables`](#spelunker-database-table) | The `spelunker` table has been removed. |

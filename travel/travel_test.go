@@ -171,3 +171,71 @@ func TestTravelFeatureSingletonConcurrent(t *testing.T) {
 		t.Fatalf("Unexpected count: %d", count)
 	}
 }
+
+func TestTravelFeatureCanceled(t *testing.T) {
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	opts, err := DefaultTravelOptions()
+
+	if err != nil {
+		t.Fatalf("Failed to create default travel options, %v", err)
+	}
+
+	opts.Callback = func(ctx context.Context, body []byte, step int64) error {
+		return nil
+	}
+
+	tr, err := NewTraveler(opts)
+
+	if err != nil {
+		t.Fatalf("Failed to create new traveler, %v", err)
+	}
+
+	err = tr.TravelFeature(ctx, []byte(`{"properties":{"wof:id":1}}`))
+
+	if err != context.Canceled {
+		t.Fatalf("Expected context.Canceled, got %v", err)
+	}
+}
+
+func TestTravelFeatureParentIDAndError(t *testing.T) {
+
+	ctx := context.Background()
+
+	opts, err := DefaultTravelOptions()
+
+	if err != nil {
+		t.Fatalf("Failed to create default travel options, %v", err)
+	}
+
+	opts.ParentID = true
+	opts.Callback = func(ctx context.Context, body []byte, step int64) error {
+		return nil
+	}
+
+	tr, err := NewTraveler(opts)
+
+	if err != nil {
+		t.Fatalf("Failed to create new traveler, %v", err)
+	}
+
+	// Special-case negative parent_id should be skipped without error
+	err = tr.TravelFeature(ctx, []byte(`{"properties":{"wof:id":1,"wof:parent_id":-1}}`))
+
+	if err != nil {
+		t.Fatalf("Expected nil error for parent_id -1, got %v", err)
+	}
+
+	// Missing positive parent_id should surface an error from the reader
+	err = tr.TravelFeature(ctx, []byte(`{"properties":{"wof:id":2,"wof:parent_id":999999}}`))
+
+	if err == nil {
+		t.Fatal("Expected an error when traveling missing parent ID")
+	}
+
+	if tr.GetStep() != 2 {
+		t.Fatalf("Expected step 2, got %d", tr.GetStep())
+	}
+}

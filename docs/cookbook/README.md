@@ -75,3 +75,4 @@ The first recipe is a complete program. The others provide functions to use in y
 * [Create a stub record in Go](go/create-record.md)
 * [Count records by placetype in Go](go/count-placetypes.md)
 * [Edit a property without rewriting unchanged records](go/edit-property.md)
+* [Write a new `wof` command](go/write-wof-command.md)

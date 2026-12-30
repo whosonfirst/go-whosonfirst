@@ -13,7 +13,9 @@ import (
 
 // commands maps each repo subcommand name to the function that runs it with its command-line arguments.
 var commands = map[string]func(context.Context, []string) error{
-	"re-export": runReExport,
+	"ensure-data": runEnsureData,
+	"fix-types":   runFixTypes,
+	"re-export":   runReExport,
 }
 
 // RepoCommand is the wof.Command that operates on Who's On First repositories.

@@ -7,6 +7,7 @@ import (
 	"iter"
 	"log/slog"
 	"net/url"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strconv"
@@ -511,6 +512,13 @@ func (it *concurrentIterator) Close() error {
 // shouldYieldRecord returns true if 'rec' passes the include, exclude, alternate file and dedupe checks. When
 // deduplication is enabled it records the record's relative path as seen.
 func (it *concurrentIterator) shouldYieldRecord(ctx context.Context, rec *Record) (bool, error) {
+
+	// This is to account for repos which have been updated with the wof repo ensure-data
+	// tool to ensure they have an data directory even it is empty. It's annoying but oh well.
+	
+	if filepath.Base(rec.Path) == ".gitkeep" {
+		return false, nil
+	}
 
 	if it.include_paths != nil {
 

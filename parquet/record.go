@@ -96,9 +96,9 @@ func RecordFromGeoJSONBytes(body []byte) (*Record, error) {
 
 // RecordFromGeoJSONFeature returns a Record for 'f'. The geometry is WKB-encoded and the properties JSON-encoded.
 // The URI is derived from "wof:id" and, for alternate geometries, "src:alt_label".
-// It returns an error if the geometry can't be marshaled or "wof:id" is missing. A missing "wof:parent_id" becomes -1,
-// a missing "wof:placetype" becomes "custom" and a missing "wof:country" becomes "XX". It panics if one of these
-// properties has a value of an unexpected type.
+// It returns an error if the geometry can't be marshaled, "wof:id" is missing, or any of these properties has a
+// value of an unexpected type. A missing "wof:parent_id" becomes -1, a missing "wof:placetype" becomes "custom" and
+// a missing "wof:country" becomes "XX".
 func RecordFromGeoJSONFeature(f *geojson.Feature) (*Record, error) {
 
 	geom, err := wkb.Marshal(f.Geometry, wkb.DefaultByteOrder)
@@ -107,22 +107,36 @@ func RecordFromGeoJSONFeature(f *geojson.Feature) (*Record, error) {
 		return nil, fmt.Errorf("Failed to marshal geometry, %w", err)
 	}
 
-	id_fl64 := f.Properties.MustFloat64("wof:id", -1)
+	id, err := propertyInt64(f.Properties, "wof:id", -1, true)
 
-	if id_fl64 == -1 {
-		return nil, fmt.Errorf("Failed to determine wof:id")
+	if err != nil {
+		return nil, err
 	}
 
-	pid_fl64 := f.Properties.MustFloat64("wof:parent_id", -1)
+	pid, err := propertyInt64(f.Properties, "wof:parent_id", -1, false)
 
-	id := int64(id_fl64)
-	pid := int64(pid_fl64)
+	if err != nil {
+		return nil, err
+	}
 
-	pt := f.Properties.MustString("wof:placetype", "custom")
-	co := f.Properties.MustString("wof:country", "XX")
+	pt, err := propertyString(f.Properties, "wof:placetype", "custom")
+
+	if err != nil {
+		return nil, err
+	}
+
+	co, err := propertyString(f.Properties, "wof:country", "XX")
+
+	if err != nil {
+		return nil, err
+	}
 
 	uri_args := uri.NewDefaultURIArgs()
-	alt_label := f.Properties.MustString("src:alt_label", "")
+	alt_label, err := propertyString(f.Properties, "src:alt_label", "")
+
+	if err != nil {
+		return nil, err
+	}
 
 	if alt_label != "" {
 
@@ -141,6 +155,10 @@ func RecordFromGeoJSONFeature(f *geojson.Feature) (*Record, error) {
 
 	props, err := json.Marshal(f.Properties, json.Deterministic(true))
 
+	if err != nil {
+		return nil, fmt.Errorf("Failed to marshal properties for %d, %w", id, err)
+	}
+
 	record := &Record{
 		Id:         id,
 		URI:        fname,
@@ -152,6 +170,50 @@ func RecordFromGeoJSONFeature(f *geojson.Feature) (*Record, error) {
 	}
 
 	return record, nil
+}
+
+// propertyInt64 returns the numeric value of 'key' in 'props' as an int64 without panicking.
+func propertyInt64(props geojson.Properties, key string, fallback int64, required bool) (int64, error) {
+
+	val, exists := props[key]
+
+	if !exists || val == nil {
+
+		if required {
+			return 0, fmt.Errorf("Failed to determine %s", key)
+		}
+
+		return fallback, nil
+	}
+
+	switch v := val.(type) {
+	case float64:
+		return int64(v), nil
+	case int:
+		return int64(v), nil
+	case int64:
+		return v, nil
+	default:
+		return 0, fmt.Errorf("Expected numeric value for %s, got %T (%v)", key, val, val)
+	}
+}
+
+// propertyString returns the string value of 'key' in 'props' without panicking.
+func propertyString(props geojson.Properties, key string, fallback string) (string, error) {
+
+	val, exists := props[key]
+
+	if !exists || val == nil {
+		return fallback, nil
+	}
+
+	str_val, ok := val.(string)
+
+	if !ok {
+		return "", fmt.Errorf("Expected string value for %s, got %T (%v)", key, val, val)
+	}
+
+	return str_val, nil
 }
 
 /*

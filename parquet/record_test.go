@@ -27,3 +27,26 @@ func TestRecordURI(t *testing.T) {
 		}
 	}
 }
+
+func TestRecordFromGeoJSONBytesUnexpectedTypes(t *testing.T) {
+
+	tests := map[string]string{
+		"string wof:id":        `"wof:id":"12345"`,
+		"string wof:parent_id": `"wof:id":12345,"wof:parent_id":"85669283"`,
+		"numeric placetype":    `"wof:id":12345,"wof:placetype":99`,
+		"numeric country":      `"wof:id":12345,"wof:country":1`,
+		"numeric alt_label":    `"wof:id":12345,"src:alt_label":1`,
+		"missing wof:id":       `"wof:name":"No ID"`,
+	}
+
+	for name, props := range tests {
+
+		body := `{"type":"Feature","properties":{` + props + `},"geometry":{"type":"Point","coordinates":[0,0]}}`
+
+		_, err := RecordFromGeoJSONBytes([]byte(body))
+
+		if err == nil {
+			t.Fatalf("Expected error for %s, got nil", name)
+		}
+	}
+}

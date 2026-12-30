@@ -30,8 +30,7 @@ type EnsurePropertyCommand struct {
 }
 
 func init() {
-	ctx := context.Background()
-	wof.RegisterCommand(ctx, "ensure-property", NewEnsurePropertyCommand)
+	wof.MustRegisterCommand(context.Background(), "ensure-property", NewEnsurePropertyCommand)
 }
 
 // NewEnsurePropertyCommand returns a new EnsurePropertyCommand; 'cmd' is ignored.

@@ -1,5 +1,7 @@
 # Relationships in Who's On First
 
+_Note: This document was originally written by machines. It has been reviewed and approved by humans._
+
 [Who's On First](https://whosonfirst.org/what/) (WOF) is a gazetteer. It gives us a way to refer to a place even if we disagree about its boundaries, what to call it or whether it still exists. A place does not have to appear on today's map to be worth identifying. Someone may need to describe where a photograph was taken a hundred years ago.
 
 Every WOF record has a permanent, unique numeric identifier. The number itself tells us nothing about the place's type, location, importance or age. To find out what a place is part of, what came before it or which other records refer to it, we need to read the records and follow their relationships.

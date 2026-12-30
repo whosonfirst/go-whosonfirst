@@ -1,5 +1,7 @@
 # Servers
 
+_Note: This document was originally written by machines. It has been reviewed and approved by humans._
+
 This repository includes five server-based command-line tools under [`cmd/`](../cmd/) for exposing Who's On First data, spatial queries, finding aids, and derivative representations over HTTP or gRPC.
 
 | Command | Protocol | Primary function | Related docs |

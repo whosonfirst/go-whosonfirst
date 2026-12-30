@@ -1,5 +1,7 @@
 # Git repositories and history size
 
+_Note: This document was originally written by machines. It has been reviewed and approved by humans._
+
 Who's On First (WOF) data repositories can grow very large over time because their commit histories are long and contain many GeoJSON revisions. This document covers:
 
 * [Minimizing download and clone sizes today](#minimizing-download-and-clone-sizes-today)

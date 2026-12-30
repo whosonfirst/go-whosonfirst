@@ -4,6 +4,8 @@ _Note: This document was originally written by machines. It has been reviewed an
 
 This document describes how to move code from `github.com/whosonfirst/go-whosonfirst/v4` to `github.com/whosonfirst/go-whosonfirst/v5`.
 
+_A note about this release: The `v5` release was produced with the use and aid of machines. Not for everything, but for `godoc` strings, READMEs, tests and the refactoring of the [spatial/hierarchy](spatial/hierarchy) package and the [cmd/wof](cmd/wof) tool. All of this work has been reviewed by humans. The decision (to use machines to produce this release) involved [a dubious moral calculus](https://www.tbray.org/ongoing/When/202x/2026/11/24/Can-AI-Be-Ethical) but it is the decision that was taken, in the effort to complete a major backwards-incompatible release in a shortened timeframe. Going forward, there is no intention of replacing humans as the principal actors involved in writing or maintaining this codebase._
+
 The principal API changes in v5 are:
 
 | Package | Summary of the change |

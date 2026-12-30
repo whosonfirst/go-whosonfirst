@@ -8,6 +8,7 @@
 | [Git](GIT.md) | Minimizing WOF Git clone sizes today and possible sidecar archive strategies going forward. |
 | [House Style](HOUSESTYLE.md) | Coding, layout, error-handling, `wof` command and documentation conventions for this repository. |
 | [Iterating](ITERATING.md) | Reading records from directories, files, Git repositories, databases and other sources, including filtering and retries. |
+| [Placetypes](PLACETYPES.md) | Structure, roles, and hierarchy graph of Who's On First placetypes, plus implementing custom specifications. |
 | [Servers](SERVERS.md) | Available HTTP and gRPC server tools (`wof-spatial-*`, `wof-spelunker-httpd`, `wof-derivatives-server`, `wof-findingaid-resolverd`). |
 | [Spatial](SPATIAL.md) | Spatial databases, point-in-polygon and intersects queries, hierarchy resolution and the HTTP and gRPC servers. |
 | [Spelunker](SPELUNKER.md) | The Spelunker web application for browsing and searching Who's On First records. |

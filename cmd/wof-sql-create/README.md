@@ -31,6 +31,8 @@ Valid options are:
     	Index the 'search' table (using SQLite FTS5 full-text indexer)
   -spatial-tables
     	If true then index the necessary tables for use with the whosonfirst/go-whosonfirst-spatial-sqlite package.
+  -graph-tables
+        Select the experimental graph tables (spr, geojson, ancestors, supersedes).
   -spelunker-tables
     	If true then index the necessary tables for use with the whosonfirst/go-whosonfirst-spelunker packages
   -spr

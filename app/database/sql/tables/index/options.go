@@ -16,6 +16,8 @@ type RunOptions struct {
 	SpatialTables bool
 	// SpelunkerTables selects the tables needed by the Spelunker.
 	SpelunkerTables bool
+	// GraphTables selects the experimental graph tables.
+	GraphTables bool
 	// AllTables selects all tables, except those that must be requested explicitly.
 	AllTables bool
 	// RTreeTable selects the rtree table.
@@ -75,6 +77,7 @@ func RunOptionsFromParsedFlags(args ...string) (*RunOptions, error) {
 		MaxProcesses:      procs,
 		SpatialTables:     spatial_tables,
 		SpelunkerTables:   spelunker_tables,
+		GraphTables:       graph_tables,
 		AllTables:         all,
 		RTreeTable:        rtree,
 		GeoJSONTable:      geojson,

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{.Title}}</title>
+  {{template "viewer-head"}}
+</head>
+<body class="graph-index">
+  {{template "header" .}}
+  <main class="container d-flex flex-column pb-4">
+    <h1 class="h3 mb-4">{{.Title}}</h1>
+    {{if .Conflicts}}
+    <section class="alert alert-warning">
+      <h2 class="h5">Conflicting records</h2>
+      <ul class="mb-0">{{range .Conflicts}}<li><a href="id/{{.}}">{{.}}</a></li>{{end}}</ul>
+    </section>
+    {{end}}
+    {{if .External}}
+    <p>Enter a Who's On First ID to explore its relationships.</p>
+    {{else}}
+    <h2 class="h5" id="roots-title">Top-Level Records</h2>
+    <ul class="list-group overflow-auto" aria-labelledby="roots-title" tabindex="0">
+      {{range .Roots}}
+      <li class="list-group-item"><a href="id/{{.ID}}">{{.ID}}</a> — {{.Name}}
+        <span class="text-body-secondary">{{if .PreferredPlacetype}}({{.PreferredPlacetype}}){{else if .Placetype}}({{.Placetype}}){{end}}</span>
+      </li>
+      {{end}}
+    </ul>
+    {{end}}
+  </main>
+</body>
+</html>

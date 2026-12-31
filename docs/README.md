@@ -5,6 +5,8 @@
 | [Concepts](CONCEPTS.md) | The ideas behind Who's On First data and this package: records, IDs, URIs, placetypes, hierarchies, dates and more. |
 | [Cookbook](cookbook/README.md) | Task-based recipes for the `wof` command line tool and for Go programs. |
 | [Databases](DATABASES.md) | Indexing records in SQLite, MySQL, PostgreSQL and OpenSearch, including table presets and related tools. |
+| [Graph databases (experimental)](DATABASES.md#graph-databases-experimental) | Querying direct children, hierarchy membership and supersession in memory, SQL and OpenSearch. |
+| [Experimental commands](../wof/experimental/README.md) | Explore records with `wof experimental graph`. Commands may change without notice or guarantees of backwards compatibility between releases. |
 | [Git](GIT.md) | Minimizing WOF Git clone sizes today and possible sidecar archive strategies going forward. |
 | [House Style](HOUSESTYLE.md) | Coding, layout, error-handling, `wof` command and documentation conventions for this repository. |
 | [Iterating](ITERATING.md) | Reading records from directories, files, Git repositories, databases and other sources, including filtering and retries. |

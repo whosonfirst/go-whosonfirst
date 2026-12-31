@@ -5,3 +5,6 @@ CREATE TABLE {{ .Name }} (
 	lastmodified BIGINT,
 	PRIMARY KEY (id, superseded_id, superseded_by_id)
 );
+
+CREATE INDEX {{ .Name }}_by_superseded ON {{ .Name }} (superseded_id, superseded_by_id);
+CREATE INDEX {{ .Name }}_by_superseded_by ON {{ .Name }} (superseded_by_id, superseded_id);

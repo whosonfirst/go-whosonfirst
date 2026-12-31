@@ -53,6 +53,8 @@ var spatial_tables bool
 // spelunker_tables is the value of the -spelunker-tables flag: create the tables needed by the Spelunker.
 var spelunker_tables bool
 
+var graph_tables bool
+
 // verbose is the value of the -verbose flag.
 var verbose bool
 
@@ -77,6 +79,7 @@ func DefaultFlagSet() *flag.FlagSet {
 
 	fs.BoolVar(&spatial_tables, "spatial-tables", false, "If true then index the necessary tables for use with the whosonfirst/go-whosonfirst-spatial-sqlite package.")
 	fs.BoolVar(&spelunker_tables, "spelunker-tables", false, "If true then index the necessary tables for use with the whosonfirst/go-whosonfirst-spelunker packages")
+	fs.BoolVar(&graph_tables, "graph-tables", false, "Select the experimental graph tables (spr, geojson, ancestors, supersedes).")
 
 	fs.BoolVar(&verbose, "verbose", false, "Enable verbose (debug) logging")
 

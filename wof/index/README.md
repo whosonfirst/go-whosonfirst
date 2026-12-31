@@ -55,6 +55,8 @@ Valid options are:
     	Index the 'search' table. If using the SQLite FTS5 full-text indexer requires the fts5 build tag.
   -spatial-tables
     	If true then index the necessary tables for use with the whosonfirst/go-whosonfirst-spatial-sqlite package.
+  -graph-tables
+        Select the experimental graph tables (spr, geojson, ancestors, supersedes).
   -spelunker-tables
     	If true then index the necessary tables for use with the whosonfirst/go-whosonfirst-spelunker packages
   -spr

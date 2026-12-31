@@ -72,6 +72,7 @@ func NewSQLWriter(ctx context.Context, uri string) (wof_writer.Writer, error) {
 		"supersedes",
 		"geometries",
 		"spelunker-tables",
+		"graph-tables",
 		"spatial-tables",
 		"all",
 		"index-alt",
@@ -121,6 +122,8 @@ func NewSQLWriter(ctx context.Context, uri string) (wof_writer.Writer, error) {
 				init_opts.Geometries = v
 			case "spelunker-tables":
 				init_opts.SpelunkerTables = v
+			case "graph-tables":
+				init_opts.GraphTables = v
 			case "spatial-tables":
 				init_opts.SpatialTables = v
 			case "all":

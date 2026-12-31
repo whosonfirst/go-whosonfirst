@@ -89,6 +89,8 @@ type InitTablesOptions struct {
 	// SpelunkerTables enables the tables necessary for the Who's On First spelunker: spr,
 	// geojson (including alt files), concordances, ancestors and search.
 	SpelunkerTables bool
+	// GraphTables enables the experimental graph query tables.
+	GraphTables bool
 	// All enables every table that can be selected here except geometries and search.
 	All bool
 	// IndexAlt lists the names of tables where alt geometry files should be indexed, or "*" for all of them.
@@ -97,11 +99,18 @@ type InitTablesOptions struct {
 	StrictAltFiles bool
 }
 
-// InitTables creates (if necessary) the tables selected by opts in db and returns them. The SpatialTables and SpelunkerTables
+// InitTables creates (if necessary) the tables selected by opts in db and returns them. The GraphTables, SpatialTables and SpelunkerTables
 // options (which opts is modified to reflect) enable their constituent tables; with a Postgres driver SpatialTables uses
 // geometries in place of rtree. It returns an error if an unsupported table is requested for the driver, if a table can not
 // be created, or if no tables were selected.
 func InitTables(ctx context.Context, db *sql.DB, opts *InitTablesOptions) ([]database_sql.Table, error) {
+
+	if opts.GraphTables {
+		opts.SPR = true
+		opts.GeoJSON = true
+		opts.Ancestors = true
+		opts.Supersedes = true
+	}
 
 	if opts.SpatialTables {
 		opts.RTree = true

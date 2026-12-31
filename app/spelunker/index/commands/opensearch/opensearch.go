@@ -14,6 +14,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/app/spelunker/index/commands"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/client"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/schema/v2"
+	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/schema/v5"
 	iterwriter "github.com/whosonfirst/go-whosonfirst/v5/iterate/writer"
 	"github.com/whosonfirst/go-writer/v3"
 )
@@ -63,7 +64,12 @@ func (c *IndexOpenSearchCommand) Run(ctx context.Context, args []string) error {
 
 		slog.Debug("Create index", "name", os_index)
 
-		mappings_r, err := v2.FS.Open("mappings.spelunker.json")
+		schema := v2.FS
+		if u.Query().Get("schema") == "v5" {
+			schema = v5.FS
+		}
+
+		mappings_r, err := schema.Open("mappings.spelunker.json")
 
 		if err != nil {
 			return fmt.Errorf("Failed to open mappings for reading, %w", err)
@@ -71,7 +77,7 @@ func (c *IndexOpenSearchCommand) Run(ctx context.Context, args []string) error {
 
 		defer mappings_r.Close()
 
-		settings_r, err := v2.FS.Open("settings.spelunker.json")
+		settings_r, err := schema.Open("settings.spelunker.json")
 
 		if err != nil {
 			return fmt.Errorf("Failed to open settings for reading, %w", err)

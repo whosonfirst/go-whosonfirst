@@ -23,6 +23,7 @@ Valid commands are:
 * edit
 * emit
 * ensure-property
+* experimental
 * export
 * fetch
 * findingaid
@@ -197,6 +198,16 @@ Valid options are:
 
 Examples can be found in [property/ensure/README.md](../../wof/property/ensure/README.md#examples)
 
+#### wof experimental
+
+**Experimental commands may change without notice. Backwards compatibility between releases is not guaranteed.**
+
+Use `wof experimental -h` to list commands. [`wof experimental graph`](../../wof/experimental/README.md) opens a local graph viewer for iterator sources or an existing SQL graph database.
+
+```sh
+./bin/wof experimental graph ./whosonfirst-data-admin-ca
+```
+
 #### wof export
 
 ```
@@ -314,6 +325,8 @@ $> ./bin/wof index sql -h
     	Index the 'search' table. If using the SQLite FTS5 full-text indexer requires the fts5 build tag.
   -spatial-tables
     	If true then index the necessary tables for use with the whosonfirst/go-whosonfirst-spatial-sqlite package.
+  -graph-tables
+        Select the experimental graph tables (spr, geojson, ancestors, supersedes).
   -spelunker-tables
     	If true then index the necessary tables for use with the whosonfirst/go-whosonfirst-spelunker packages
   -spr
@@ -727,6 +740,10 @@ Disable the `wof emit` command.
 ##### no_ensure_property
 
 Disable the `wof ensure-property` command.
+
+##### no_experimental
+
+Disable the `wof experimental` command group, including `wof experimental graph`.
 
 ##### no_export
 

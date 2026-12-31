@@ -3,6 +3,7 @@ package writer
 import (
 	"bytes"
 	"context"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
 	"io"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/opensearch-project/opensearch-go/v4/opensearchapi"
 	"github.com/opensearch-project/opensearch-go/v4/opensearchutil"
+	"github.com/tidwall/gjson"
 	wof_client "github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/client"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/document"
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
@@ -43,6 +45,7 @@ type OpensearchV2Writer struct {
 	indexer opensearchutil.BulkIndexer
 	// index_alt_files signals whether alternate geometry files should be indexed.
 	index_alt_files bool
+	graph_schema    bool
 	// prepare_funcs are applied, in order, to each document before it is indexed.
 	prepare_funcs []document.PrepareDocumentFunc
 	// logger is the logger assigned by SetLogger. It is not otherwise used.
@@ -70,7 +73,7 @@ type OpensearchV2Writer struct {
 //   - `workers` – The number of workers to use for bulk indexing. Default is 10.
 //   - `index-alt-files` – A boolean value signaling that alternate geometry files should be indexed. Default is false.
 //
-// Documents are prepared with document.PrepareSpelunkerV2Document before being indexed.
+// Documents use the v2 schema by default. Set schema=v5 for graph-compatible documents.
 func NewOpensearchV2Writer(ctx context.Context, uri string) (wof_writer.Writer, error) {
 
 	os_client_opts, err := wof_client.ClientOptionsFromURI(ctx, uri)
@@ -95,15 +98,25 @@ func NewOpensearchV2Writer(ctx context.Context, uri string) (wof_writer.Writer, 
 
 	q := u.Query()
 
+	prepare := document.PrepareSpelunkerV2Document
+	switch q.Get("schema") {
+	case "", "v2":
+	case "v5":
+		prepare = document.PrepareSpelunkerV5Document
+	default:
+		return nil, fmt.Errorf("Unknown OpenSearch schema %q", q.Get("schema"))
+	}
+
 	logger := log.New(io.Discard, "", 0)
 
 	wg := new(sync.WaitGroup)
 
 	wr := &OpensearchV2Writer{
-		client:    os_client,
-		index:     opensearch_index,
-		logger:    logger,
-		waitGroup: wg,
+		graph_schema: q.Get("schema") == "v5",
+		client:       os_client,
+		index:        opensearch_index,
+		logger:       logger,
+		waitGroup:    wg,
 	}
 
 	bulk_index := true
@@ -175,11 +188,7 @@ func NewOpensearchV2Writer(ctx context.Context, uri string) (wof_writer.Writer, 
 		wr.index_alt_files = index_alt_files
 	}
 
-	prepare_funcs := make([]document.PrepareDocumentFunc, 0)
-
-	prepare_funcs = append(prepare_funcs, document.PrepareSpelunkerV2Document)
-
-	wr.prepare_funcs = prepare_funcs
+	wr.prepare_funcs = []document.PrepareDocumentFunc{prepare}
 
 	return wr, nil
 }
@@ -218,6 +227,9 @@ func (wr *OpensearchV2Writer) Write(ctx context.Context, path string, r io.ReadS
 		return 0, fmt.Errorf("Failed to derive alt label for %s, %w", path, err)
 	}
 
+	if wr.graph_schema && alt_label == "" {
+		alt_label = gjson.GetBytes(body, "properties.wof:alt_label").String()
+	}
 	logger = logger.With("alt label", alt_label)
 
 	if alt_label != "" {
@@ -255,19 +267,27 @@ func (wr *OpensearchV2Writer) Write(ctx context.Context, path string, r io.ReadS
 		return 0, nil
 	}
 
-	var f any
-	err = json.Unmarshal(body, &f)
+	var enc_f []byte
+	if wr.graph_schema {
+		// Compact bulk items without rounding long relationship IDs through float64.
+		value := jsontext.Value(body)
+		err = value.Compact()
+		enc_f = value
+	} else {
+		var f any
+		err = json.Unmarshal(body, &f)
 
-	if err != nil {
-		logger.Error("Failed to unmarshal feature", "error", err)
-		return 0, fmt.Errorf("Failed to unmarshal %s, %v", path, err)
+		if err != nil {
+			logger.Error("Failed to unmarshal feature", "error", err)
+			return 0, fmt.Errorf("Failed to unmarshal %s, %v", path, err)
+		}
+
+		enc_f, err = json.Marshal(f, json.Deterministic(true))
 	}
-
-	enc_f, err := json.Marshal(f, json.Deterministic(true))
 
 	if err != nil {
 		logger.Error("Failed to (re)marshal feature", "error", err)
-		return 0, fmt.Errorf("Failed to marshal %s, %v", path, err)
+		return 0, fmt.Errorf("Failed to marshal %s, %w", path, err)
 	}
 
 	// Do NOT bulk index. For example if you are using this in concert with

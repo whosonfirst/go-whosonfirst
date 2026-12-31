@@ -48,8 +48,9 @@
 // [Options] controls interpretation; permission to include controlled edits
 // is a separate argument to [Validation.PlanFixes].
 //
-// [Apply] writes only local repo:// files. It checks the target and supporting
-// documents against the versions read during validation. Files are replaced
-// individually, not as a transaction. If a write fails, earlier changes remain
-// in place. Run [Validate] again to see the collection as it now stands.
+// [Apply] writes only unfiltered local repo:// files (query filters can hide
+// duplicates, competing successors, or cycles). It checks the target and
+// supporting documents against the versions read during validation. Files are
+// replaced individually, not as a transaction. If a write fails, earlier changes
+// remain in place. Run [Validate] again to see the collection as it now stands.
 package relationships

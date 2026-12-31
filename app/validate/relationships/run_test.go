@@ -110,4 +110,17 @@ func TestRejectNonLocalWrite(t *testing.T) {
 	if !strings.Contains(message, "repo://") {
 		t.Fatalf("Expected rejection before loading sources, got %v", err)
 	}
+
+	opts.IteratorURI = "repo://?exclude=properties.wof:placetype=building"
+	err = RunWithOptions(ctx, opts)
+
+	if err == nil {
+		t.Fatal("Expected a filtered repo:// write to be rejected")
+	}
+
+	message = err.Error()
+
+	if !strings.Contains(message, "unfiltered") {
+		t.Fatalf("Expected unfiltered repo:// error, got %v", err)
+	}
 }

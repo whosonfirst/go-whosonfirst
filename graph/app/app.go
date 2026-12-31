@@ -118,7 +118,9 @@ func (app *App) routes() *http.ServeMux {
 		mux.HandleFunc("GET /id/{id}/geojson", app.handleGeoJSON)
 	}
 	if app.options.Database == nil {
-		mux.HandleFunc("POST /reload", app.handleReload)
+		protection := http.NewCrossOriginProtection()
+		reload_handler := http.HandlerFunc(app.handleReload)
+		mux.Handle("POST /reload", protection.Handler(reload_handler))
 	}
 	mux.Handle("/static/", http.FileServer(http.FS(static_fs)))
 	return mux

@@ -1,6 +1,10 @@
 package relationships
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestGenericPolicies(t *testing.T) {
 
@@ -77,5 +81,55 @@ func TestOptionalLineage(t *testing.T) {
 
 	if len(findings) != 1 || findings[0].Check != "lineage_disconnected" || findings[0].ID != 1 {
 		t.Fatalf("Unexpected string identity findings: %v", findings)
+	}
+}
+
+func TestFilteredRepoURI(t *testing.T) {
+
+	repo := t.TempDir()
+	path := fixture(t, repo, 10, `"wof:placetype":"venue","edtf:deprecated":"2000-01-01","mz:is_current":1`)
+	dir := filepath.Dir(path)
+	renamed := filepath.Join(dir, "99.geojson")
+	err := os.Rename(path, renamed)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := t.Context()
+	iterator_uri := "repo://?exclude=properties.wof:placetype=building"
+	sources := []string{repo}
+	v, err := Validate(ctx, iterator_uri, sources, Options{})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	mismatches := v.Report("id_mismatch")
+
+	if len(mismatches) != 1 || mismatches[0].ID != 10 {
+		t.Fatalf("Expected filename id_mismatch with filtered repo:// URI, got %v", mismatches)
+	}
+
+	// Verify filtered repo:// URIs never populate writable file paths.
+	repo_b := t.TempDir()
+	fixture(t, repo_b, 20, `"wof:placetype":"venue","edtf:deprecated":"2000-01-01","mz:is_current":1`)
+	sources_b := []string{repo_b}
+	v_b, err := Validate(ctx, iterator_uri, sources_b, Options{})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	plan := v_b.PlanFixes("is_current_inconsistent", false)
+
+	if len(plan) != 1 {
+		t.Fatalf("Expected one repairable finding, got %d", len(plan))
+	}
+
+	_, err = Apply(ctx, plan)
+
+	if err == nil {
+		t.Fatal("Expected Apply to reject a filtered repo:// plan")
 	}
 }

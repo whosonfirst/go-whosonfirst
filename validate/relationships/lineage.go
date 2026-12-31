@@ -70,7 +70,7 @@ func (v *Validation) checkLineages() {
 // Direction matters for cycles, but either declaration connects two phases.
 func connected(group []*record) bool {
 
-	neighbors := make(map[int64][]int64)
+	neighbors := make(map[int64][]int64, len(group))
 
 	for _, r := range group {
 		neighbors[r.ID] = nil
@@ -80,6 +80,10 @@ func connected(group []*record) bool {
 		related := slices.Concat(r.Supersedes, r.SupersededBy)
 
 		for _, id := range related {
+			if id == r.ID {
+				continue
+			}
+
 			_, ok := neighbors[id]
 
 			if ok {
@@ -89,13 +93,22 @@ func connected(group []*record) bool {
 		}
 	}
 
-	queue := []int64{group[0].ID}
+	start := group[0].ID
+	visited := make(map[int64]bool, len(group))
+	visited[start] = true
+	queue := []int64{start}
 
 	for len(queue) > 0 {
 		id := queue[0]
-		queue = append(queue[1:], neighbors[id]...)
-		delete(neighbors, id)
+		queue = queue[1:]
+
+		for _, next := range neighbors[id] {
+			if !visited[next] {
+				visited[next] = true
+				queue = append(queue, next)
+			}
+		}
 	}
 
-	return len(neighbors) == 0
+	return len(visited) == len(group)
 }

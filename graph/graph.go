@@ -16,13 +16,21 @@ import (
 // Older records sometimes mix numeric IDs and decimal strings in a single
 // supersession array. Never coerce malformed values to zero (Earth).
 var integers = json.UnmarshalFunc(func(raw []byte, dst *int64) error {
+
+	if len(raw) == 0 {
+		return fmt.Errorf("Empty integer value")
+	}
+
 	if raw[0] == '"' {
 		raw = raw[1 : len(raw)-1]
 	}
+
 	n, err := strconv.ParseInt(string(raw), 10, 64)
+
 	if err != nil {
 		return err
 	}
+
 	*dst = n
 	return nil
 })

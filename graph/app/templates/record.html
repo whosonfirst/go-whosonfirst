@@ -171,12 +171,12 @@
   <nav class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-label="Record controls">
     <h1 class="h5 mb-0 me-auto">{{.Title}}</h1>
     {{if .ChildCount}}
-    <a class="btn btn-sm btn-outline-primary" href="id/{{.ID}}?depth={{.Depth}}&children={{.ChildrenToggle}}">{{.ChildrenLabel}} ({{.ChildCount}})</a>
+    <a class="btn btn-sm btn-outline-primary" href="id/{{.ID}}?depth={{.Depth}}&amp;children={{.ChildrenToggle}}">{{.ChildrenLabel}} ({{.ChildCount}})</a>
     {{else}}<span class="small text-body-secondary">No direct children</span>{{end}}
     <div class="btn-group btn-group-sm" role="group" aria-label="Graph hops" title="Number of relationship steps to follow from the selected record.">
-      <a class="btn btn-outline-secondary" href="id/{{.ID}}?depth={{.DepthMinus}}&children={{.IncludeChildren}}" aria-label="Decrease hops">&minus;</a>
+      <a class="btn btn-outline-secondary" href="id/{{.ID}}?depth={{.DepthMinus}}&amp;children={{.IncludeChildren}}" aria-label="Decrease hops">&minus;</a>
       <span class="btn btn-outline-secondary pe-none">{{.Depth}} hop{{if ne .Depth 1}}s{{end}}</span>
-      <a class="btn btn-outline-secondary" href="id/{{.ID}}?depth={{.DepthPlus}}&children={{.IncludeChildren}}" aria-label="Increase hops">+</a>
+      <a class="btn btn-outline-secondary" href="id/{{.ID}}?depth={{.DepthPlus}}&amp;children={{.IncludeChildren}}" aria-label="Increase hops">+</a>
     </div>
     {{if .GeoJSON}}<a id="geojson-link" class="btn btn-sm btn-outline-secondary" href="{{.GeoJSON}}">Raw GeoJSON</a>{{end}}
   </nav>

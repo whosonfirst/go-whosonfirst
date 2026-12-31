@@ -45,12 +45,12 @@ The summary goes to standard error in every format, alongside progress and propo
 | `supersedes_missing` | A named predecessor or successor is outside the selection. |
 | `supersedes_asymmetric` | Both ends are loaded but only one declares the transition. The tool cannot infer which end is wrong. |
 | `supersedes_cycle` | A chronological chain returns to its starting record. Reciprocal declarations of one transition describe the same direction. |
-| `is_current_inconsistent` | A current record declares deprecation or names a successor. |
+| `is_current_inconsistent` | A current record (`mz:is_current = 1`) declares deprecation or names a successor. Unknown status (`-1`) is valid and neither treated as current nor inactive. |
 | `active_child_inactive_parent` | A current, non-deprecated child has an inactive or deprecated parent. This is a warning by default. |
 
 ## Applying corrections
 
-\*\*Important: Only local repository checkouts (directories) are writable at this time.\*\*
+**Important: Only unfiltered local repository checkouts (`repo://`) are writable at this time.** Parameterized `repo://?...` URIs still run filename `id_mismatch` checks, but writes are blocked because query filters can hide duplicates, competing successors, or cycles.
 
 ```sh
 # Preview only: no files are opened for writing.

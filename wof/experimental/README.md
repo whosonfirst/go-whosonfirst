@@ -56,7 +56,7 @@ wof experimental graph -iterator-uri parquet:// -id 1108955767 \
     ./whosonfirst-data-admin-ca.parquet
 ```
 
-For large sources, build an [experimental graph database](../../docs/DATABASES.md#graph-databases-experimental) once and query it on demand:
+Non-`repo://` iterator modes (such as `parquet://`, `git://`, or `geojsonl://`) keep every principal GeoJSON body in memory until the viewer closes, and reloading briefly holds both the old and new snapshots. `repo://` reads requested features from disk on demand. For large non-`repo://` sources, building a SQLite database with `-graph-tables` is the remedy so features and relationships are queried on demand:
 
 ```sh
 wof index sql -graph-tables -database-uri 'sql://sqlite?dsn=canada.db' \
@@ -78,4 +78,4 @@ wof experimental validate-relationships -iterator-uri parquet:// \
 wof experimental validate-relationships -fix -check is_current_inconsistent ./repo-a ./repo-b
 ```
 
-The last example previews changes. Only `-fix -dry-run=false` writes files, and only for `repo://`. Read [Relationship validation](../../docs/VALIDATING_RELATIONSHIPS.md) before enabling writes or overriding `wof:controlled`.
+The last example previews changes. Only `-fix -dry-run=false` writes files, and only for an unfiltered `repo://` URI. Parameterized `repo://?...` URIs are still local for filename `id_mismatch` checks, but writes are blocked because filters can hide competing evidence. Read [Relationship validation](../../docs/VALIDATING_RELATIONSHIPS.md) before enabling writes or overriding `wof:controlled`.

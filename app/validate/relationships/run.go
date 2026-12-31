@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"slices"
 	"strings"
@@ -140,8 +141,16 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	write := opts.Fix && !opts.DryRun
 
-	if write && opts.IteratorURI != "repo://" {
-		return fmt.Errorf("Writing corrections requires the local repo:// iterator")
+	if write {
+		parsed_uri, parse_err := url.Parse(opts.IteratorURI)
+
+		if parse_err != nil {
+			return fmt.Errorf("Failed to parse iterator URI %q, %w", opts.IteratorURI, parse_err)
+		}
+
+		if parsed_uri.Scheme != "repo" || parsed_uri.RawQuery != "" {
+			return fmt.Errorf("Writing corrections requires the unfiltered local repo:// iterator")
+		}
 	}
 
 	v, err := relationships.Validate(ctx, opts.IteratorURI, opts.Sources, opts.Validation)

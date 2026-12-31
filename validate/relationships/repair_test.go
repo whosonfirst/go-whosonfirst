@@ -266,3 +266,51 @@ func inspect(t *testing.T, repos ...string) *Validation {
 
 	return v
 }
+
+func TestSymlinkParentRejected(t *testing.T) {
+
+	repo := t.TempDir()
+	outside := t.TempDir()
+	sub := filepath.Join(repo, "data", "10")
+	err := os.MkdirAll(sub, 0755)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	body := `{"type":"Feature","id":10,"properties":{"wof:id":10,"edtf:deprecated":"2000-01-01","mz:is_current":1},"geometry":null}`
+	target := filepath.Join(sub, "10.geojson")
+	err = os.WriteFile(target, []byte(body), 0600)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	v := inspect(t, repo)
+	plan := v.PlanFixes("is_current_inconsistent", false)
+
+	if len(plan) != 1 {
+		t.Fatalf("Expected one repairable finding, got %d", len(plan))
+	}
+
+	// Swap the parent directory for a symlink outside the repo after validation.
+	moved := filepath.Join(outside, "10")
+	err = os.Rename(sub, moved)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = os.Symlink(moved, sub)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := t.Context()
+	n, err := Apply(ctx, plan)
+
+	if err == nil || n != 0 {
+		t.Fatalf("Expected symlink parent escape to be rejected, wrote %d: %v", n, err)
+	}
+}

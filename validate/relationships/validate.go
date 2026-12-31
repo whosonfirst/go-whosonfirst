@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -137,10 +138,18 @@ func Validate(ctx context.Context, iterator_uri string, sources []string, opts O
 		blocked: make(map[int64]bool),
 	}
 
-	local := iterator_uri == "repo://"
+	parsed_uri, err := url.Parse(iterator_uri)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to parse iterator URI %q, %w", iterator_uri, err)
+	}
+
+	local := parsed_uri.Scheme == "repo"
+	writable := local && parsed_uri.RawQuery == ""
+
 	g, err := graph.Load(ctx, iterator_uri, sources, func(doc *graph.Record, body []byte) error {
 
-		return v.addDocument(doc, body, local)
+		return v.addDocument(doc, body, local, writable)
 	})
 
 	if err != nil {
@@ -173,7 +182,7 @@ func Validate(ctx context.Context, iterator_uri string, sources []string, opts O
 	return v, ctx.Err()
 }
 
-func (v *Validation) addDocument(doc *graph.Record, body []byte, local bool) error {
+func (v *Validation) addDocument(doc *graph.Record, body []byte, local bool, writable bool) error {
 
 	pt := doc.Placetype
 
@@ -200,7 +209,13 @@ func (v *Validation) addDocument(doc *graph.Record, body []byte, local bool) err
 		}
 
 		r.Digest = sha256.Sum256(body)
-		r.FilePath = filepath.Join(doc.Source, "data", doc.Path)
+
+		// Only unfiltered repo:// runs may populate FilePath for Apply.
+		// A query filter can hide duplicates, competing successors, or cycles.
+		if writable {
+			r.FilePath = filepath.Join(doc.Source, "data", doc.Path)
+		}
+
 		id, _, err := uri.ParseURI(doc.Path)
 
 		if err != nil {

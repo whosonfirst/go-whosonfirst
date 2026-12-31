@@ -97,11 +97,29 @@ The [v5 schema](../database/opensearch/schema/v5/) is an opt-in revision of the 
 
 Use `schema=v5` on **every write**, including updates without `-create-index`. The default remains v2. Copying v2 documents with `_reindex` alone does not derive the new fields. Rebuild from source before switching readers; incompatible field types cannot be changed in place.
 
-`document.PrepareSpelunkerV5Document` keeps the v2 enrichments and original hierarchy branches in `_source`. The mappings explicitly use `long` for `wof:id`, `wof:parent_id`, `wof:belongsto`, `wof:supersedes`, `wof:superseded_by` and `hierarchy_ids`. The last field contains distinct nonnegative IDs from all hierarchy branches except the record itself. It does not use `wof:belongsto`. The boolean `graph_is_principal` excludes alternate geometries without filtering out historical places.
+`document.PrepareSpelunkerV5Document` retains v2 name, concordance and placetype enrichments and original hierarchy branches in `_source`. The mappings explicitly use `long` for `wof:id`, `wof:parent_id`, `wof:belongsto`, `wof:supersedes`, `wof:superseded_by` and `hierarchy_ids`. The last field contains distinct nonnegative IDs from all hierarchy branches except the record itself. It does not use `wof:belongsto`. The boolean `graph_is_principal` excludes alternate geometries without filtering out historical places.
 
 The v5 mapping also declares numeric hierarchy roles (`wof:hierarchy.*_id`), timestamps and eight EDTF range bounds, signed numeric `mz:` status flags and exact repository, country, placetype-name and geometry metadata fields. Both `media:properties` and the older `media:properites` spelling are mapped. Adding `_meta` or a template does not rewrite existing documents. Templates affect newly mapped fields only. Mapping changes alone cannot populate the graph fields; they require document regeneration. No new `wof:` existential flags are inferred.
 
 The adapter implements `graph.Database`, not `graph.FeatureReader`. A host can supply a separate GeoJSON endpoint. Neither `wof experimental graph` nor the Spelunker server selects this adapter automatically.
+
+#### V5 existential flags and facets
+
+V5 uses the same property helpers as the SQL Standard Places Response (SPR). It preserves `mz:is_current` exactly as supplied, including its absence. The indexer never repairs inconsistent status or infers reciprocal relationships from other documents.
+
+| Indexed field | Interpretation |
+| --- | --- |
+| `mz:is_ceased` | Missing or unknown cessation is `-1`, open (`..`) is `0`, and a known cessation is `1`. |
+| `mz:is_deprecated` | Missing or `-` is `0`, unknown is `-1`, and a known deprecation is `1`. |
+| `mz:is_superseded` | `1` if `wof:superseded_by` is nonempty, otherwise `0`. |
+| `mz:is_superseding` | `1` if `wof:supersedes` is nonempty, otherwise `0`. Both supersession flags can be true. |
+| `mz:is_alt` | `1` for a nonempty `src:alt_label` or `wof:alt_label`, otherwise `0`. `graph_is_principal` is the inverse. |
+
+Unlike v2's binary lifecycle enrichment, v5 distinguishes unknown from false. Empty dates and legacy `u` and `uuuu` are unknown. An alternate's `alt_label` keyword contains the resolved label. The original label fields remain unchanged. Conflicting labels or source values inconsistent with the derived fields cause an indexing error.
+
+For existing facet queries, `wof:is_ceased`, `wof:is_superseded`, `wof:is_superseding` and `wof:is_alt` are OpenSearch field aliases for the corresponding `mz:` fields. They are not additional `_source` properties. OpenSearch cannot write through aliases, so v5 rejects source records declaring those names. Audit custom datasets before migration and use `-forgiving=false` to surface conflicts. `wof:alt_label` is a real source field, not an alias; use `alt_label` for aggregation across both naming conventions.
+
+Regenerate documents in a fresh v5 index to populate these fields. Adding mappings alone cannot change old binary values, and an existing concrete field cannot be replaced in place by an alias.
 
 #### Building a SQL graph index
 

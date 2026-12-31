@@ -220,16 +220,22 @@ func (wr *OpensearchV2Writer) Write(ctx context.Context, path string, r io.ReadS
 
 	doc_id := strconv.FormatInt(id, 10)
 
-	alt_label, err := properties.AltLabel(body)
+	var alt_label string
+
+	if wr.graph_schema {
+
+		props := gjson.GetBytes(body, "properties")
+		props_body := []byte(props.Raw)
+		alt_label, err = document.SpelunkerV5AltLabel(props_body)
+	} else {
+		alt_label, err = properties.AltLabel(body)
+	}
 
 	if err != nil {
 		logger.Error("Failed to derive alt body", "error", err)
 		return 0, fmt.Errorf("Failed to derive alt label for %s, %w", path, err)
 	}
 
-	if wr.graph_schema && alt_label == "" {
-		alt_label = gjson.GetBytes(body, "properties.wof:alt_label").String()
-	}
 	logger = logger.With("alt label", alt_label)
 
 	if alt_label != "" {

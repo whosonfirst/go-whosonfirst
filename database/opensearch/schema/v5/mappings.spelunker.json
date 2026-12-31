@@ -76,7 +76,10 @@
 		"graph": true,
 		"hierarchy_ids": true,
 		"principal_records": true,
-		"temporal_ranges": true
+		"temporal_ranges": true,
+		"existential_flags": true,
+		"ternary_existential_flags": true,
+		"normalized_alt_label": true
 	    }
 	},
 	"_source": {
@@ -219,6 +222,14 @@
 	    "mz:is_current": { "type": "byte" },
 	    "mz:is_deprecated": { "type": "byte" },
 	    "mz:is_ceased": { "type": "byte" },
+	    "mz:is_superseded": { "type": "byte" },
+	    "mz:is_superseding": { "type": "byte" },
+	    "mz:is_alt": { "type": "byte" },
+	    "alt_label": { "type": "keyword" },
+	    "wof:is_ceased": { "type": "alias", "path": "mz:is_ceased" },
+	    "wof:is_superseded": { "type": "alias", "path": "mz:is_superseded" },
+	    "wof:is_superseding": { "type": "alias", "path": "mz:is_superseding" },
+	    "wof:is_alt": { "type": "alias", "path": "mz:is_alt" },
 	    "date:inception_inner_start": { "type": "long" },
 	    "date:inception_inner_end": { "type": "long" },
 	    "date:inception_outer_start": { "type": "long" },

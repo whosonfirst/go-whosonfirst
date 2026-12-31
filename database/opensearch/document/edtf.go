@@ -14,6 +14,12 @@ import (
 // to a Who's On First document, as `date:{inception|cessation}_{inner|outer}_{start|end}` properties.
 func AppendEDTFRanges(ctx context.Context, body []byte) ([]byte, error) {
 
+	legacy_unknown := false
+	return appendEDTFRanges(body, legacy_unknown)
+}
+
+func appendEDTFRanges(body []byte, legacy_unknown bool) ([]byte, error) {
+
 	props := gjson.ParseBytes(body)
 
 	props_rsp := gjson.GetBytes(body, "properties")
@@ -22,13 +28,13 @@ func AppendEDTFRanges(ctx context.Context, body []byte) ([]byte, error) {
 		props = props_rsp
 	}
 
-	inception_range, err := deriveRanges(props, "edtf:inception")
+	inception_range, err := deriveRanges(props, "edtf:inception", legacy_unknown)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to derive inception ranges, %w", err)
 	}
 
-	cessation_range, err := deriveRanges(props, "edtf:cessation")
+	cessation_range, err := deriveRanges(props, "edtf:cessation", legacy_unknown)
 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to derive cessation ranges, %w", err)
@@ -70,7 +76,7 @@ func AppendEDTFRanges(ctx context.Context, body []byte) ([]byte, error) {
 
 // deriveRanges returns the date range for the EDTF string at path in props. It returns a nil range and a nil
 // error if the property does not exist or no range can be derived from it.
-func deriveRanges(props gjson.Result, path string) (*unix.DateRange, error) {
+func deriveRanges(props gjson.Result, path string, legacy_unknown bool) (*unix.DateRange, error) {
 
 	edtf_rsp := props.Get(path)
 
@@ -79,6 +85,10 @@ func deriveRanges(props gjson.Result, path string) (*unix.DateRange, error) {
 	}
 
 	edtf_str := edtf_rsp.String()
+
+	if legacy_unknown && edtf_str == "u" {
+		return nil, nil
+	}
 
 	derived, date_range, err := unix.DeriveRanges(edtf_str)
 

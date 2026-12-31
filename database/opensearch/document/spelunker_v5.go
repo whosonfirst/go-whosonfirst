@@ -24,8 +24,10 @@ func PrepareSpelunkerV5Document(ctx context.Context, body []byte) ([]byte, error
 	geom_type := geom.Get("type")
 
 	if geom_type.Exists() {
+
 		var err error
-		doc, err = sjson.SetBytes(doc, "geom:type", geom_type.String())
+		geom_name := geom_type.String()
+		doc, err = sjson.SetBytes(doc, "geom:type", geom_name)
 
 		if err != nil {
 			return nil, fmt.Errorf("Failed to set geom:type, %w", err)
@@ -49,22 +51,29 @@ func AppendSpelunkerV5Properties(ctx context.Context, body []byte) ([]byte, erro
 		return nil, fmt.Errorf("Failed to parse graph properties, %w", err)
 	}
 
-	doc, err := AppendSpelunkerV2Properties(ctx, body)
+	doc, err := appendCommonSpelunkerProperties(ctx, body)
 
 	if err != nil {
 		return nil, err
 	}
 
-	principal := gjson.GetBytes(body, "src:alt_label").String() == "" && gjson.GetBytes(body, "wof:alt_label").String() == ""
-	doc, err = sjson.SetBytes(doc, "graph_is_principal", principal)
+	doc, err = AppendSpelunkerV5ExistentialDetails(ctx, doc)
 
 	if err != nil {
-		return nil, fmt.Errorf("Failed to set graph_is_principal, %w", err)
+		return nil, err
+	}
+
+	legacy_unknown := true
+	doc, err = appendEDTFRanges(doc, legacy_unknown)
+
+	if err != nil {
+		return nil, err
 	}
 
 	ids := rec.AncestorIDs()
+
 	if ids == nil {
-		ids = []int64{}
+		ids = make([]int64, 0)
 	}
 
 	doc, err = sjson.SetBytes(doc, "hierarchy_ids", ids)

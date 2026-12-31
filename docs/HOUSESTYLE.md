@@ -4,6 +4,10 @@ _Note: This document was originally written by machines. It has been reviewed an
 
 This document captures the coding, layout, and documentation conventions used in `go-whosonfirst`. It is a guide for keeping new code consistent with the rest of the repository—boring, readable code is preferred over cleverness.
 
+**Optimize for the person reading, debugging, and maintaining the code.** Prefer a few extra lines of straightforward code to a compact expression that requires the reader to unpack several operations.
+
+These conventions apply equally to production code, tests, and code examples in documentation.
+
 ## Contents
 
 * [Naming](#naming)
@@ -32,13 +36,39 @@ This document captures the coding, layout, and documentation conventions used in
 
 * Prefer **boring, straightforward code** over clever Go one-liners.
 * Multiple lines and extra whitespace are encouraged. Leave a blank line after the opening brace of a function and between logical steps.
-* Avoid chaining assignments inside `if` statements. Write the assignment on its own line, leave a blank line, then check the error:
+* Do not declare variables or make assignments in `if` or `switch` headers. Write the assignment on its own line, leave a blank line, then check the result:
 
   ```go
   body, err := rec.ReadAllAndClose()
 
   if err != nil {
       return fmt.Errorf("Failed to read '%s', %w", rec.Path, err)
+  }
+  ```
+
+* Avoid chaining operations in a single expression. Give intermediate results names so each step can be inspected independently. For example, instead of testing `gjson.GetBytes(body, "wof:id").String() != expected` directly:
+
+  ```go
+  id_rsp := gjson.GetBytes(body, "wof:id")
+  id := id_rsp.String()
+
+  if id != expected {
+      return fmt.Errorf("Expected ID %s, got %s", expected, id)
+  }
+  ```
+
+* Prefer direct function calls over callbacks, maps of functions, or higher-order functions when the sequence of operations is known at compile time. Extract the shared steps and keep the differences explicit at each call site.
+* Declare collections before iterating over them. Give the collection a name rather than putting a literal in the `range` clause:
+
+  ```go
+  keys := []string{
+      "wof:supersedes",
+      "wof:superseded_by",
+  }
+
+  for _, key := range keys {
+      value := gjson.GetBytes(body, key)
+      fmt.Println(key, value)
   }
   ```
 

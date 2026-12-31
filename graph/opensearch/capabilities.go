@@ -99,11 +99,25 @@ func keywordPath(path string, field gjson.Result) (string, error) {
 		path += ".keyword"
 	}
 
-	limit := field.Get("ignore_above")
-	if field.Get("type").String() != "keyword" || disabled(field, "index") ||
-		field.Get("normalizer").Exists() || field.Get("null_value").Exists() || (limit.Exists() && limit.Int() < 20) {
+	kind := field.Get("type")
+
+	if kind.String() != "keyword" || disabled(field, "index") {
 		return "", fmt.Errorf("Expected an indexed exact keyword for %s", path)
 	}
+
+	normalizer := field.Get("normalizer")
+	null_value := field.Get("null_value")
+
+	if normalizer.Exists() || null_value.Exists() {
+		return "", fmt.Errorf("Expected an unmodified keyword for %s", path)
+	}
+
+	limit := field.Get("ignore_above")
+
+	if limit.Exists() && limit.Int() < 20 {
+		return "", fmt.Errorf("Keyword length limit too small for %s", path)
+	}
+
 	return path, nil
 }
 
@@ -112,26 +126,45 @@ func checkSource(mapping gjson.Result) error {
 	if disabled(mapping, "_source.enabled") {
 		return fmt.Errorf("Graph queries require _source")
 	}
+
 	includes := mapping.Get("_source.includes").Array()
 	excludes := mapping.Get("_source.excludes").Array()
-	for _, name := range []string{"wof:id", "wof:parent_id", "wof:hierarchy", "wof:belongsto", "wof:supersedes", "wof:superseded_by"} {
+
+	required := []string{
+		"wof:id", "wof:parent_id", "wof:hierarchy",
+		"wof:belongsto", "wof:supersedes", "wof:superseded_by",
+	}
+
+	for _, name := range required {
+
 		included := len(includes) == 0
+
 		for _, pattern := range includes {
+
 			match, err := path.Match(pattern.String(), name)
+
 			if err != nil {
 				return fmt.Errorf("Invalid _source include, %w", err)
 			}
-			included = included || match
+
+			if match {
+				included = true
+			}
 		}
+
 		for _, pattern := range excludes {
+
 			match, err := path.Match(pattern.String(), name)
+
 			if err != nil {
 				return fmt.Errorf("Invalid _source exclusion, %w", err)
 			}
+
 			if match {
 				included = false
 			}
 		}
+
 		if !included {
 			return fmt.Errorf("Graph field %s excluded from _source", name)
 		}
@@ -150,91 +183,148 @@ func (db *Database) configure(mapping gjson.Result) error {
 	db.keywords = make(map[string]string)
 
 	err := checkSource(mapping)
+
 	if err != nil {
 		return err
 	}
+
 	if !caps.NumericIDs || disabled(fields["wof:id"], "doc_values") {
 		return fmt.Errorf("Expected a sortable integer wof:id")
 	}
-	if caps.PrincipalField != caps.HierarchyIDs || (caps.SchemaVersion == 5 && !caps.PrincipalField) {
+
+	if caps.PrincipalField != caps.HierarchyIDs {
 		return fmt.Errorf("Incomplete graph mappings: expected graph_is_principal and hierarchy_ids together")
 	}
+
+	if caps.SchemaVersion == 5 && !caps.PrincipalField {
+		return fmt.Errorf("Missing v5 graph mappings")
+	}
+
 	if caps.PrincipalField {
+
 		marker := fields["graph_is_principal"]
-		if marker.Get("type").String() != "boolean" || disabled(marker, "index") || marker.Get("null_value").Exists() || !integerField(fields["hierarchy_ids"]) {
-			return fmt.Errorf("Expected indexed boolean graph_is_principal and integer hierarchy_ids")
+		kind := marker.Get("type")
+		null_value := marker.Get("null_value")
+
+		if kind.String() != "boolean" || disabled(marker, "index") || null_value.Exists() {
+			return fmt.Errorf("Expected indexed boolean graph_is_principal without a null substitute")
 		}
+
+		if !integerField(fields["hierarchy_ids"]) {
+			return fmt.Errorf("Expected indexed integer hierarchy_ids")
+		}
+
 		db.principal = term("graph_is_principal", true)
 	} else {
-		var exclude []clause
-		for _, name := range []string{"src:alt_label", "wof:alt_label"} {
+
+		labels := []string{"src:alt_label", "wof:alt_label"}
+		exclude := make([]clause, 0, len(labels))
+
+		for _, name := range labels {
+
 			field := fields[name]
+
 			if !field.Exists() {
 				continue
 			}
+
 			if disabled(field, "index") || field.Get("ignore_above").Exists() {
 				return fmt.Errorf("Expected fully indexed alternate labels for %s", name)
 			}
+
 			path, err := keywordPath(name, field)
 
 			if err != nil {
 				return err
 			}
+
 			// Test existence on the original field so long labels omitted
 			// from a dynamic keyword subfield still count as alternates.
-			exclude = append(exclude, clause{"bool": clause{
-				"filter": []clause{exists(name)}, "must_not": term(path, ""),
-			}})
+			nonempty := clause{
+				"filter":   []clause{exists(name)},
+				"must_not": term(path, ""),
+			}
+
+			exclude = append(exclude, clause{"bool": nonempty})
 		}
+
 		if len(exclude) != 0 {
 			db.principal = clause{"bool": clause{"must_not": exclude}}
 		}
 	}
 
-	for name, numeric := range map[string]*bool{
-		"wof:parent_id":     &caps.NumericParentIDs,
-		"wof:supersedes":    &caps.NumericSupersedes,
-		"wof:superseded_by": &caps.NumericSupersededBy,
-	} {
+	caps.NumericParentIDs = integerField(fields["wof:parent_id"])
+	caps.NumericSupersedes = integerField(fields["wof:supersedes"])
+	caps.NumericSupersededBy = integerField(fields["wof:superseded_by"])
+
+	relationships := []string{"wof:parent_id", "wof:supersedes", "wof:superseded_by"}
+	dynamic := mapping.Get("dynamic").String()
+
+	for _, name := range relationships {
+
 		field := fields[name]
+
 		if !field.Exists() {
-			if caps.SchemaVersion == 5 || mapping.Get("dynamic").String() == "false" {
+
+			if caps.SchemaVersion == 5 || dynamic == "false" {
 				return fmt.Errorf("Missing relationship mapping %s", name)
 			}
+
 			continue
 		}
-		*numeric = integerField(field)
-		if !*numeric {
-			path, err := keywordPath(name, field)
 
-			if err != nil {
-				return fmt.Errorf("Expected integer or exact keyword mapping for %s, %w", name, err)
-			}
-			db.keywords[name] = path
+		if integerField(field) {
+			continue
 		}
+
+		path, err := keywordPath(name, field)
+
+		if err != nil {
+			return fmt.Errorf("Expected integer or exact keyword mapping for %s, %w", name, err)
+		}
+
+		db.keywords[name] = path
 	}
 
 	if caps.HierarchyIDs {
 		return nil
 	}
+
 	hierarchy := fields["wof:hierarchy"]
-	if disabled(hierarchy, "enabled") || (hierarchy.Get("type").Exists() && hierarchy.Get("type").String() != "object") ||
-		hierarchy.Get("dynamic").String() == "false" || mapping.Get("dynamic").String() == "false" {
+	kind := hierarchy.Get("type")
+
+	if kind.Exists() && kind.String() != "object" {
+		return fmt.Errorf("Expected wof:hierarchy to be an object")
+	}
+
+	hierarchy_dynamic := hierarchy.Get("dynamic").String()
+
+	if disabled(hierarchy, "enabled") || hierarchy_dynamic == "false" || dynamic == "false" {
 		return fmt.Errorf("Expected searchable wof:hierarchy roles or hierarchy_ids")
 	}
-	for role, field := range hierarchy.Get("properties").Map() {
+
+	roles := hierarchy.Get("properties").Map()
+
+	for role, field := range roles {
+
 		path := "wof:hierarchy." + role
+
 		if !integerField(field) {
+
 			keyword, err := keywordPath(path, field)
 
 			if err != nil {
 				return err
 			}
+
 			db.keywords[path] = keyword
 		}
+
 		caps.HierarchyPaths = append(caps.HierarchyPaths, path)
 	}
+
 	slices.Sort(caps.HierarchyPaths)
+
 	return nil
 }
 
@@ -245,8 +335,12 @@ func exists(field string) clause {
 
 func (db *Database) idTerm(field string, id int64) clause {
 
-	if keyword, ok := db.keywords[field]; ok {
-		return term(keyword, strconv.FormatInt(id, 10))
+	keyword, ok := db.keywords[field]
+
+	if ok {
+		value := strconv.FormatInt(id, 10)
+		return term(keyword, value)
 	}
+
 	return term(field, id)
 }

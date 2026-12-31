@@ -21,10 +21,12 @@ git clone https://github.com/whosonfirst-data/whosonfirst-data-admin-ca /usr/loc
 
 These recipes change records, either in a local Git checkout or as pull requests against [whosonfirst-data](https://github.com/whosonfirst-data):
 
+* [Create a stub record](cli/create-record.md)
 * [Edit a record's properties](cli/edit-properties.md)
 * [Deprecate a record](cli/deprecate-record.md)
 * [Supersede a record](cli/supersede-record.md)
 * [Change a record's parent and hierarchy](cli/reparent-record.md)
+* [Propagate a parent record across repositories](cli/propagate-parent.md)
 
 ### GitHub tokens and forks
 
@@ -70,5 +72,7 @@ Check the token's resource owner, repositories and permissions, or use a classic
 The first recipe is a complete program. The others provide functions to use in your own Go module.
 
 * [Read a record in Go](go/read-record.md)
+* [Create a stub record in Go](go/create-record.md)
 * [Count records by placetype in Go](go/count-placetypes.md)
 * [Edit a property without rewriting unchanged records](go/edit-property.md)
+* [Write a new `wof` command](go/write-wof-command.md)

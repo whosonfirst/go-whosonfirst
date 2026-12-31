@@ -38,3 +38,34 @@ func TestBelongsToTraveler(t *testing.T) {
 		t.Fatalf("Unexpected count, %d", count)
 	}
 }
+
+func TestBelongsToTravelerPathCallbackAndOnce(t *testing.T) {
+
+	ctx := context.Background()
+
+	var seen_paths int32
+
+	tr := BelongsToTraveler{
+		PathCallback: func(ctx context.Context, path string, body []byte, id int64) error {
+			if path == "" {
+				t.Errorf("Expected non-empty path")
+			}
+			atomic.AddInt32(&seen_paths, 1)
+			return nil
+		},
+		IteratorURI: "repo://",
+		// Both California and North America appear in the same fixtures
+		BelongsTo: []int64{85688637, 102191575},
+		Once:      true,
+	}
+
+	err := tr.Travel(ctx, "../fixtures")
+
+	if err != nil {
+		t.Fatalf("Failed to determine belongs to, %v", err)
+	}
+
+	if seen_paths != 4 {
+		t.Fatalf("Expected 4 unique records with Once=true, got %d", seen_paths)
+	}
+}

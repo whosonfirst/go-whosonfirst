@@ -4,7 +4,7 @@ OpenSearch schema files (and friends) for Who's On First projects.
 
 ## Documentation
 
-Documentation is incomplete.
+The default schema is [v2](v2/). Compatible existing v2 indexes support graph queries through their mapped hierarchy roles and alternate labels. The opt-in [v5 schema](v5/) adds explicit identifier, temporal, status and geometry metadata mappings, plus derived graph fields. See [compatibility and migration instructions](../../../docs/DATABASES.md#opensearch-graph-compatibility) before changing an existing index.
 
 ## Examples
 

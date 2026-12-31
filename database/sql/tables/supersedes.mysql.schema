@@ -3,5 +3,7 @@ CREATE TABLE {{ .Name }} (
 	superseded_id BIGINT(20) UNSIGNED NOT NULL,
 	superseded_by_id BIGINT(20) UNSIGNED NOT NULL,
 	lastmodified BIGINT(20) UNSIGNED NOT NULL,
-	PRIMARY KEY (id, superseded_id, superseded_by_id)
+	PRIMARY KEY (id, superseded_id, superseded_by_id),
+	KEY {{ .Name }}_by_superseded (superseded_id, superseded_by_id),
+	KEY {{ .Name }}_by_superseded_by (superseded_by_id, superseded_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

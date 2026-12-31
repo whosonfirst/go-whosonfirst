@@ -57,6 +57,8 @@ var spatial_tables bool
 // spelunker_tables is the value of the -spelunker-tables flag: index the tables needed by the Spelunker.
 var spelunker_tables bool
 
+var graph_tables bool
+
 // optimize is the value of the -optimize flag.
 var optimize bool
 
@@ -110,6 +112,7 @@ func DefaultFlagSet() *flag.FlagSet {
 	fs.Var(&index_alt, "index-alt", "Zero or more table names where alt geometry files should be indexed.")
 	fs.BoolVar(&strict_alt_files, "strict-alt-files", true, "Be strict when indexing alt geometries")
 
+	fs.BoolVar(&graph_tables, "graph-tables", false, "Select the experimental graph tables (spr, geojson, ancestors, supersedes).")
 	fs.BoolVar(&index_relations, "index-relations", false, "Index the records related to a feature, specifically wof:belongsto, wof:depicts and wof:involves. Alt files for relations are not indexed at this time.")
 	fs.StringVar(&relations_uri, "index-relations-reader-uri", "", "A valid go-reader.Reader URI from which to read data for a relations candidate.")
 

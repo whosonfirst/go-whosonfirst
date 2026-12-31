@@ -17,12 +17,16 @@ $> ./bin/wof -h
 Usage: wof [CMD] [OPTIONS]
 Valid commands are:
 * centroid
+* cessate
+* clone
 * count
+* create
 * deprecate
 * dist
 * edit
 * emit
 * ensure-property
+* experimental
 * export
 * fetch
 * findingaid
@@ -32,13 +36,16 @@ Valid commands are:
 * intersects
 * iter-writer
 * label-centroid
+* merge
 * open
+* parent
 * pip
 * placetypes
 * property
 * rebuild-hierarchy
 * remove-property
 * repip
+* repo
 * repos
 * show
 * supersede
@@ -60,6 +67,26 @@ Usage:
 
 Examples can be found in [centroid/README.md](../../wof/centroid/README.md#examples)
 
+#### wof cessate
+
+Set `edtf:cessation` and `mz:is_current=0` on one or more records. You can also link them to existing successors or create a superseding copy.
+
+```sh
+./bin/wof cessate -reader-uri repo:///path/to/repo -id 1234 -date 2026-01-15 -writer-uri stdout://
+```
+
+Details can be found in [cessate/README.md](../../wof/cessate/README.md).
+
+#### wof clone
+
+Copy an existing record to a new Who's On First ID. Use `-supersedes` to link the new record and the original in both directions.
+
+```sh
+./bin/wof clone -reader-uri repo:///path/to/repo -id 1234 -writer-uri stdout://
+```
+
+Details can be found in [clone/README.md](../../wof/clone/README.md).
+
 #### wof count
 
 Count the records in one or more sources. The default `-iterator-uri` is `repo://`.
@@ -69,6 +96,16 @@ $> ./bin/wof count /usr/local/data/whosonfirst-data-admin-ca
 ```
 
 Details can be found in [count/README.md](../../wof/count/README.md)
+
+#### wof create
+
+Create a new stub record. By default `wof create` prompts for values. Use `-non-interactive` to supply them with flags instead.
+
+```sh
+./bin/wof create -writer-uri stdout://
+```
+
+See [create/README.md](../../wof/create/README.md) for examples and options for deriving the hierarchy from a parent or a spatial database.
 
 #### wof deprecate
 
@@ -197,6 +234,16 @@ Valid options are:
 
 Examples can be found in [property/ensure/README.md](../../wof/property/ensure/README.md#examples)
 
+#### wof experimental
+
+**Experimental commands may change without notice. Backwards compatibility between releases is not guaranteed.**
+
+Use `wof experimental -h` to list commands. [`wof experimental graph`](../../wof/experimental/README.md) opens a local graph viewer for iterator sources or an existing SQL graph database.
+
+```sh
+./bin/wof experimental graph ./whosonfirst-data-admin-ca
+```
+
 #### wof export
 
 ```
@@ -314,6 +361,8 @@ $> ./bin/wof index sql -h
     	Index the 'search' table. If using the SQLite FTS5 full-text indexer requires the fts5 build tag.
   -spatial-tables
     	If true then index the necessary tables for use with the whosonfirst/go-whosonfirst-spatial-sqlite package.
+  -graph-tables
+        Select the experimental graph tables (spr, geojson, ancestors, supersedes).
   -spelunker-tables
     	If true then index the necessary tables for use with the whosonfirst/go-whosonfirst-spelunker packages
   -spr
@@ -376,6 +425,29 @@ $> ./bin/wof label-centroid spr/fixtures/85922583.geojson
 $> ./bin/wof label-centroid -geojson - < spr/fixtures/85922583.geojson
 ```
 
+#### wof merge
+
+Update existing records from an external file. Both commands default to writing back to the reader URI. The examples below send the results to standard output instead.
+
+##### wof merge csv
+
+Merge CSV columns into record properties. Use flags such as `-int-field` to specify how to interpret column values.
+
+```sh
+./bin/wof merge csv -reader-uri repo:///path/to/repo -writer-uri stdout:// -int-field sfo:level updates.csv
+```
+
+##### wof merge featurecollection
+
+Copy selected paths from features in a GeoJSON FeatureCollection.
+
+```sh
+./bin/wof merge featurecollection -reader-uri repo:///path/to/repo -writer-uri stdout:// \
+  -path geometry -path properties.wof:name updates.geojson
+```
+
+Details can be found in [merge/README.md](../../wof/merge/README.md).
+
 #### wof open
 
 Open one or more Who's On First documents in a custom editor.
@@ -390,6 +462,14 @@ Usage:
 ```
 
 Examples can be found in [open/README.md](../../wof/open/README.md)
+
+#### wof parent
+
+##### wof parent propagate
+
+Set `wof:parent_id` on the target records and update their `wof:hierarchy` and `wof:country` from the parent. By default, hierarchy and country updates continue down to descendants. Copying geometry or `wof:controlled` is optional.
+
+See [parent/README.md](../../wof/parent/README.md) for examples, including how to write changes across multiple repositories.
 
 #### wof pip
 
@@ -480,6 +560,15 @@ Usage:
 
 Examples can be found in [property/README.md](../../wof/property/README.md#examples)
 
+##### wof property rename
+
+Rename a property using fully qualified GJSON paths. Records without the old property are skipped. The default writer is `null://`.
+
+```sh
+./bin/wof property rename -old-property properties.example:old -new-property properties.example:new \
+  -writer-uri stdout:// /path/to/repo
+```
+
 #### wof rebuild-hierarchy
 
 Rebuild the wof:hierarchy property one or more Who's On First records.
@@ -529,6 +618,34 @@ Valid options are:
 ```
 
 Examples can be found in [property/remove/README.md](../../wof/property/remove/README.md#examples)
+
+#### wof repo
+
+Maintain local Who's On First repositories. See [repo/README.md](../../wof/repo/README.md) for examples, including how to write changes back to each source repository.
+
+##### wof repo ensure-data
+
+Ensure each repository has a `data/` directory. If it is empty, create a placeholder (by default `.gitkeep`) so Git tracks it.
+
+```sh
+./bin/wof repo ensure-data /path/to/repo-a /path/to/repo-b
+```
+
+##### wof repo fix-types
+
+Find and correct JSON type errors such as IDs encoded as strings. The default writer is `null://`, so this example reports problems without modifying files.
+
+```sh
+./bin/wof repo fix-types /path/to/repo
+```
+
+##### wof repo re-export
+
+Re-export every record returned by the iterator using a Who's On First exporter. Specify a writer to keep the results; the default is `null://`.
+
+```sh
+./bin/wof repo re-export -writer-uri stdout:// /path/to/repo
+```
 
 #### wof repos
 
@@ -704,9 +821,21 @@ $> go build -mod vendor -ldflags="-s -w" -tags no_show,no_edit -o bin/wof cmd/wo
 
 Disable the `wof centroid` command.
 
+##### no_cessate
+
+Disable the `wof cessate` command.
+
+##### no_clone
+
+Disable the `wof clone` command.
+
 ##### no_count
 
 Disable the `wof count` command.
+
+##### no_create
+
+Disable the `wof create` command.
 
 ##### no_deprecate
 
@@ -727,6 +856,10 @@ Disable the `wof emit` command.
 ##### no_ensure_property
 
 Disable the `wof ensure-property` command.
+
+##### no_experimental
+
+Disable the `wof experimental` command group, including `wof experimental graph`.
 
 ##### no_export
 
@@ -776,9 +909,17 @@ This affects the `wof dist`, `wof emit` and `wof iter-writer` commands.
 
 Disable the `wof label-centroid` command.
 
+##### no_merge
+
+Disable the `wof merge` command group.
+
 ##### no_open
 
 Disable the `wof open` command.
+
+##### no_parent
+
+Disable the `wof parent` command group.
 
 ##### no_pip
 
@@ -790,7 +931,7 @@ Disable the `wof placetypes` command.
 
 ##### no_property
 
-Disable the `wof property` command.
+Disable the `wof property` command, including `wof property rename`.
 
 ##### no_rebuild_hierarchy
 
@@ -803,6 +944,10 @@ Disable the `wof remove-property` command.
 ##### no_repip
 
 Disable the `wof repip` command.
+
+##### no_repo
+
+Disable the `wof repo` command group. This does not disable `wof repos`.
 
 ##### no_repos
 

@@ -1,0 +1,405 @@
+{
+    "settings": {
+	"analysis": {
+	    "char_filter": {
+		"zwj_char_filter": {
+		    "type": "mapping",
+		    "mappings": [
+			"\\u200D=>"
+		    ]
+		}
+	    },
+	    "filter": {
+		"punctuation_filter": {
+		    "type": "pattern_replace",
+		    "pattern": "\\p{Punct}|\\uFE0E|\\uFE0F|\\uD83C\\uDFFB|\\uD83C\\uDFFC|\\uD83C\\uDFFD|\\uD83C\\uDFFE|\\uD83C\\uDFFF",
+		    "replace": ""
+		},
+		"remove_empty_filter": {
+		    "type": "length",
+		    "min": 1
+		},
+		"snowball_eng" : {
+                    "type" : "snowball",
+                    "language" : "English"
+		},
+		"ngram":{
+		    "type":"ngram",
+		    "min_gram":3,
+		    "max_gram":4
+		}
+	    },
+	    "analyzer": {
+		"default": {
+		    "type": "simple"
+		},
+		"default_search": {
+		    "type": "whitespace"
+		},
+		"keyword": {
+		    "tokenizer": "keyword",
+		    "filter": [
+			"lowercase",
+			"punctuation_filter",
+			"remove_empty_filter"
+		    ]
+		},
+		"english": {
+		    "char_filter": "zwj_char_filter",
+		    "tokenizer": "whitespace",
+		    "filter": [
+			"lowercase",
+			"punctuation_filter",
+			"remove_empty_filter",
+			"snowball_eng"
+		    ]
+		},
+		"machinetag-path-analyzer": {
+		    "type": "custom",
+		    "tokenizer": "machinetag-path-tokenizer"
+		}
+	    },
+	    "tokenizer": {
+		"machinetag-path-tokenizer": {
+		    "type": "path_hierarchy",
+		    "delimiter": "/"
+		}
+	    }
+	}
+    },
+    "mappings": {
+	"_meta": {
+	    "project": "whosonfirst",
+	    "schema": "spelunker",
+	    "version": 5,
+	    "capabilities": {
+		"graph": true,
+		"hierarchy_ids": true,
+		"principal_records": true,
+		"temporal_ranges": true,
+		"existential_flags": true,
+		"ternary_existential_flags": true,
+		"normalized_alt_label": true
+	    }
+	},
+	"_source": {
+	    "includes": [
+		"*"
+	    ],
+	    "excludes": [
+		"wof:concordances_*",
+		"translations"
+	    ]
+	},
+	"dynamic_templates":[
+	    { "hierarchy_identifiers": {
+		"path_match": "wof:hierarchy.*_id",
+		"mapping": { "type": "long" }
+	    }},
+	    { "concordances": {
+		"match": "wof:concordances.*",
+                "match_mapping_type": "*",
+                "mapping": {
+		    "type": "keyword",
+		    "index": true
+                }
+	    }},
+	    { "country": {
+		"match": "*:country",
+                "match_mapping_type": "*",
+                "mapping": {
+		    "type": "keyword",
+		    "index": true
+                }
+	    }},
+	    { "edtf": {
+                "match":              "edtf:*",
+                "match_mapping_type": "*",
+                "mapping": {
+		    "type":           "text",
+		    "copy_to":       [ "search" ]
+                }
+	    }},
+	    { "iata": {
+                "match":              "iata:*",
+                "match_mapping_type": "string",
+                "mapping": {
+		    "type":           "text",
+		    "copy_to":       [ "search" ]
+                }
+	    }},
+	    { "icao": {
+                "match":              "icao:*",
+                "match_mapping_type": "string",
+                "mapping": {
+		    "type":           "text",
+		    "copy_to":       [ "search" ]
+                }
+	    }},
+	    { "latitude": {
+                "match":              "*:*latitude",
+                "match_mapping_type": "*",
+                "mapping": {
+		    "type":           "float"
+                }
+	    }},
+	    { "longitude": {
+                "match":              "*:*longitude",
+                "match_mapping_type": "*",
+                "mapping": {
+		    "type":           "float"
+                }
+	    }},
+	    { "mz_zoom": {
+                "match":              "mz:*zoom",
+                "match_mapping_type": "*",
+                "mapping": {
+		    "type":           "long"
+                }
+	    }},
+	    { "names_x_preferred": {
+                "match":              "name:*_x_preferred",
+                "match_mapping_type": "string",
+                "mapping": {
+		    "type":           "text",
+		    "copy_to":       [ "names_preferred", "search" ]
+                }
+	    }},
+	    { "names_x_variant": {
+                "match":              "name:*_x_variant",
+                "match_mapping_type": "string",
+                "mapping": {
+		    "type":           "text",
+		    "copy_to":       [ "names_alt", "names_variant", "search" ]
+                }
+	    }},
+	    { "names_x_colloquial": {
+                "match":              "name:*_x_colloquial",
+                "match_mapping_type": "string",
+                "mapping": {
+		    "type":           "text",
+		    "copy_to":       [ "names_alt", "names_colloquial", "search" ]
+                }
+	    }},
+	    { "names_x_unknown": {
+                "match":              "name:*_x_unknown",
+                "match_mapping_type": "string",
+                "mapping": {
+		    "type":           "text",
+		    "copy_to":       "names_alt"
+                }
+	    }},
+	    { "names_x_all": {
+                "match":              "name:*_x_*",
+                "match_mapping_type": "string",
+                "mapping": {
+		    "type":           "text",
+		    "copy_to":       [ "names_all", "names_autocomplete", "search" ]
+                }
+	    }},
+	    { "wof_id": {
+                "match":              "wof:*_id",
+                "match_mapping_type": "*",
+                "mapping": {
+		    "type":           "long"
+                }
+	    }}
+	],
+        "properties": {
+	    "wof:id": { "type": "long" },
+	    "wof:parent_id": { "type": "long" },
+	    "wof:belongsto": { "type": "long" },
+	    "wof:supersedes": { "type": "long" },
+	    "wof:superseded_by": { "type": "long" },
+	    "hierarchy_ids": { "type": "long" },
+	    "graph_is_principal": { "type": "boolean" },
+	    "wof:repo": { "type": "keyword" },
+	    "wof:country": { "type": "keyword" },
+	    "wof:placetype_id": { "type": "long" },
+	    "wof:placetype_names": { "type": "keyword" },
+	    "wof:created": { "type": "long" },
+	    "wof:lastmodified": { "type": "long" },
+	    "mz:is_current": { "type": "byte" },
+	    "mz:is_deprecated": { "type": "byte" },
+	    "mz:is_ceased": { "type": "byte" },
+	    "mz:is_superseded": { "type": "byte" },
+	    "mz:is_superseding": { "type": "byte" },
+	    "mz:is_alt": { "type": "byte" },
+	    "alt_label": { "type": "keyword" },
+	    "wof:is_ceased": { "type": "alias", "path": "mz:is_ceased" },
+	    "wof:is_superseded": { "type": "alias", "path": "mz:is_superseded" },
+	    "wof:is_superseding": { "type": "alias", "path": "mz:is_superseding" },
+	    "wof:is_alt": { "type": "alias", "path": "mz:is_alt" },
+	    "date:inception_inner_start": { "type": "long" },
+	    "date:inception_inner_end": { "type": "long" },
+	    "date:inception_outer_start": { "type": "long" },
+	    "date:inception_outer_end": { "type": "long" },
+	    "date:cessation_inner_start": { "type": "long" },
+	    "date:cessation_inner_end": { "type": "long" },
+	    "date:cessation_outer_start": { "type": "long" },
+	    "date:cessation_outer_end": { "type": "long" },
+	    "geom:type": { "type": "keyword" },
+	    "src:alt_label": { "type": "keyword" },
+	    "wof:alt_label": { "type": "keyword" },
+	    "src:geom": { "type": "keyword" },
+	    "de-bkg:wsk": {
+		"type": "text",
+		"fielddata": true,
+		"fields": {
+		    "keyword": {
+			"type": "keyword"
+		    }
+		}
+	    },
+	    "edtf:date": {
+		"type": "text",
+		"fielddata": true,
+		"fields": {
+		    "keyword": {
+			"type": "keyword"
+		    }
+		}
+	    },
+	    "geometry": {
+                "type": "geo_shape"
+	    },
+	    "media:properties": { "properties": {
+		"photo_info": { "properties": {
+		    "tags": { "properties": {
+			"tag": { "properties": {
+			    "machine_tag": { "type": "boolean" }
+			}}
+		    }}
+		}}
+	    }},
+	    "media:properites":{ "properties": {
+		"photo_info": { "properties": {
+		    "tags": { "properties": {
+			"tag": { "properties": {
+			    "machine_tag": {
+				"type": "boolean"
+			    }
+			}}
+		    }}
+		}}
+            }},
+	    "placetypes_all" : {
+		"type" : "text",
+		"fielddata": true,
+		"fields": {
+		    "keyword": {
+			"type": "keyword"
+		    }
+		}
+	    },
+	    "pg-dgt:id": {
+		"type": "text",
+		"fielddata": true,
+		"fields": {
+		    "keyword": {
+			"type": "keyword"
+		    }
+		}
+	    },
+	    "search": {
+		"type": "text",
+		"analyzer": "english",
+		"search_analyzer": "english"
+	    },
+	    "src:population_date": {
+		"type": "text"
+	    },
+	    "statoids:as_of_date": {
+		"type": "text"
+	    },
+	    "wof:concordances": { "properties": {
+		"iata:code": {
+		    "type": "text",
+		    "fielddata": true,
+		    "fields": {
+			"keyword": {
+			    "type": "keyword"
+			}
+		    }
+		},
+		"icao:code": {
+		    "type": "text",
+		    "fielddata": true,
+		    "fields": {
+			"keyword": {
+			    "type": "keyword"
+			}
+		    }
+		},
+		"pg-dgt:id": {
+		    "type": "text",
+		    "fielddata": true,
+		    "fields": {
+			"keyword": {
+			    "type": "keyword"
+			}
+		    }
+		},
+		"uscensus:geoid": {
+		    "type": "text",
+		    "fielddata": true,
+		    "fields": {
+			"keyword": {
+			    "type": "keyword"
+			}
+		    }
+		}
+	    }},
+	    "wof:concordances_machinetags": {
+		"type": "text",
+		"fielddata": false,
+		"fields": {
+		    "keyword": {
+			"type": "keyword"
+		    }
+		}
+	    },
+	    "wof:concordances_sources": {
+		"type": "text",
+		"fielddata": false,
+		"fields": {
+		    "keyword": {
+			"type": "keyword"
+		    }
+		}
+	    },
+	    "wof:name" : {
+		"type" : "text",
+		"analyzer": "english",
+		"search_analyzer": "english",
+		"copy_to" : [ "names_all", "name_not_analyzed", "names_autocomplete", "search" ],
+		"fielddata": true,
+		"fields": {
+		    "keyword": {
+			"type": "keyword"
+		    }
+		}
+	    },
+	    "wof:placetype" : {
+		"type" : "text",
+		"copy_to" : [ "placetypes_all", "search" ],
+		"fielddata": true,
+		"fields": {
+		    "keyword": {
+			"type": "keyword"
+		    }
+		}
+	    },
+	    "wof:placetype_alt" : {
+		"type" : "text",
+		"copy_to" : [ "placetypes_all", "search" ],
+		"fielddata": true,
+		"fields": {
+		    "keyword": {
+			"type": "keyword"
+		    }
+		}
+	    }
+	}
+    }
+}

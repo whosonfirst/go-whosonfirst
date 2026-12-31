@@ -1,0 +1,56 @@
+{{define "viewer-head"}}
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="static/bootstrap/bootstrap-5.3.8.min.css">
+  <link rel="stylesheet" href="static/viewer.css">
+  <script defer src="static/bootstrap/bootstrap-5.3.8.bundle.min.js"></script>
+{{end}}
+
+{{define "header"}}
+<header class="mb-3">
+  <nav class="navbar navbar-expand-md bg-body-tertiary border-bottom" aria-label="Graph navigation">
+    <div class="container-fluid px-3">
+      <a class="navbar-brand" href="index">Graph index</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#graph-nav"
+              aria-controls="graph-nav" aria-expanded="false" aria-label="Toggle graph navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="graph-nav">
+        <form class="d-flex align-items-center gap-2 my-2 my-md-0 ms-md-auto" method="get" action="index">
+          <label class="visually-hidden" for="record-id">Who's On First ID</label>
+          <input class="form-control" id="record-id" name="id" inputmode="numeric" pattern="[0-9]+"
+                 placeholder="Who's On First ID" required {{if .RecordPage}}value="{{.ID}}"{{else}}autofocus{{end}}>
+          <button class="btn btn-primary" type="submit">Load</button>
+        </form>
+        {{if not .External}}
+        <form class="ms-md-3" method="post" action="reload{{if .RecordPage}}?id={{.ID}}&amp;depth={{.Depth}}&amp;children={{.IncludeChildren}}{{if .Offset}}&amp;offset={{.Offset}}{{end}}{{end}}">
+          <button id="reload-graph" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2" type="submit">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-clockwise" viewBox="0 0 16 16" aria-hidden="true">
+              <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"/>
+              <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"/>
+            </svg>
+            <span aria-live="polite">Reload graph</span>
+          </button>
+        </form>
+        {{end}}
+      </div>
+    </div>
+  </nav>
+</header>
+{{if not .External}}
+<script>
+  (() => {
+    const button = document.getElementById("reload-graph");
+    const label = button.querySelector("span");
+    const idle = label.textContent;
+    button.form.addEventListener("submit", () => {
+      button.disabled = true;
+      label.textContent = "Reloading…";
+    });
+    window.addEventListener("pageshow", () => {
+      button.disabled = false;
+      label.textContent = idle;
+    });
+  })();
+</script>
+{{end}}
+{{end}}

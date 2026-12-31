@@ -122,6 +122,7 @@ func (it *FSIterator) Iterate(ctx context.Context, uris ...string) iter.Seq2[*Re
 			}
 
 			rec := NewRecord(path, rsc)
+			
 			if !yield(rec, nil) {
 				stopped = true
 				return fs.SkipAll

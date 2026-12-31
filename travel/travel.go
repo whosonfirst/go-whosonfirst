@@ -2,6 +2,7 @@ package travel
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"sync"
@@ -112,7 +113,7 @@ type Traveler struct {
 	// Options is a TravelOptions struct containing configuration details for the travel session.
 	Options *TravelOptions
 	// mu guards travelog and Step.
-	mu *sync.RWMutex
+	mu *sync.Mutex
 	// travelog maps record IDs to the number of times they have been visited.
 	travelog map[int64]int
 	// Step is the number of the most recent step, that is the number of records passed to the callback.
@@ -124,7 +125,7 @@ func NewTraveler(opts *TravelOptions) (*Traveler, error) {
 
 	travelog := make(map[int64]int)
 
-	mu := new(sync.RWMutex)
+	mu := new(sync.Mutex)
 
 	t := Traveler{
 		Options:  opts,
@@ -136,13 +137,20 @@ func NewTraveler(opts *TravelOptions) (*Traveler, error) {
 	return &t, nil
 }
 
+// GetStep returns the number of the most recent step in a concurrency-safe manner.
+func (t *Traveler) GetStep() int64 {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.Step
+}
+
 // TravelFeature invokes the callback for the GeoJSON feature f and then follows its configured relationships
-// concurrently. Errors encountered while traveling related records are discarded. It does nothing if ctx is done.
+// concurrently. Errors encountered while traveling related records are joined and returned. It returns ctx.Err() if ctx is done.
 func (t *Traveler) TravelFeature(ctx context.Context, f []byte) error {
 
 	select {
 	case <-ctx.Done():
-		return nil
+		return ctx.Err()
 	default:
 		// pass
 	}
@@ -198,38 +206,55 @@ func (t *Traveler) TravelFeature(ctx context.Context, f []byte) error {
 	}
 
 	wg := new(sync.WaitGroup)
+	errs_mu := new(sync.Mutex)
+	errs := make([]error, 0)
+
+	append_err := func(e error) {
+
+		if e == nil {
+			return
+		}
+
+		errs_mu.Lock()
+		errs = append(errs, e)
+		errs_mu.Unlock()
+	}
 
 	if opts.ParentID {
 
 		wg.Go(func() {
-			t.travelParent(ctx, f)
+			p_err := t.travelParent(ctx, f)
+			append_err(p_err)
 		})
 	}
 
 	if opts.Supersedes {
 
 		wg.Go(func() {
-			t.travelSupersedes(ctx, f)
+			s_err := t.travelSupersedes(ctx, f)
+			append_err(s_err)
 		})
 	}
 
 	if opts.SupersededBy {
 
 		wg.Go(func() {
-			t.travelSupersededBy(ctx, f)
+			sb_err := t.travelSupersededBy(ctx, f)
+			append_err(sb_err)
 		})
 	}
 
 	if opts.Hierarchy {
 
 		wg.Go(func() {
-			t.travelHierarchies(ctx, f)
+			h_err := t.travelHierarchies(ctx, f, id)
+			append_err(h_err)
 		})
 	}
 
 	wg.Wait()
 
-	return nil
+	return errors.Join(errs...)
 }
 
 // TravelID loads the record for id and passes it to TravelFeature.
@@ -238,7 +263,7 @@ func (t *Traveler) TravelID(ctx context.Context, id int64) error {
 
 	select {
 	case <-ctx.Done():
-		return nil
+		return ctx.Err()
 	default:
 		// pass
 	}
@@ -255,6 +280,7 @@ func (t *Traveler) TravelID(ctx context.Context, id int64) error {
 }
 
 // travelParent will travel the record for the value of the "wof:parent_id" property in 'f'.
+// Special-case parent IDs (< 0) are skipped.
 func (t *Traveler) travelParent(ctx context.Context, f []byte) error {
 
 	parent_id, err := properties.ParentId(f)
@@ -263,44 +289,70 @@ func (t *Traveler) travelParent(ctx context.Context, f []byte) error {
 		return fmt.Errorf("Failed to derive parent ID, %w", err)
 	}
 
+	if parent_id < 0 {
+		return nil
+	}
+
 	return t.TravelID(ctx, parent_id)
 }
 
-// travelSupersedes will travel the records for the values of the "wof:supersedes" property in 'f', ignoring errors.
+// travelSupersedes will travel the records for the values of the "wof:supersedes" property in 'f'.
 func (t *Traveler) travelSupersedes(ctx context.Context, f []byte) error {
 
 	supersedes := properties.Supersedes(f)
+	errs := make([]error, 0)
 
 	for _, id := range supersedes {
-		t.TravelID(ctx, id)
+
+		err := t.TravelID(ctx, id)
+
+		if err != nil {
+			errs = append(errs, err)
+		}
 	}
 
-	return nil
+	return errors.Join(errs...)
 }
 
-// travelSupersededBy will travel the records for the values of the "wof:superseded_by" property in 'f', ignoring errors.
+// travelSupersededBy will travel the records for the values of the "wof:superseded_by" property in 'f'.
 func (t *Traveler) travelSupersededBy(ctx context.Context, f []byte) error {
 
 	superseded_by := properties.SupersededBy(f)
+	errs := make([]error, 0)
 
 	for _, id := range superseded_by {
-		t.TravelID(ctx, id)
+
+		err := t.TravelID(ctx, id)
+
+		if err != nil {
+			errs = append(errs, err)
+		}
 	}
 
-	return nil
+	return errors.Join(errs...)
 }
 
-// travelHierarchies will travel the records for the values of the "wof:hierarchy" property in 'f', ignoring errors.
-func (t *Traveler) travelHierarchies(ctx context.Context, f []byte) error {
+// travelHierarchies will travel the records for the values of the "wof:hierarchy" property in 'f', skipping 'self_id'.
+func (t *Traveler) travelHierarchies(ctx context.Context, f []byte, self_id int64) error {
 
 	hierarchies := properties.Hierarchies(f)
+	errs := make([]error, 0)
 
 	for _, hier := range hierarchies {
 
 		for _, id := range hier {
-			t.TravelID(ctx, id)
+
+			if id == self_id {
+				continue
+			}
+
+			err := t.TravelID(ctx, id)
+
+			if err != nil {
+				errs = append(errs, err)
+			}
 		}
 	}
 
-	return nil
+	return errors.Join(errs...)
 }

@@ -32,9 +32,14 @@ func NewPropertyCommand(ctx context.Context, cmd string) (wof.Command, error) {
 	return c, nil
 }
 
-// Run parses 'args' using DefaultFlagSet and prints the requested properties of each record named by the remaining arguments,
-// either one value per line or, if the format is "csv", as CSV rows to STDOUT.
+// Run handles the "rename" subcommand when args[0] is "rename". Otherwise it parses 'args' using DefaultFlagSet
+// and prints the requested properties of each record named by the remaining arguments, either one value per line
+// or, if the format is "csv", as CSV rows to STDOUT.
 func (c *PropertyCommand) Run(ctx context.Context, args []string) error {
+
+	if len(args) > 0 && args[0] == "rename" {
+		return runRename(ctx, args[1:])
+	}
 
 	fs := DefaultFlagSet()
 	fs.Parse(args)

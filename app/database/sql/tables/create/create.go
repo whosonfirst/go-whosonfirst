@@ -65,6 +65,7 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 		Supersedes:      supersedes,
 		SpatialTables:   spatial_tables,
 		SpelunkerTables: spelunker_tables,
+		GraphTables:     graph_tables,
 		All:             all,
 	}
 

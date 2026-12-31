@@ -4,9 +4,11 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"runtime"
 	"slices"
+	"strings"
 
 	_ "github.com/whosonfirst/go-whosonfirst/v5/database/sql"
 
@@ -15,6 +17,8 @@ import (
 	"github.com/whosonfirst/go-reader/v2"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/indexer"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
+	"github.com/whosonfirst/go-whosonfirst/v5/graph"
 )
 
 // index_alt_all is the wildcard table name meaning "all tables" for alt-file indexing. It is not currently used by this package.
@@ -132,6 +136,7 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 		Geometries:      opts.GeometriesTable,
 		SpatialTables:   opts.SpatialTables,
 		SpelunkerTables: opts.SpelunkerTables,
+		GraphTables:     opts.GraphTables,
 		All:             opts.AllTables,
 		IndexAlt:        opts.IndexAlt,
 		StrictAltFiles:  opts.StrictAltFiles,
@@ -152,6 +157,36 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	}
 
 	record_func := indexer.LoadRecordFunc(record_opts)
+
+	if opts.GraphTables {
+		load := record_func
+		record_func = func(ctx context.Context, path string, r io.ReadSeeker, args ...any) (any, error) {
+
+			// Match graph.Load: an editor backup can otherwise replace the
+			// principal record depending on the order workers finish.
+			if strings.HasSuffix(path, "~") {
+				return nil, nil
+			}
+
+			record, err := load(ctx, path, r, args...)
+
+			if err != nil || record == nil {
+				return nil, err
+			}
+
+			body := record.([]byte)
+
+			if !alt.IsAlt(body) {
+				_, err = graph.NewRecordFromFeature(body)
+
+				if err != nil {
+					return nil, fmt.Errorf("Invalid graph record %s, %w", path, err)
+				}
+			}
+
+			return body, nil
+		}
+	}
 
 	idx_opts := &indexer.IndexerOptions{
 		DB:             db,

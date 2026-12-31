@@ -44,27 +44,7 @@ func PrepareSpelunkerV2Document(ctx context.Context, body []byte) ([]byte, error
 // to a Who's On First document. For details of the schema please consult the database/opensearch/schema/v2 package.
 func AppendSpelunkerV2Properties(ctx context.Context, body []byte) ([]byte, error) {
 
-	var err error
-
-	body, err = AppendNameStats(ctx, body)
-
-	if err != nil {
-		return nil, err
-	}
-
-	body, err = AppendConcordancesStats(ctx, body)
-
-	if err != nil {
-		return nil, err
-	}
-
-	body, err = AppendConcordancesMachineTags(ctx, body)
-
-	if err != nil {
-		return nil, err
-	}
-
-	body, err = AppendPlacetypeDetails(ctx, body)
+	body, err := appendCommonSpelunkerProperties(ctx, body)
 
 	if err != nil {
 		return nil, err
@@ -81,8 +61,6 @@ func AppendSpelunkerV2Properties(ctx context.Context, body []byte) ([]byte, erro
 	if err != nil {
 		return nil, err
 	}
-
-	// to do: categories and machine tags...
 
 	return body, nil
 }

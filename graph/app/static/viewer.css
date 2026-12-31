@@ -1,0 +1,36 @@
+@media (prefers-reduced-motion: no-preference) {
+  #reload-graph:disabled .bi-arrow-clockwise {
+    animation: graph-reload 0.9s linear infinite;
+  }
+}
+@keyframes graph-reload {
+  to { transform: rotate(360deg); }
+}
+
+.graph-index {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+.graph-index .list-group {
+  min-height: min(6rem, 100dvh);
+}
+
+.children {
+  max-height: var(--pane-height);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+.children h2 {
+  position: sticky;
+  top: 0;
+}
+.children li {
+  padding: 0.5rem 0.75rem;
+}
+.children li + li {
+  border-top: 1px solid var(--bs-border-color);
+}

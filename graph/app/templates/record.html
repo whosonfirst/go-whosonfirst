@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{.Title}}</title>
+  <base href="{{if .TrailingSlash}}../../{{else}}../{{end}}">
+  {{template "viewer-head"}}
+  <link rel="stylesheet" href="static/leaflet/leaflet.css">
+  <style>
+    svg {
+      max-width: 100%;
+      height: auto;
+    }
+    .layout {
+      --pane-height: max(420px, calc(100vh - 13rem));
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 42%);
+      gap: 1rem;
+      align-items: start;
+    }
+    @media (min-width: 901px) {
+      .layout.with-children {
+        grid-template-columns: minmax(0, 1fr) clamp(15rem, 21%, 22rem) minmax(320px, 32%);
+      }
+    }
+    .graph-pane {
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+      height: var(--pane-height);
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      background: #ffffff;
+      cursor: grab;
+      user-select: none;
+    }
+    .graph-pane.is-dragging {
+      cursor: grabbing;
+    }
+    .graph-stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+    }
+    .graph-stage svg {
+      display: block;
+      max-width: none;
+      height: auto;
+    }
+    .graph-controls {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      z-index: 10;
+      display: flex;
+      gap: 0.25rem;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 0.2rem;
+    }
+    .graph-controls button {
+      font: inherit;
+      font-size: 0.85rem;
+      line-height: 1;
+      min-width: 1.75rem;
+      height: 1.75rem;
+      padding: 0 0.45rem;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      color: #111827;
+      cursor: pointer;
+    }
+    .graph-controls button:hover {
+      background: #f3f4f6;
+      border-color: #d1d5db;
+    }
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      max-height: var(--pane-height);
+      min-width: 0;
+    }
+    .map-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      background: #f9fafb;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .children h2,
+    .map-card h2,
+    .geojson-sidebar h2 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin: 0;
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid #e5e7eb;
+      background: #f3f4f6;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .map-card h2 span {
+      font-weight: 400;
+      font-size: 0.75rem;
+      color: #4b5563;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .map-canvas {
+      background: #ffffff;
+      padding: 0.5rem;
+    }
+    #feature-map {
+      width: 100%;
+      height: 200px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+    }
+    .geojson-sidebar {
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      background: #f9fafb;
+      overflow: auto;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .geojson-sidebar h2 {
+      position: sticky;
+      top: 0;
+    }
+    .geojson-sidebar pre {
+      margin: 0;
+      padding: 0.75rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.75rem;
+      line-height: 1.4;
+      white-space: pre;
+      overflow-x: auto;
+    }
+    .geojson-empty {
+      margin: 0;
+      padding: 0.75rem;
+      font-size: 0.85rem;
+      color: #6b7280;
+    }
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .children {
+        max-height: 40vh;
+      }
+      .sidebar {
+        max-height: none;
+      }
+      .geojson-sidebar {
+        max-height: 40rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  {{template "header" .}}
+  <div class="container-fluid px-3 pb-3">
+  <nav class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-label="Record controls">
+    <h1 class="h5 mb-0 me-auto">{{.Title}}</h1>
+    {{if .ChildCount}}
+    <a class="btn btn-sm btn-outline-primary" href="id/{{.ID}}?depth={{.Depth}}&children={{.ChildrenToggle}}">{{.ChildrenLabel}} ({{.ChildCount}})</a>
+    {{else}}<span class="small text-body-secondary">No direct children</span>{{end}}
+    <div class="btn-group btn-group-sm" role="group" aria-label="Graph hops" title="Number of relationship steps to follow from the selected record.">
+      <a class="btn btn-outline-secondary" href="id/{{.ID}}?depth={{.DepthMinus}}&children={{.IncludeChildren}}" aria-label="Decrease hops">&minus;</a>
+      <span class="btn btn-outline-secondary pe-none">{{.Depth}} hop{{if ne .Depth 1}}s{{end}}</span>
+      <a class="btn btn-outline-secondary" href="id/{{.ID}}?depth={{.DepthPlus}}&children={{.IncludeChildren}}" aria-label="Increase hops">+</a>
+    </div>
+    {{if .GeoJSON}}<a id="geojson-link" class="btn btn-sm btn-outline-secondary" href="{{.GeoJSON}}">Raw GeoJSON</a>{{end}}
+  </nav>
+  {{if .Conflicts}}
+  <div class="alert alert-warning">
+    Conflicting records for this ID. No source was selected.
+    <ul class="mb-0">{{range .Conflicts}}<li>{{.Source}}: {{.Path}} — {{.Name}}</li>{{end}}</ul>
+  </div>
+  {{end}}
+  <div class="small text-body-secondary mb-3">
+    Solid black = <code>wof:parent_id</code> &nbsp;|&nbsp;
+    Blue arrow = <code>wof:superseded_by</code> &nbsp;|&nbsp;
+    Slate dashed = <code>wof:supersedes</code> &nbsp;|&nbsp;
+    Solid blue border = current, dashed gray = inactive, dashed red = deprecated, dotted amber = missing/external.
+    Click any node to re-center.
+  </div>
+  <div class="layout{{if .Children}} with-children{{end}}">
+    <main class="graph-pane" id="graph-pane">
+      <div class="graph-controls" aria-label="Graph zoom controls">
+        <button type="button" id="zoom-in" title="Zoom in">+</button>
+        <button type="button" id="zoom-out" title="Zoom out">&minus;</button>
+        <button type="button" id="zoom-reset" title="Fit to view">Fit</button>
+      </div>
+      <div class="graph-stage" id="graph-stage">
+        {{.SVG}}
+      </div>
+    </main>
+    {{if .Children}}
+    <section class="children" aria-labelledby="children-title" tabindex="0">
+      <h2 id="children-title">Direct children ({{.ChildCount}})</h2>
+      {{if or .Offset .Next}}
+      <nav class="d-flex gap-3 mb-2" aria-label="Child pages">
+        {{if .Offset}}<a href="id/{{.ID}}?depth={{.Depth}}&amp;children=true&amp;offset={{.Previous}}">Previous</a>{{end}}
+        {{if .Next}}<a href="id/{{.ID}}?depth={{.Depth}}&amp;children=true&amp;offset={{.Next}}">Next</a>{{end}}
+      </nav>
+      {{end}}
+      <ul class="list-unstyled small mb-0">
+        {{range .Children}}
+        <li><a href="id/{{.ID}}">{{.ID}}{{if .Name}} — {{.Name}}{{end}}</a>
+          {{if .PreferredPlacetype}}({{.PreferredPlacetype}}){{else if .Placetype}}({{.Placetype}}){{end}}</li>
+        {{end}}
+      </ul>
+    </section>
+    {{end}}
+    <div class="sidebar">
+      <section class="map-card">
+        <h2>Geometry <span id="map-meta"></span></h2>
+        <div class="map-canvas" id="map-canvas">
+          <p class="geojson-empty">{{if .GeoJSON}}Loading geometry…{{else}}No geometry available for this ID.{{end}}</p>
+        </div>
+      </section>
+      <aside class="geojson-sidebar">
+        <h2>Properties ({{.ID}})</h2>
+        {{if .GeoJSON}}
+        <pre><code id="properties">Loading properties…</code></pre>
+        {{else}}
+        <p class="geojson-empty">No properties available for this ID.</p>
+        {{end}}
+      </aside>
+    </div>
+  </div>
+  </div>
+  <script src="static/leaflet/leaflet.js"></script>
+  <script>
+    (function () {
+      const pane = document.getElementById("graph-pane");
+      const stage = document.getElementById("graph-stage");
+      const svg = stage ? stage.querySelector("svg") : null;
+      if (!pane || !stage || !svg) {
+        return;
+      }
+
+      const MIN_SCALE = 0.15;
+      const MAX_SCALE = 8;
+      let scale = 1;
+      let tx = 0;
+      let ty = 0;
+
+      function apply() {
+        stage.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+      }
+
+      function fitToPane() {
+        const paneRect = pane.getBoundingClientRect();
+        const svgRect = svg.getBoundingClientRect();
+        const naturalW = svgRect.width / (scale || 1);
+        const naturalH = svgRect.height / (scale || 1);
+        if (naturalW <= 0 || naturalH <= 0) {
+          scale = 1;
+          tx = 0;
+          ty = 0;
+          apply();
+          return;
+        }
+        const pad = 24;
+        const sx = (paneRect.width - pad) / naturalW;
+        const sy = (paneRect.height - pad) / naturalH;
+        scale = Math.min(1, Math.max(MIN_SCALE, Math.min(sx, sy)));
+        tx = (paneRect.width - naturalW * scale) / 2;
+        ty = (paneRect.height - naturalH * scale) / 2;
+        apply();
+      }
+
+      function zoomAt(clientX, clientY, factor) {
+        const rect = pane.getBoundingClientRect();
+        const px = clientX - rect.left;
+        const py = clientY - rect.top;
+        const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale * factor));
+        const ratio = nextScale / scale;
+        tx = px - (px - tx) * ratio;
+        ty = py - (py - ty) * ratio;
+        scale = nextScale;
+        apply();
+      }
+
+      pane.addEventListener("wheel", function (ev) {
+        ev.preventDefault();
+        const factor = ev.deltaY < 0 ? 1.15 : 1 / 1.15;
+        zoomAt(ev.clientX, ev.clientY, factor);
+      }, { passive: false });
+
+      let dragging = false;
+      let moved = false;
+      let startX = 0;
+      let startY = 0;
+      let startTx = 0;
+      let startTy = 0;
+
+      pane.addEventListener("pointerdown", function (ev) {
+        if (ev.button !== 0 || ev.target.closest(".graph-controls")) {
+          return;
+        }
+        dragging = true;
+        moved = false;
+        startX = ev.clientX;
+        startY = ev.clientY;
+        startTx = tx;
+        startTy = ty;
+        pane.classList.add("is-dragging");
+      });
+
+      window.addEventListener("pointermove", function (ev) {
+        if (!dragging) {
+          return;
+        }
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) > 4) {
+          moved = true;
+        }
+        if (moved) {
+          tx = startTx + dx;
+          ty = startTy + dy;
+          apply();
+        }
+      });
+
+      window.addEventListener("pointerup", function () {
+        if (!dragging) {
+          return;
+        }
+        dragging = false;
+        pane.classList.remove("is-dragging");
+      });
+
+      pane.addEventListener("click", function (ev) {
+        if (moved) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          moved = false;
+        }
+      }, true);
+
+      document.getElementById("zoom-in").addEventListener("click", function () {
+        const rect = pane.getBoundingClientRect();
+        zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.25);
+      });
+
+      document.getElementById("zoom-out").addEventListener("click", function () {
+        const rect = pane.getBoundingClientRect();
+        zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1 / 1.25);
+      });
+
+      document.getElementById("zoom-reset").addEventListener("click", fitToPane);
+
+      fitToPane();
+    })();
+
+    async function loadJSON(url) {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Request for ${url} failed: ${response.status}`);
+      }
+      return response.json();
+    }
+
+    const link = document.getElementById("geojson-link");
+    const canvasEl = document.getElementById("map-canvas");
+    if (link) {
+      const propertiesEl = document.getElementById("properties");
+      const feature = loadJSON(link.href);
+      feature.then(({properties}) => {
+          propertiesEl.textContent = properties == null
+            ? "No properties available for this ID."
+            : JSON.stringify(properties, null, 2);
+        })
+        .catch(err => {
+          console.error(err);
+          propertiesEl.textContent = "Unable to load properties.";
+        });
+      feature.then(({geometry}) => renderGeometry(geometry)).catch(err => {
+        console.error(err);
+        canvasEl.textContent = "Unable to load the map.";
+      });
+    }
+
+    function renderGeometry(geom) {
+      const metaEl = document.getElementById("map-meta");
+      if (!geom || !geom.type) {
+        canvasEl.textContent = "No geometry available for this ID.";
+        return;
+      }
+
+      if (metaEl) {
+        if (geom.type === "Point" && Array.isArray(geom.coordinates) && geom.coordinates.length >= 2) {
+          metaEl.textContent = `Point (${geom.coordinates[1].toFixed(5)}, ${geom.coordinates[0].toFixed(5)})`;
+        } else {
+          metaEl.textContent = geom.type;
+        }
+      }
+
+      L.Icon.Default.imagePath = "static/leaflet/images/";
+
+      const mapEl = document.createElement("div");
+      mapEl.id = "feature-map";
+      canvasEl.innerHTML = "";
+      canvasEl.appendChild(mapEl);
+
+      const map = L.map(mapEl, {
+        preferCanvas: true,
+        attributionControl: true,
+        zoomControl: true
+      });
+
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+
+      const layer = L.geoJSON(geom, {
+        style: function () {
+          return {
+            color: "#1d4ed8",
+            weight: 1.5,
+            fillColor: "#2563eb",
+            fillOpacity: 0.18
+          };
+        },
+        pointToLayer: function (_, latlng) {
+          return L.circleMarker(latlng, {
+            radius: 6,
+            color: "#ffffff",
+            weight: 1.5,
+            fillColor: "#2563eb",
+            fillOpacity: 1
+          });
+        }
+      }).addTo(map);
+
+      const bounds = layer.getBounds();
+      if (bounds && bounds.isValid()) {
+        if (geom.type === "Point") {
+          map.setView(bounds.getCenter(), 16);
+        } else {
+          map.fitBounds(bounds, { padding: [16, 16], maxZoom: 18 });
+        }
+      }
+    }
+  </script>
+</body>
+</html>

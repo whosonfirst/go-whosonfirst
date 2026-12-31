@@ -5,7 +5,7 @@
 ```text
 Usage: wof experimental [CMD] [OPTIONS]
 Experimental commands may change without notice. Backwards compatibility between releases is not guaranteed.
-Valid commands are: graph
+Valid commands are: graph, validate-relationships
 ```
 
 Use `wof experimental -h` to list commands. Builds with the `no_experimental` tag omit this group.
@@ -65,3 +65,17 @@ wof experimental graph -database-uri 'sql://sqlite?dsn=canada.db' -id 1108955767
 ```
 
 Do not combine `-database-uri` with source paths or `-iterator-uri`. Database mode starts with ID lookup unless `-id` is supplied. It does not enumerate roots or rebuild the index. Stop the server with Control-C.
+
+## wof experimental validate-relationships
+
+Check parentage, hierarchy, placetypes, supersession, identity and current status across iterator sources. Pass related sources together. Missing references are warnings because the selection may be incomplete.
+
+```sh
+wof experimental validate-relationships -h
+wof experimental validate-relationships -format csv ./repo-a ./repo-b
+wof experimental validate-relationships -iterator-uri parquet:// \
+    -check hierarchy_stale ./whosonfirst-data-admin-ca.parquet
+wof experimental validate-relationships -fix -check is_current_inconsistent ./repo-a ./repo-b
+```
+
+The last example previews changes. Only `-fix -dry-run=false` writes files, and only for `repo://`. Read [Relationship validation](../../docs/VALIDATING_RELATIONSHIPS.md) before enabling writes or overriding `wof:controlled`.

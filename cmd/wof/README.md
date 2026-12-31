@@ -244,6 +244,14 @@ Use `wof experimental -h` to list commands. [`wof experimental graph`](../../wof
 ./bin/wof experimental graph ./whosonfirst-data-admin-ca
 ```
 
+[`wof experimental validate-relationships`](../../docs/VALIDATING_RELATIONSHIPS.md) checks relationships across a collection of documents. Unlike `wof validate`, it compares each record with the other records in the selection. It is read-only by default.
+
+Use `-format text`, `-format csv` or `-format json` for the same findings on standard output. The summary and any proposed edits go to standard error.
+
+```sh
+./bin/wof experimental validate-relationships -format csv ./whosonfirst-data-admin-ca
+```
+
 #### wof export
 
 ```
@@ -859,7 +867,7 @@ Disable the `wof ensure-property` command.
 
 ##### no_experimental
 
-Disable the `wof experimental` command group, including `wof experimental graph`.
+Disable the `wof experimental` command group, including `graph` and `validate-relationships`.
 
 ##### no_export
 

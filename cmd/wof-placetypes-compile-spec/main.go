@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json/v2"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -47,7 +48,7 @@ func main() {
 
 // compileSpec reads the ".json" placetype definitions from iterator_source and returns them keyed by ID,
 // with parent names replaced by parent IDs. It returns an error if a parent is unknown.
-func compileSpec(ctx context.Context, iterator_uri string, iterator_source string) (map[string]*placetypes.WOFPlacetype, error) {
+func compileSpec(ctx context.Context, iterator_uri string, iterator_source string) (spec map[string]*placetypes.WOFPlacetype, err error) {
 
 	parent_map := new(sync.Map)
 
@@ -59,21 +60,44 @@ func compileSpec(ctx context.Context, iterator_uri string, iterator_source strin
 		return nil, fmt.Errorf("Failed to create iterator, %w", err)
 	}
 
-	for rec, err := range iter.Iterate(ctx, iterator_source) {
+	defer func() {
+
+		close_err := iter.Close()
+
+		if close_err != nil {
+			close_err = fmt.Errorf("Failed to close placetype iterator, %w", close_err)
+			err = errors.Join(err, close_err)
+		}
+	}()
+
+	records := iter.Iterate(ctx, iterator_source)
+
+	for rec, err := range records {
 
 		if err != nil {
 			return nil, fmt.Errorf("Iterator yielded error, %w", err)
 		}
 
-		defer rec.Body.Close()
+		ext := filepath.Ext(rec.Path)
 
-		if filepath.Ext(rec.Path) != ".json" {
+		if ext != ".json" {
+			err = rec.Body.Close()
+
+			if err != nil {
+				return nil, fmt.Errorf("Failed to close %s, %w", rec.Path, err)
+			}
+
 			continue
 		}
 
-		var pt *placetypes.WOFPlacetypeRecord
+		body, err := rec.ReadAllAndClose()
 
-		err := json.UnmarshalRead(rec.Body, &pt)
+		if err != nil {
+			return nil, fmt.Errorf("Failed to read %s, %w", rec.Path, err)
+		}
+
+		pt := new(placetypes.WOFPlacetypeRecord)
+		err = json.Unmarshal(body, pt)
 
 		if err != nil {
 			return nil, fmt.Errorf("Failed to decode %s, %w", rec.Path, err)
@@ -84,9 +108,7 @@ func compileSpec(ctx context.Context, iterator_uri string, iterator_source strin
 		wof_placetypes = append(wof_placetypes, pt)
 	}
 
-	// START OF... not sure...
-
-	spec := make(map[string]*placetypes.WOFPlacetype)
+	spec = make(map[string]*placetypes.WOFPlacetype)
 
 	for _, pt := range wof_placetypes {
 
@@ -108,10 +130,11 @@ func compileSpec(ctx context.Context, iterator_uri string, iterator_source strin
 		}
 
 		spec[str_id] = &placetypes.WOFPlacetype{
-			Id:     pt.Id,
-			Role:   pt.Role,
-			Name:   pt.Name,
-			Parent: parent_ids,
+			Id:           pt.Id,
+			Role:         pt.Role,
+			Name:         pt.Name,
+			Parent:       parent_ids,
+			Concordances: pt.Concordances,
 		}
 	}
 

@@ -16,7 +16,9 @@ func TestExperimentalCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, args := range [][]string{{"-h"}, {"graph", "--help"}} {
+	help := [][]string{{"-h"}, {"graph", "--help"}, {"validate-relationships", "--help"}}
+
+	for _, args := range help {
 		err = cmd.Run(ctx, args)
 
 		if err != nil {
@@ -24,17 +26,44 @@ func TestExperimentalCommand(t *testing.T) {
 		}
 	}
 
-	for _, args := range [][]string{nil, {"unknown"}} {
+	invalid := [][]string{nil, {"unknown"}}
+
+	for _, args := range invalid {
 		err = cmd.Run(ctx, args)
 
-		if err == nil || !strings.Contains(err.Error(), warning) {
+		if err == nil {
+			t.Fatalf("Expected an error for %v", args)
+		}
+
+		message := err.Error()
+
+		if !strings.Contains(message, warning) {
 			t.Fatalf("Expected experimental usage for %v, got %v", args, err)
 		}
 	}
 
 	err = cmd.Run(ctx, []string{"graph", "-database-uri", "sql://sqlite?dsn=test.db", "repo"})
 
-	if err == nil || !strings.Contains(err.Error(), "iterator sources") {
+	if err == nil {
+		t.Fatal("Expected missing graph sources to be rejected")
+	}
+
+	message := err.Error()
+
+	if !strings.Contains(message, "iterator sources") {
 		t.Fatalf("Expected graph input validation, got %v", err)
+	}
+
+	args := []string{"validate-relationships", "-check", "lineage_multiple_heads", "repo"}
+	err = cmd.Run(ctx, args)
+
+	if err == nil {
+		t.Fatal("Expected unconfigured lineage check to be rejected")
+	}
+
+	message = err.Error()
+
+	if !strings.Contains(message, "Unknown relationship check") {
+		t.Fatalf("Expected unconfigured lineage check to be rejected, got %v", err)
 	}
 }

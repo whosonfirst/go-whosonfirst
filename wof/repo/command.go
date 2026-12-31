@@ -15,6 +15,7 @@ import (
 var commands = map[string]func(context.Context, []string) error{
 	"ensure-data": runEnsureData,
 	"fix-types":   runFixTypes,
+	"migrate":     runMigrate,
 	"re-export":   runReExport,
 }
 

@@ -48,6 +48,12 @@ For example the `whosonfirst/go-whosonfirst/v4/iterate` and `whosonfirst/go-whos
 From the repository root, build just the [wof command](cmd/wof/README.md) and list its subcommands:
 
 ```sh
+go install github.com/whosonfirst/go-whosonfirst/cmd/wof@latest
+``
+
+Or:
+
+```sh
 make cli-wof
 ./bin/wof -h
 ```

@@ -99,7 +99,7 @@ Details can be found in [count/README.md](../../wof/count/README.md)
 
 #### wof create
 
-Create a new stub record. By default `wof create` prompts for values. Use `-non-interactive` to supply them with flags instead.
+Create a new stub record. By default `wof create` prompts for values (including `edtf:inception`, `edtf:cessation`, and `mz:is_current`). Use `-non-interactive` to supply them with flags instead. Supports explicit `-geometry` input (`geojson`, `wkb`, `wkt`) and interactive selection when a spatial database returns multiple hierarchies. On success, prints `Created <id> (<rel_path>)` to STDERR.
 
 ```sh
 ./bin/wof create -writer-uri stdout://

@@ -6,9 +6,9 @@ import (
 	"strings"
 
 	"github.com/tidwall/sjson"
+	go_reader "github.com/whosonfirst/go-reader/v2"
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	wof_reader "github.com/whosonfirst/go-whosonfirst/v5/reader"
-	go_reader "github.com/whosonfirst/go-reader/v2"
 )
 
 // StubOptions configures CreateStub.

@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	go_reader "github.com/whosonfirst/go-reader/v2"
+	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 )
 
 func TestCreateStub(t *testing.T) {

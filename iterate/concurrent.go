@@ -515,7 +515,7 @@ func (it *concurrentIterator) shouldYieldRecord(ctx context.Context, rec *Record
 
 	// This is to account for repos which have been updated with the wof repo ensure-data
 	// tool to ensure they have an data directory even it is empty. It's annoying but oh well.
-	
+
 	if filepath.Base(rec.Path) == ".gitkeep" {
 		return false, nil
 	}

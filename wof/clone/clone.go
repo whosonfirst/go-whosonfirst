@@ -10,6 +10,7 @@ import (
 	"github.com/sfomuseum/go-flags/multi"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
+	go_reader "github.com/whosonfirst/go-reader/v2"
 	"github.com/whosonfirst/go-whosonfirst/v5/export"
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
 	wof_reader "github.com/whosonfirst/go-whosonfirst/v5/reader"
@@ -17,7 +18,6 @@ import (
 	cli_reader "github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
 	cli_writer "github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
 	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/writer"
-	go_reader "github.com/whosonfirst/go-reader/v2"
 	go_writer "github.com/whosonfirst/go-writer/v3"
 )
 

@@ -71,12 +71,9 @@ func runMigrate(ctx context.Context, args []string) error {
 
 	positional := fs.Args()
 
-	if len(positional) != 2 {
-		return fmt.Errorf("Expected exactly two positional arguments: source-repo target-repo")
+	if len(positional) != 1 {
+		return fmt.Errorf("Expected at lease one target-repo")
 	}
-
-	source_repo := positional[0]
-	target_repo := positional[1]
 
 	ex, err := export.NewExporter(ctx, migrate_exporter_uri)
 
@@ -94,12 +91,14 @@ func runMigrate(ctx context.Context, args []string) error {
 		Scheme: "repo",
 		Path:   filepath.ToSlash(target_abs),
 	}
+
 	writer_uri := writer_url.String()
 
 	var wr go_writer.Writer
 	writers := cli_writer.NewWriterSet("", "", false)
 
 	if !migrate_dry_run {
+
 		resolved_wr, wr_err := writers.Writer(ctx, writer_uri)
 
 		if wr_err != nil {
@@ -109,43 +108,53 @@ func runMigrate(ctx context.Context, args []string) error {
 		wr = resolved_wr
 	}
 
-	opts := &MigrateOptions{
-		IteratorURI: migrate_iterator_uri,
-		SourceRepo:  source_repo,
-		TargetRepo:  target_abs,
-		Exporter:    ex,
-		Writer:      wr,
-		DryRun:      migrate_dry_run,
-	}
+	for _, source_repo := range positional {
 
-	if migrate_deprecated {
-		err = migrate_queries.Set("properties.edtf:deprecated=.*")
+		logger := slog.Default()
+		logger = logger.With("source", source_repo)
+
+		opts := &MigrateOptions{
+			IteratorURI: migrate_iterator_uri,
+			SourceRepo:  source_repo,
+			TargetRepo:  target_abs,
+			Exporter:    ex,
+			Writer:      wr,
+			DryRun:      migrate_dry_run,
+		}
+
+		if migrate_deprecated {
+
+			err = migrate_queries.Set("properties.edtf:deprecated=.*")
+
+			if err != nil {
+				return fmt.Errorf("Failed to configure deprecated query filter, %w", err)
+			}
+		}
+
+		if len(migrate_queries) > 0 {
+
+			qs := &query.QuerySet{
+				Queries: migrate_queries,
+				Mode:    migrate_query_mode,
+			}
+			opts.QuerySet = qs
+		}
+
+		result, err := MigrateWithOptions(ctx, opts)
 
 		if err != nil {
-			return fmt.Errorf("Failed to configure deprecated query filter, %w", err)
+			logger.Error("Failed to migrate", "error", err)
+			return err
 		}
-	}
 
-	if len(migrate_queries) > 0 {
-		qs := &query.QuerySet{
-			Queries: migrate_queries,
-			Mode:    migrate_query_mode,
+		if opts.DryRun {
+			logger.Info("Dry-run complete", "seen", result.Seen, "would_migrate", result.Migrated, "skipped", result.Skipped)
+			continue
 		}
-		opts.QuerySet = qs
+
+		logger.Info("Migration complete", "seen", result.Seen, "migrated", result.Migrated, "skipped", result.Skipped)
 	}
 
-	result, err := MigrateWithOptions(ctx, opts)
-
-	if err != nil {
-		return err
-	}
-
-	if opts.DryRun {
-		slog.Info("Dry-run complete", "seen", result.Seen, "would_migrate", result.Migrated, "skipped", result.Skipped)
-		return nil
-	}
-
-	slog.Info("Migration complete", "seen", result.Seen, "migrated", result.Migrated, "skipped", result.Skipped)
 	return writers.Close(ctx)
 }
 

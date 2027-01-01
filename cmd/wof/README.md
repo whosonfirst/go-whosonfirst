@@ -647,6 +647,34 @@ Find and correct JSON type errors such as IDs encoded as strings. The default wr
 ./bin/wof repo fix-types /path/to/repo
 ```
 
+##### wof repo migrate
+
+Migrate records from one or more source repo:// repositories to a target repo:// repository.
+
+```sh
+./bin/wof repo migrate -h
+Migrate records from one or more source repo:// repositories to a target repo:// repository.
+Usage:
+	./bin/wof repo migrate [options] source-repo(n) source-repo(n)
+Valid options are:
+  -deprecated
+    	Only migrate records with a properties.edtf:deprecated property.
+  -dry-run
+    	Preview records that would be migrated without writing to target or removing from source. (default true)
+  -exporter-uri string
+    	A valid whosonfirst/go-whosonfirst/v5/export.Exporter URI. (default "whosonfirst://")
+  -iterator-uri string
+    	A valid repo:// iterate.Iterator URI. (default "repo://")
+  -query value
+    	One or more {PATH}={REGEXP} parameters for filtering records to migrate.
+  -query-mode string
+    	Specify how query filters should be evaluated. Valid modes are: ALL, ANY. (default "ALL")
+  -target string
+    	A local Who's On First data repository where records will be migrated to.
+  -verbose
+    	Enable verbose (debug) logging.
+```
+
 ##### wof repo re-export
 
 Re-export every record returned by the iterator using a Who's On First exporter. Specify a writer to keep the results; the default is `null://`.

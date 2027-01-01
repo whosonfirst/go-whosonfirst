@@ -8,12 +8,12 @@ import (
 	"strconv"
 
 	"github.com/sfomuseum/go-csvdict/v2"
+	go_reader "github.com/whosonfirst/go-reader/v2"
 	"github.com/whosonfirst/go-whosonfirst/v5/export"
 	wof_reader "github.com/whosonfirst/go-whosonfirst/v5/reader"
 	cli_reader "github.com/whosonfirst/go-whosonfirst/v5/wof/reader"
 	cli_writer "github.com/whosonfirst/go-whosonfirst/v5/wof/writer"
 	wof_writer "github.com/whosonfirst/go-whosonfirst/v5/writer"
-	go_reader "github.com/whosonfirst/go-reader/v2"
 	go_writer "github.com/whosonfirst/go-writer/v3"
 )
 

@@ -30,6 +30,9 @@ var migrate_query_mode string
 // migrate_deprecated is the value of the -deprecated flag.
 var migrate_deprecated bool
 
+// A local Who's On First data repository where records will be migrated to.
+var target_repo string
+
 // newMigrateFlagSet returns the flag.FlagSet for the "repo migrate" command.
 func newMigrateFlagSet() *flag.FlagSet {
 
@@ -38,6 +41,7 @@ func newMigrateFlagSet() *flag.FlagSet {
 	fs := flagset.NewFlagSet("repo migrate")
 
 	fs.StringVar(&migrate_iterator_uri, "iterator-uri", "repo://", "A valid repo:// iterate.Iterator URI.")
+	fs.StringVar(&target_repo, "target", "", "A local Who's On First data repository where records will be migrated to.")
 	fs.StringVar(&migrate_exporter_uri, "exporter-uri", "whosonfirst://", "A valid whosonfirst/go-whosonfirst/v5/export.Exporter URI.")
 	fs.BoolVar(&migrate_deprecated, "deprecated", false, "Only migrate records with a properties.edtf:deprecated property.")
 	fs.BoolVar(&migrate_dry_run, "dry-run", true, "Preview records that would be migrated without writing to target or removing from source.")
@@ -49,8 +53,8 @@ func newMigrateFlagSet() *flag.FlagSet {
 	fs.Usage = func() {
 
 		out := os.Stderr
-		fmt.Fprintf(out, "Migrate records from a source repo:// repository to a target repo:// repository.\n")
-		fmt.Fprintf(out, "Usage:\n\t%s repo migrate [options] source-repo target-repo\n", os.Args[0])
+		fmt.Fprintf(out, "Migrate records from one or more source repo:// repositories to a target repo:// repository.\n")
+		fmt.Fprintf(out, "Usage:\n\t%s repo migrate [options] source-repo(n) source-repo(n)\n", os.Args[0])
 		fmt.Fprintf(out, "Valid options are:\n")
 		fs.PrintDefaults()
 	}

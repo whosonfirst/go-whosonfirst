@@ -9,9 +9,9 @@ import (
 
 	"github.com/sfomuseum/go-edtf/parser"
 	"github.com/tidwall/gjson"
+	go_reader "github.com/whosonfirst/go-reader/v2"
 	"github.com/whosonfirst/go-whosonfirst/v5/export"
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/properties"
-	go_reader "github.com/whosonfirst/go-reader/v2"
 	go_writer "github.com/whosonfirst/go-writer/v3"
 )
 

@@ -14,7 +14,7 @@ import (
 
 	http_slog "github.com/aaronland/go-http/v5/slog"
 	"github.com/goccy/go-graphviz"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
 )
 
 type indexTemplateVars struct {

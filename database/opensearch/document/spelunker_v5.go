@@ -6,7 +6,7 @@ import (
 
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
 )
 
 // PrepareSpelunkerV5Document prepares a GeoJSON feature for the v5 index.

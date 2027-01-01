@@ -18,7 +18,7 @@ import (
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/indexer"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
 	"github.com/whosonfirst/go-whosonfirst/v5/feature/alt"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
 )
 
 // index_alt_all is the wildcard table name meaning "all tables" for alt-file indexing. It is not currently used by this package.

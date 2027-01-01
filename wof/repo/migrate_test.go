@@ -377,7 +377,7 @@ func TestMigrateValidatesDirectoriesAndDeprecatedFlag(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = runMigrate(ctx, []string{"-deprecated", src_repo, dst_repo})
+	err = runMigrate(ctx, []string{"-deprecated", "-target", dst_repo, src_repo})
 
 	if err != nil {
 		t.Fatalf("Expected -deprecated dry-run to succeed, got %v", err)

@@ -166,8 +166,8 @@ The same `graph.Database` methods work with either backend. This example retriev
 
 ```go
 // Imports: "context", "errors", "fmt",
-// "github.com/whosonfirst/go-whosonfirst/v5/graph" and
-// graph_sql "github.com/whosonfirst/go-whosonfirst/v5/graph/sql".
+// "github.com/whosonfirst/go-whosonfirst/v5/x/graph" and
+// graph_sql "github.com/whosonfirst/go-whosonfirst/v5/x/graph/sql".
 func listChildren(ctx context.Context, db graph.Database, id int64) error {
 
     children, err := db.GetChildren(ctx, id, graph.Page{Limit: 25})

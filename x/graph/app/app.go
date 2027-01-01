@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 
 	"github.com/goccy/go-graphviz"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
 )
 
 //go:embed templates/*.html

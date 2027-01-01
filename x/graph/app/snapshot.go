@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph/memory"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph/memory"
 )
 
 // Record adds display metadata to one indexed document.

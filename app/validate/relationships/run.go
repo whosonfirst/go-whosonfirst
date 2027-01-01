@@ -13,7 +13,7 @@ import (
 	"strings"
 
 	"github.com/sfomuseum/go-flags/flagset"
-	"github.com/whosonfirst/go-whosonfirst/v5/validate/relationships"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/validate/relationships"
 )
 
 // ErrFindings means the report was written successfully but contains errors.

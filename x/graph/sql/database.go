@@ -12,7 +12,7 @@ import (
 
 	database_sql "github.com/sfomuseum/go-database/sql"
 	_ "github.com/whosonfirst/go-whosonfirst/v5/database/sql"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
 )
 
 // Database issues read-only queries against the four graph tables.

@@ -73,7 +73,7 @@ Run `make cli` to build `wof` and the standalone tools included in the Makefile'
 | [`geo`](geo/) | Finds a point inside an `orb` geometry. |
 | [`geojson`](geojson/) | Configures the JSON encoder and decoder used by `orb`'s GeoJSON package. |
 | [`github`](github/) | Groups GitHub API helpers: `github/client` configures clients, `github/organizations` lists and creates organization repositories, `github/repositories` lists changed files in commits, and `github/util` provides a legacy client helper. |
-| [`graph`](graph/) | Preserves relationship declarations from source documents, including duplicate IDs. See [Graph databases](docs/DATABASES.md#graph-databases-experimental) for querying indexed relationships. |
+| [`x`](x/) | Experimental packages (`x/graph`, `x/validate/relationships`) that may change without notice. See [Graph databases](docs/DATABASES.md#graph-databases-experimental) and [Relationship validation](docs/VALIDATING_RELATIONSHIPS.md). |
 | [`hierarchies`](hierarchies/) | Works with Who's On First record hierarchies, including labeling and merging them. |
 | [`http`](http/) | Extracts Who's On First IDs from HTTP requests. `http/webfinger` resolves IDs through WebFinger. |
 | [`id`](id/) | Generates Who's On First IDs using `github.com/sfomuseum/id` providers. `NewId(ctx)` uses the provider supplied through the context or the shared `brooklynintegers://` provider. |
@@ -90,7 +90,7 @@ Run `make cli` to build `wof` and the standalone tools included in the Makefile'
 | [`tippecanoe`](tippecanoe/) | Filters and transforms records into input for [tippecanoe](https://github.com/felt/tippecanoe). See [`wof-tippecanoe-features`](cmd/wof-tippecanoe-features/). |
 | [`travel`](travel/) | Follows record links such as parents, hierarchy entries, and supersession links. `travel/traveler` provides handlers for individual relationship types. |
 | [`uri`](uri/) | Parses and constructs record paths and URIs for primary records and alternate geometries. |
-| [`validate`](validate/) | Checks record properties and GeoJSON syntax. [`validate/relationships`](validate/relationships/) compares declarations across documents. See [Relationship validation](docs/VALIDATING_RELATIONSHIPS.md). |
+| [`validate`](validate/) | Checks record properties and GeoJSON syntax. For collection-wide checks, see [`x/validate/relationships`](x/validate/relationships/) and [Relationship validation](docs/VALIDATING_RELATIONSHIPS.md). |
 | [`wasm`](wasm/) | WebAssembly bindings for preparing, formatting and validating records and querying placetypes, for JavaScript and WASI hosts. |
 | [`wof`](wof/) | Registers and constructs subcommands for `cmd/wof`. |
 | [`writer`](writer/) | Writes GeoJSON features or bytes through a `go-writer` backend, optionally applying a custom exporter. |

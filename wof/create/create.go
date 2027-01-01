@@ -37,6 +37,22 @@ import (
 	go_writer "github.com/whosonfirst/go-writer/v3"
 )
 
+// Preliminary notes (subject to change) on supporting a future web-based
+// creation flow similar to "wof edit":
+//
+//  1. Split input collection from record building: move geometry decoding
+//     (geojson, wkb, wkt), hierarchy helpers (sortedHierarchyKeys,
+//     parentFromHierarchy, addControlledProperty), and pure build/resolve
+//     logic into feature/create so CLI and HTTP handlers share the same path:
+//     collect inputs -> build & resolve -> export & validate -> write.
+//  2. Return candidate hierarchies as structured data (ground-up with ID,
+//     role, and optional resolved wof:name) rather than pre-formatted text so
+//     the CLI can render nested text and a web UI can render form controls.
+//  3. Share one pre-write export and validation path with
+//     wof/edit/http/api/save.go so CLI and web enforce identical rules.
+//  4. Reuse wof/edit's form, Leaflet/Geoman map, WASM validation, and save
+//     API by handing it the generated stub instead of building a second UI.
+
 // CreateOptions configures CreateWithOptions.
 type CreateOptions struct {
 	// Name is the wof:name property for the new record.

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
 )
 
 func hierarchyContains(h map[string]int64, id int64) bool {

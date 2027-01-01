@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph/memory"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph/memory"
 	"github.com/whosonfirst/go-whosonfirst/v5/parquet"
 )
 

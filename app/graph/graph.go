@@ -8,8 +8,8 @@ import (
 	"time"
 
 	show "github.com/sfomuseum/go-www-show/v2"
-	graph_app "github.com/whosonfirst/go-whosonfirst/v5/graph/app"
-	graph_sql "github.com/whosonfirst/go-whosonfirst/v5/graph/sql"
+	graph_app "github.com/whosonfirst/go-whosonfirst/v5/x/graph/app"
+	graph_sql "github.com/whosonfirst/go-whosonfirst/v5/x/graph/sql"
 )
 
 // RunWithOptions serves the viewer and closes only resources it creates.

@@ -71,7 +71,7 @@ A preview reports the original data. A successful write triggers one fresh valid
 
 ## Use the Go library
 
-Import `github.com/whosonfirst/go-whosonfirst/v5/validate/relationships`. `Validate` and `PlanFixes` do not write. For example, inside a function returning `error`:
+Import `github.com/whosonfirst/go-whosonfirst/v5/x/validate/relationships`. `Validate` and `PlanFixes` do not write. For example, inside a function returning `error`:
 
 ```go
 opts := relationships.Options{}

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
 )
 
 const childPageSize = 100

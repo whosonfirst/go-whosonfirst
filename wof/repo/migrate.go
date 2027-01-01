@@ -71,8 +71,12 @@ func runMigrate(ctx context.Context, args []string) error {
 
 	positional := fs.Args()
 
-	if len(positional) != 1 {
-		return fmt.Errorf("Expected at lease one target-repo")
+	if len(positional) == 0 {
+		return fmt.Errorf("Expected at least one source repository")
+	}
+
+	if target_repo == "" {
+		return fmt.Errorf("Missing required -target flag")
 	}
 
 	ex, err := export.NewExporter(ctx, migrate_exporter_uri)
@@ -108,6 +112,25 @@ func runMigrate(ctx context.Context, args []string) error {
 		wr = resolved_wr
 	}
 
+	if migrate_deprecated {
+
+		err = migrate_queries.Set("properties.edtf:deprecated=.*")
+
+		if err != nil {
+			return fmt.Errorf("Failed to configure deprecated query filter, %w", err)
+		}
+	}
+
+	var qs *query.QuerySet
+
+	if len(migrate_queries) > 0 {
+
+		qs = &query.QuerySet{
+			Queries: migrate_queries,
+			Mode:    migrate_query_mode,
+		}
+	}
+
 	for _, source_repo := range positional {
 
 		logger := slog.Default()
@@ -119,25 +142,8 @@ func runMigrate(ctx context.Context, args []string) error {
 			TargetRepo:  target_abs,
 			Exporter:    ex,
 			Writer:      wr,
+			QuerySet:    qs,
 			DryRun:      migrate_dry_run,
-		}
-
-		if migrate_deprecated {
-
-			err = migrate_queries.Set("properties.edtf:deprecated=.*")
-
-			if err != nil {
-				return fmt.Errorf("Failed to configure deprecated query filter, %w", err)
-			}
-		}
-
-		if len(migrate_queries) > 0 {
-
-			qs := &query.QuerySet{
-				Queries: migrate_queries,
-				Mode:    migrate_query_mode,
-			}
-			opts.QuerySet = qs
 		}
 
 		result, err := MigrateWithOptions(ctx, opts)

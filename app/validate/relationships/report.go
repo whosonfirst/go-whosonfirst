@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/whosonfirst/go-whosonfirst/v5/validate/relationships"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/validate/relationships"
 )
 
 // Keep the original eight CSV positions when adding provenance.

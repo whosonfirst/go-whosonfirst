@@ -13,7 +13,7 @@ func TestCompileSpecMultipleFiles(t *testing.T) {
 
 	files := map[string]string{
 		"planet.json":  `{"wof:id":1,"wof:name":"planet","wof:role":"common","wof:parent":[]}`,
-		"country.json": `{"wof:id":2,"wof:name":"country","wof:role":"common","wof:parent":["planet"]}`,
+		"country.json": `{"wof:id":2,"wof:name":"country","wof:role":"common","wof:parent":["planet"],"wof:concordances":{"example:type":"nation"}}`,
 	}
 
 	for name, body := range files {
@@ -33,5 +33,11 @@ func TestCompileSpecMultipleFiles(t *testing.T) {
 
 	if len(spec) != 2 {
 		t.Fatalf("Unexpected spec, %v", spec)
+	}
+
+	country := spec["2"]
+
+	if country == nil || country.Concordances["example:type"] != "nation" {
+		t.Fatal("Expected the compiler to preserve the country concordance")
 	}
 }

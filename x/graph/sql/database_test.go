@@ -10,9 +10,9 @@ import (
 
 	database_sql "github.com/sfomuseum/go-database/sql"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/sql/tables"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph/memory"
-	graph_sql "github.com/whosonfirst/go-whosonfirst/v5/graph/sql"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph/memory"
+	graph_sql "github.com/whosonfirst/go-whosonfirst/v5/x/graph/sql"
 )
 
 func TestGraphDatabases(t *testing.T) {

@@ -2,6 +2,8 @@
 
 Command-line tools and WebAssembly entry points for working with Who's On First records.
 
+Use [`wof validate`](wof/README.md#wof-validate) to check individual documents. To compare related documents, use [`wof experimental validate-relationships`](../docs/VALIDATING_RELATIONSHIPS.md). To browse the same relationships interactively, use [`wof experimental graph`](../wof/experimental/README.md#wof-experimental-graph). Both experimental commands are part of `wof`, not separate executables.
+
 | Command | Description |
 | --- | --- |
 | [`wof`](wof/README.md) | Kitchen-sink command line application for working with Who's On First documents. |
@@ -29,7 +31,7 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-opensearch-query`](wof-opensearch-query/README.md) | Submits a search query to OpenSearch and prints the response. |
 | [`wof-opensearch-sign-request`](wof-opensearch-sign-request/README.md) | Signs an OpenSearch HTTP request using AWS credentials. |
 | [`wof-parquet-find`](wof-parquet-find/README.md) | Finds a Who's On First record by ID in a Parquet file. |
-| [`wof-placetypes-compile-spec`](wof-placetypes-compile-spec/README.md) | Compiles individual placetype definitions into a single specification. |
+| [`wof-placetypes-compile-spec`](wof-placetypes-compile-spec/README.md) | Compiles placetype definitions, resolving parent names to IDs and preserving optional concordances. |
 | [`wof-placetypes-render-spec`](wof-placetypes-render-spec/README.md) | Renders the placetype specification as a graph. |
 | [`wof-placetypes-wasi`](wof-placetypes-wasi/README.md) | WASI module for listing and validating placetypes and following their relationships. |
 | [`wof-placetypes-wasm`](wof-placetypes-wasm/README.md) | Registers JavaScript functions for listing and validating placetypes and following their relationships. |
@@ -38,6 +40,7 @@ Command-line tools and WebAssembly entry points for working with Who's On First 
 | [`wof-spatial-grpc-client`](wof-spatial-grpc-client/README.md) | Queries a Who's On First spatial gRPC service from the command line. |
 | [`wof-spatial-grpc-server`](wof-spatial-grpc-server/README.md) | Serves Who's On First spatial queries over gRPC. |
 | [`wof-spatial-http-server`](wof-spatial-http-server/README.md) | Serves the Who's On First spatial HTTP API and web interface. |
+| [`wof-spelunker-httpd`](../docs/SPELUNKER.md#wof-spelunker-httpd) | Runs the Spelunker web application. |
 | [`wof-spr-as-geojson`](wof-spr-as-geojson/README.md) | Reads features referenced by a standard places response and outputs a GeoJSON FeatureCollection. |
 | [`wof-sql-create`](wof-sql-create/README.md) | Creates SQL tables for Who's On First data. |
 | [`wof-sql-prune`](wof-sql-prune/README.md) | Removes selected Who's On First records from SQL tables. |

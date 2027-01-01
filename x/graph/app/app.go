@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 
 	"github.com/goccy/go-graphviz"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
 )
 
 //go:embed templates/*.html
@@ -118,7 +118,9 @@ func (app *App) routes() *http.ServeMux {
 		mux.HandleFunc("GET /id/{id}/geojson", app.handleGeoJSON)
 	}
 	if app.options.Database == nil {
-		mux.HandleFunc("POST /reload", app.handleReload)
+		protection := http.NewCrossOriginProtection()
+		reload_handler := http.HandlerFunc(app.handleReload)
+		mux.Handle("POST /reload", protection.Handler(reload_handler))
 	}
 	mux.Handle("/static/", http.FileServer(http.FS(static_fs)))
 	return mux

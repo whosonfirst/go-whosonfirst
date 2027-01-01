@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph/memory"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph/memory"
 	"github.com/whosonfirst/go-whosonfirst/v5/parquet"
 )
 
@@ -360,5 +360,77 @@ func TestMountedViewer(t *testing.T) {
 	}
 	if request("POST", "reload", 303).Header().Get("Location") != "index" {
 		t.Fatal("Reload redirect escaped the mount")
+	}
+}
+
+func TestReloadSecurityAndRedirect(t *testing.T) {
+
+	repo := t.TempDir()
+	writeFeature(t, repo, 1, -1)
+	ctx := t.Context()
+	viewer, err := NewApp(ctx, Options{Sources: []string{repo}})
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer viewer.Close()
+
+	cross_req := httptest.NewRequest("POST", "http://localhost/reload", nil)
+	cross_req.Header.Set("Origin", "https://evil.example")
+	cross_rsp := httptest.NewRecorder()
+	viewer.ServeHTTP(cross_rsp, cross_req)
+
+	if cross_rsp.Code != http.StatusForbidden {
+		t.Fatalf("Expected cross-origin reload to be forbidden, got %d", cross_rsp.Code)
+	}
+
+	id_req := httptest.NewRequest("POST", "http://localhost/reload?id=1", nil)
+	id_rsp := httptest.NewRecorder()
+	viewer.ServeHTTP(id_rsp, id_req)
+
+	if id_rsp.Code != http.StatusSeeOther {
+		t.Fatalf("Expected reload redirect, got %d", id_rsp.Code)
+	}
+
+	location := id_rsp.Header().Get("Location")
+
+	if location != "id/1" {
+		t.Fatalf("Expected clean redirect to id/1, got %q", location)
+	}
+}
+
+func TestParameterizedRepoUsesDisk(t *testing.T) {
+
+	repo := t.TempDir()
+	writeFeature(t, repo, 1, -1)
+	ctx := t.Context()
+	opts := Options{
+		IteratorURI: "repo://?exclude=properties.wof:placetype=building",
+		Sources:     []string{repo},
+	}
+	data, err := loadRecords(ctx, opts)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(data.bodies) != 0 {
+		t.Fatalf("Expected parameterized repo:// to read from disk, buffered %d bodies", len(data.bodies))
+	}
+
+	rec := data.records[1]
+
+	if rec == nil || rec.FilePath == "" {
+		t.Fatalf("Expected record 1 to retain its local FilePath, got %+v", rec)
+	}
+}
+
+func TestDotQuote(t *testing.T) {
+
+	got := dotQuote("a\\b\"c\nd\x00eé")
+	want := `"a\\b\"c\nd eé"`
+
+	if got != want {
+		t.Fatalf("dotQuote: got %s, want %s", got, want)
 	}
 }

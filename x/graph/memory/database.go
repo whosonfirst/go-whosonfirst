@@ -5,7 +5,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
 )
 
 // Database retains one representative per unambiguous ID without changing

@@ -3,7 +3,7 @@ package graph
 import (
 	"fmt"
 
-	graph_app "github.com/whosonfirst/go-whosonfirst/v5/graph/app"
+	graph_app "github.com/whosonfirst/go-whosonfirst/v5/x/graph/app"
 )
 
 // RunOptions combines viewer policies with options for the local server.

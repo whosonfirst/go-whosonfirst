@@ -14,7 +14,8 @@ import (
 const warning = "Experimental commands may change without notice. Backwards compatibility between releases is not guaranteed."
 
 var commands = map[string]func(context.Context, []string) error{
-	"graph": runGraph,
+	"graph":                  runGraph,
+	"validate-relationships": runValidateRelationships,
 }
 
 // ExperimentalCommand dispatches wof experimental subcommands.

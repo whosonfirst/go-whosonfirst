@@ -48,6 +48,21 @@ var longitude float64
 // src_geom is the value of the -src-geom flag.
 var src_geom string
 
+// geometry_path is the value of the -geometry flag.
+var geometry_path string
+
+// geometry_format is the value of the -geometry-format flag.
+var geometry_format string
+
+// inception is the value of the -inception flag.
+var inception string
+
+// cessation is the value of the -cessation flag.
+var cessation string
+
+// is_current is the value of the -is-current flag.
+var is_current int64
+
 // writer_uri is the value of the -writer-uri flag.
 var writer_uri string
 
@@ -96,7 +111,12 @@ func DefaultFlagSet() *flag.FlagSet {
 	fs.Int64Var(&new_id, "id", 0, "An optional explicit wof:id for the new record (otherwise assigned during export).")
 	fs.Float64Var(&latitude, "latitude", 0.0, "The latitude for the stub Point geometry.")
 	fs.Float64Var(&longitude, "longitude", 0.0, "The longitude for the stub Point geometry.")
+	fs.StringVar(&geometry_path, "geometry", "", "An optional path to a file containing a geometry, or \"-\" to read from STDIN. Overrides -latitude and -longitude.")
+	fs.StringVar(&geometry_format, "geometry-format", "geojson", "The format of -geometry input. Valid values are: geojson, wkb, wkt.")
 	fs.StringVar(&src_geom, "src-geom", "unknown", "The src:geom value for the new record.")
+	fs.StringVar(&inception, "inception", "", "The edtf:inception value for the new record (defaults to \"\" for unknown).")
+	fs.StringVar(&cessation, "cessation", "..", "The edtf:cessation value for the new record (defaults to \"..\" for ongoing).")
+	fs.Int64Var(&is_current, "is-current", 1, "The mz:is_current value for the new record (defaults to 1 for current).")
 	fs.StringVar(&writer_uri, "writer-uri", "stdout://", "A valid whosonfirst/go-writer/v3.Writer URI. \"wof-pr://\" opens a pull request.")
 	fs.StringVar(&exporter_uri, "exporter-uri", "whosonfirst://", "A valid whosonfirst/go-whosonfirst/v5/export.Exporter URI.")
 	fs.BoolVar(&non_interactive, "non-interactive", false, "Fail instead of prompting when required properties are missing.")

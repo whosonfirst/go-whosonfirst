@@ -4,12 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph/memory"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph/memory"
 )
 
 // Record adds display metadata to one indexed document.
@@ -47,7 +48,15 @@ func loadRecords(ctx context.Context, opts Options) (*snapshot, error) {
 		return data, nil
 	}
 
+	parsed_uri, err := url.Parse(opts.IteratorURI)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to parse iterator URI %q, %w", opts.IteratorURI, err)
+	}
+
+	is_repo := parsed_uri.Scheme == "repo"
 	data.bodies = make(map[int64][]byte)
+
 	index, err := graph.Load(ctx, opts.IteratorURI, opts.Sources, func(doc *graph.Record, body []byte) error {
 		pt := ""
 		if opts.PlacetypeProperty != "" {
@@ -66,11 +75,13 @@ func loadRecords(ctx context.Context, opts Options) (*snapshot, error) {
 			return nil
 		}
 		rec := &Record{Record: doc, PreferredPlacetype: pt}
-		if opts.IteratorURI == "repo://" && filepath.IsLocal(doc.Path) {
+		if is_repo && filepath.IsLocal(doc.Path) {
 			rec.FilePath = filepath.Join(doc.Source, "data", doc.Path)
 		} else if data.reader == nil && opts.GeoJSONURI == "" {
 			// Iterator paths may be synthetic or ephemeral. Retain the exact
 			// principal document selected for this snapshot, not a second lookup.
+			// Note: for large non-repo:// sources (e.g. Parquet) this keeps every
+			// principal GeoJSON body in memory until the viewer closes.
 			data.bodies[doc.ID] = body
 		}
 		data.records[doc.ID] = rec

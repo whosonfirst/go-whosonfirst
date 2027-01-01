@@ -13,7 +13,7 @@ import (
 	"github.com/tidwall/gjson"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/document"
 	"github.com/whosonfirst/go-whosonfirst/v5/database/opensearch/schema/v5"
-	graph_opensearch "github.com/whosonfirst/go-whosonfirst/v5/graph/opensearch"
+	graph_opensearch "github.com/whosonfirst/go-whosonfirst/v5/x/graph/opensearch"
 )
 
 // Exercise the shared contract through the real HTTP client and document preparers.

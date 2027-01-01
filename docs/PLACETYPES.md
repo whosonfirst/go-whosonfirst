@@ -26,14 +26,15 @@ For broader context on the design philosophy behind Who's On First—including w
 
 ## Structure of a placetype
 
-Each entry in a `WOFPlacetypeSpecification` is a `WOFPlacetype` with four core fields:
+Each entry in a `WOFPlacetypeSpecification` is a `WOFPlacetype` with four core fields and optional concordances:
 
 ```go
 type WOFPlacetype struct {
-	Id     int64   `json:"id"`
-	Name   string  `json:"name"`
-	Role   string  `json:"role"`
-	Parent []int64 `json:"parent"`
+	Id           int64             `json:"id"`
+	Name         string            `json:"name"`
+	Role         string            `json:"role"`
+	Parent       []int64           `json:"parent"`
+	Concordances map[string]string `json:"concordances,omitempty"`
 }
 ```
 
@@ -43,6 +44,7 @@ type WOFPlacetype struct {
 | `name` | `"locality"` | Human- and machine-readable name stored in a record's `properties.wof:placetype`. |
 | `role` | `"common"` | Controls how the placetype participates in default hierarchies and filtering (see [Roles](#roles)). |
 | `parent` | `[404221409, 102312313, 102312311]` | IDs of the allowed *direct* parent placetypes (for `locality`: `localadmin`, `county`, and `region`). |
+| `concordances` | `{"wof:placetype":"campus"}` | Optional mappings from namespace to name or identifier. Omitted when empty. |
 
 For example, in `placetypes/placetypes.json`:
 
@@ -164,7 +166,7 @@ There are three common ways to work with custom placetypes in this codebase:
 
 ### 1. Define individual JSON placetype files and compile them
 
-Create a directory of individual JSON placetype definitions matching the `WOFPlacetype` structure (with unique IDs and `parent` IDs referencing either your custom placetypes or existing core WOF placetype IDs), then compile them into a single JSON specification using `wof-placetypes-compile-spec`:
+Create a directory of `WOFPlacetypeRecord` JSON files with `wof:id`, `wof:name`, `wof:role`, `wof:parent` and optional `wof:concordances`. The compiler resolves parent names to IDs using the input files and copies `wof:concordances` to `concordances` without resolving the values.
 
 ```sh
 ./bin/wof-placetypes-compile-spec \
@@ -194,7 +196,7 @@ if err != nil {
 }
 ```
 
-Note that `AppendPlacetype` and `AppendPlacetypeSpecification` return an error if an ID or name is already registered, and do not clear previously cached relationships—so register custom placetypes at startup before querying relationships.
+Both append methods reject duplicate IDs or names. Register custom placetypes at startup: `AppendPlacetypeSpecification` clears cached relationships on success, but `AppendPlacetype` does not.
 
 ### 3. Register a `placetypes.Definition` (URI-based)
 
@@ -218,6 +220,33 @@ func init() {
 ```
 
 Callers can then instantiate it with `placetypes.NewDefinition(ctx, "myorg://")`.
+
+### Placetype concordances
+
+A concordance maps a placetype to another classification without adding a parent edge. For example, a custom specification can describe an airport as a WOF campus:
+
+```json
+{
+  "1175747225": {
+    "id": 1175747225,
+    "name": "airport",
+    "role": "common",
+    "parent": [102312317, 404221409, 102312313, 102312311],
+    "concordances": {"wof:placetype": "campus"}
+  }
+}
+```
+
+After merging this specification with the core specification, `building` accepts `campus` as a parent but has no literal `airport` ancestor. A validator can opt into the mapping:
+
+```go
+literal := spec.IsAncestor(building, airport) // false
+mapped := spec.IsAncestorWithConcordances(building, airport, "wof:placetype") // true
+```
+
+The second check tries literal ancestry first, then substitutes the mapped parent, the mapped child, or both. It follows only one mapping per endpoint, in the requested namespace. Missing or unresolved mappings do not match. Ordinary ancestry queries and graph traversal remain unchanged.
+
+Use `spec.GetConcordance(airport, "wof:placetype")` to read the declared string and presence flag without resolving it. Use `spec.GetConcordantPlacetype(airport, "wof:placetype")` to resolve the string as a name in the combined specification and report missing or unknown targets. For stricter institutional rules, resolve only the endpoint you want to substitute and call `IsAncestor` directly.
 
 ### Records with custom placetypes
 

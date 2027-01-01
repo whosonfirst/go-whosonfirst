@@ -5,7 +5,7 @@
 ```text
 Usage: wof experimental [CMD] [OPTIONS]
 Experimental commands may change without notice. Backwards compatibility between releases is not guaranteed.
-Valid commands are: graph
+Valid commands are: graph, validate-relationships
 ```
 
 Use `wof experimental -h` to list commands. Builds with the `no_experimental` tag omit this group.
@@ -56,7 +56,7 @@ wof experimental graph -iterator-uri parquet:// -id 1108955767 \
     ./whosonfirst-data-admin-ca.parquet
 ```
 
-For large sources, build an [experimental graph database](../../docs/DATABASES.md#graph-databases-experimental) once and query it on demand:
+Non-`repo://` iterator modes (such as `parquet://`, `git://`, or `geojsonl://`) keep every principal GeoJSON body in memory until the viewer closes, and reloading briefly holds both the old and new snapshots. `repo://` reads requested features from disk on demand. For large non-`repo://` sources, building a SQLite database with `-graph-tables` is the remedy so features and relationships are queried on demand:
 
 ```sh
 wof index sql -graph-tables -database-uri 'sql://sqlite?dsn=canada.db' \
@@ -65,3 +65,17 @@ wof experimental graph -database-uri 'sql://sqlite?dsn=canada.db' -id 1108955767
 ```
 
 Do not combine `-database-uri` with source paths or `-iterator-uri`. Database mode starts with ID lookup unless `-id` is supplied. It does not enumerate roots or rebuild the index. Stop the server with Control-C.
+
+## wof experimental validate-relationships
+
+Check parentage, hierarchy, placetypes, supersession, identity and current status across iterator sources. Pass related sources together. Missing references are warnings because the selection may be incomplete.
+
+```sh
+wof experimental validate-relationships -h
+wof experimental validate-relationships -format csv ./repo-a ./repo-b
+wof experimental validate-relationships -iterator-uri parquet:// \
+    -check hierarchy_stale ./whosonfirst-data-admin-ca.parquet
+wof experimental validate-relationships -fix -check is_current_inconsistent ./repo-a ./repo-b
+```
+
+The last example previews changes. Only `-fix -dry-run=false` writes files, and only for an unfiltered `repo://` URI. Parameterized `repo://?...` URIs are still local for filename `id_mismatch` checks, but writes are blocked because filters can hide competing evidence. Read [Relationship validation](../../docs/VALIDATING_RELATIONSHIPS.md) before enabling writes or overriding `wof:controlled`.

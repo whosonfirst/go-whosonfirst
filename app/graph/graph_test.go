@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	graph_app "github.com/whosonfirst/go-whosonfirst/v5/graph/app"
+	graph_app "github.com/whosonfirst/go-whosonfirst/v5/x/graph/app"
 )
 
 func TestViewerFlags(t *testing.T) {

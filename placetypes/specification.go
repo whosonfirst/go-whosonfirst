@@ -263,6 +263,64 @@ func (spec *WOFPlacetypeSpecification) IsValidPlacetypeId(id int64) bool {
 	return false
 }
 
+// GetConcordance returns the value declared by pt for namespace and whether it is present.
+func (spec *WOFPlacetypeSpecification) GetConcordance(pt *WOFPlacetype, namespace string) (string, bool) {
+
+	value, ok := pt.Concordances[namespace]
+	return value, ok
+}
+
+// GetConcordantPlacetype resolves a concordance as a placetype name in spec.
+// It returns an error if the mapping is absent or the target is unknown.
+func (spec *WOFPlacetypeSpecification) GetConcordantPlacetype(pt *WOFPlacetype, namespace string) (*WOFPlacetype, error) {
+
+	name, ok := spec.GetConcordance(pt, namespace)
+
+	if !ok {
+		return nil, fmt.Errorf("Placetype %q has no concordance for %q", pt.Name, namespace)
+	}
+
+	target, err := spec.GetPlacetypeByName(name)
+
+	if err != nil {
+		return nil, fmt.Errorf("Failed to resolve %q concordance %q for %q, %w", namespace, name, pt.Name, err)
+	}
+
+	return target, nil
+}
+
+// IsAncestorWithConcordances tests literal ancestry first, then substitutes the
+// named concordance on either or both endpoints. Unresolved mappings are skipped.
+// Concordances are not followed recursively and do not add edges to the hierarchy.
+func (spec *WOFPlacetypeSpecification) IsAncestorWithConcordances(child, parent *WOFPlacetype, namespace string) bool {
+
+	if spec.IsAncestor(child, parent) {
+		return true
+	}
+
+	mapped_parent, parent_err := spec.GetConcordantPlacetype(parent, namespace)
+
+	if parent_err == nil && spec.IsAncestor(child, mapped_parent) {
+		return true
+	}
+
+	mapped_child, child_err := spec.GetConcordantPlacetype(child, namespace)
+
+	if child_err != nil {
+		return false
+	}
+
+	if spec.IsAncestor(mapped_child, parent) {
+		return true
+	}
+
+	if parent_err != nil {
+		return false
+	}
+
+	return spec.IsAncestor(mapped_child, mapped_parent)
+}
+
 // IsAncestor reports whether b is an ancestor of a.
 func (spec *WOFPlacetypeSpecification) IsAncestor(a *WOFPlacetype, b *WOFPlacetype) bool {
 

@@ -141,6 +141,100 @@ func TestParentsForRoles(t *testing.T) {
 	}
 }
 
+func TestAncestorWithConcordances(t *testing.T) {
+
+	body := []byte(`{
+		"1":{"id":1,"name":"airport","role":"custom","parent":[],"concordances":{"wof:placetype":"campus","other:type":"unknown"}},
+		"2":{"id":2,"name":"hangar","role":"custom","parent":[],"concordances":{"wof:placetype":"building"}},
+		"3":{"id":3,"name":"airfield","role":"custom","parent":[],"concordances":{"wof:placetype":"airport"}}
+	}`)
+
+	custom, err := NewWOFPlacetypeSpecification(body)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	airport, err := custom.GetPlacetypeById(1)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	namespace := "wof:placetype"
+	_, err = custom.GetConcordantPlacetype(airport, namespace)
+
+	if err == nil {
+		t.Fatal("Expected an error before campus is registered")
+	}
+
+	spec, err := DefaultWOFPlacetypeSpecification()
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = spec.AppendPlacetypeSpecification(custom)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	campus, err := spec.GetConcordantPlacetype(airport, namespace)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if campus.Name != "campus" {
+		t.Fatalf("Unexpected concordant placetype %q", campus.Name)
+	}
+
+	tests := []struct {
+		child, parent, namespace string
+		expected                 bool
+	}{
+		{"building", "airport", namespace, true},
+		{"hangar", "campus", namespace, true},
+		{"hangar", "airport", namespace, true},
+		{"building", "campus", "missing", true},
+		{"building", "airport", "other:type", false},
+		{"building", "airfield", namespace, false},
+		{"airport", "hangar", namespace, false},
+	}
+
+	for _, test := range tests {
+
+		child, err := spec.GetPlacetypeByName(test.child)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		parent, err := spec.GetPlacetypeByName(test.parent)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		got := spec.IsAncestorWithConcordances(child, parent, test.namespace)
+
+		if got != test.expected {
+			t.Errorf("Child %s, parent %s, namespace %s: got %t, want %t", child, parent, test.namespace, got, test.expected)
+		}
+	}
+
+	building, err := spec.GetPlacetypeByName("building")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if spec.IsAncestor(building, airport) {
+		t.Fatal("Concordance lookup changed literal ancestry")
+	}
+}
+
 func TestAppendSpecification(t *testing.T) {
 
 	spec, err := DefaultWOFPlacetypeSpecification()

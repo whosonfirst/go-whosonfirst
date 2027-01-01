@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strings"
 )
 
 func (app *snapshot) buildDOT(center_id int64, visible map[int64]bool) []byte {
@@ -174,7 +175,7 @@ func (app *snapshot) buildDOT(center_id int64, visible map[int64]bool) []byte {
 			if app.conflicts[id] {
 				label = fmt.Sprintf("%d\n(conflicting records)", id)
 			}
-			fmt.Fprintf(&buf, "  %q [label=%q, color=\"#b45309\", fillcolor=\"#fffbeb\", style=\"rounded,dotted,filled\", URL=\"id/%d\"];\n", nodeID(id), label, id)
+			fmt.Fprintf(&buf, "  %s [label=%s, color=\"#b45309\", fillcolor=\"#fffbeb\", style=\"rounded,dotted,filled\", URL=\"id/%d\"];\n", dotQuote(nodeID(id)), dotQuote(label), id)
 			continue
 		}
 
@@ -214,8 +215,8 @@ func (app *snapshot) buildDOT(center_id int64, visible map[int64]bool) []byte {
 			penwidth = "2.8"
 		}
 
-		fmt.Fprintf(&buf, "  %q [label=%q, color=%q, fillcolor=%q, style=%q, penwidth=%s, URL=\"id/%d\"];\n",
-			nodeID(id), label, color, fill, style, penwidth, id)
+		fmt.Fprintf(&buf, "  %s [label=%s, color=%s, fillcolor=%s, style=%s, penwidth=%s, URL=\"id/%d\"];\n",
+			dotQuote(nodeID(id)), dotQuote(label), dotQuote(color), dotQuote(fill), dotQuote(style), penwidth, id)
 	}
 
 	for _, id := range node_order {
@@ -273,5 +274,39 @@ func (app *snapshot) buildDOT(center_id int64, visible map[int64]bool) []byte {
 }
 
 func nodeID(id int64) string {
+
 	return fmt.Sprintf("n%d", id)
+}
+
+// dotQuote wraps s in double quotes using Graphviz DOT escaping rules rather
+// than Go's %q, which emits \xNN/\uNNNN/\U00NNNNNN escapes DOT does not parse.
+func dotQuote(s string) string {
+
+	var buf strings.Builder
+	buf.Grow(len(s) + 2)
+	buf.WriteByte('"')
+
+	for _, r := range s {
+		switch r {
+		case '\\':
+			buf.WriteString(`\\`)
+		case '"':
+			buf.WriteString(`\"`)
+		case '\n':
+			buf.WriteString(`\n`)
+		case '\r':
+			buf.WriteString(`\r`)
+		case '\t':
+			buf.WriteString(`\t`)
+		default:
+			if r < 0x20 || r == 0x7f {
+				buf.WriteByte(' ')
+			} else {
+				buf.WriteRune(r)
+			}
+		}
+	}
+
+	buf.WriteByte('"')
+	return buf.String()
 }

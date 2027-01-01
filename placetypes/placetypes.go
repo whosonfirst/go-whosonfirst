@@ -35,6 +35,8 @@ type WOFPlacetype struct {
 	Role string `json:"role"`
 	// Parent is the list of IDs of the placetype's direct parents.
 	Parent []int64 `json:"parent"`
+	// Concordances maps namespaces to equivalent names or identifiers in other classifications.
+	Concordances map[string]string `json:"concordances,omitempty"`
 	// AltNames []WOFPlacetypeAltNames		`json:"names"`
 }
 

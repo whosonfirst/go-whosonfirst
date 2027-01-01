@@ -14,7 +14,7 @@ import (
 
 	http_slog "github.com/aaronland/go-http/v5/slog"
 	"github.com/goccy/go-graphviz"
-	"github.com/whosonfirst/go-whosonfirst/v5/graph"
+	"github.com/whosonfirst/go-whosonfirst/v5/x/graph"
 )
 
 type indexTemplateVars struct {
@@ -66,9 +66,16 @@ func (app *App) handleReload(rsp http.ResponseWriter, req *http.Request) {
 	target := "index"
 	query := req.URL.Query()
 	id, err := strconv.ParseInt(query.Get("id"), 10, 64)
+
 	if err == nil && id >= 0 {
 		query.Del("id")
-		target = fmt.Sprintf("id/%d?%s", id, query.Encode())
+		encoded := query.Encode()
+
+		if encoded != "" {
+			target = fmt.Sprintf("id/%d?%s", id, encoded)
+		} else {
+			target = fmt.Sprintf("id/%d", id)
+		}
 	}
 	// Keep Location relative: http.Redirect would resolve it against the
 	// stripped request path and lose the host application's mount point.

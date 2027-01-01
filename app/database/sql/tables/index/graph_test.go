@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	graph_sql "github.com/whosonfirst/go-whosonfirst/v5/graph/sql"
+	graph_sql "github.com/whosonfirst/go-whosonfirst/v5/x/graph/sql"
 )
 
 func TestGraphIndex(t *testing.T) {

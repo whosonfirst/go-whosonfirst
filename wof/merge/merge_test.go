@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/tidwall/gjson"
-	"github.com/whosonfirst/go-whosonfirst/v5/export"
 	go_reader "github.com/whosonfirst/go-reader/v2"
+	"github.com/whosonfirst/go-whosonfirst/v5/export"
 	go_writer "github.com/whosonfirst/go-writer/v3"
 )
 
